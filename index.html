@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mapa neba</title>
-<meta name="claude:search" content="Interaktivna mapa noćnog neba na srpskom, kao planetarijum u džepu. Pomeraš nebo prstom ili telefonom, tražiš planete, zvezde i sazvežđa uz strelicu, i gledaš šta se vidi večeras i kad prelazi svemirska stanica. Tamnoplavo nebo sa obojenim zvezdama, tankim linijama sazvežđa i crvenim noćnim režimom. Stargazing, star map, sky map, planetarium.">
+<meta name="claude:search" content="Interaktivna mapa noćnog neba na srpskom, kao planetarijum u džepu. Pomeraš nebo prstom ili telefonom, tražiš planete, zvezde i sazvežđa uz strelicu, i gledaš šta se vidi večeras i kad prelazi svemirska stanica. Ima i deo za decu sa planetama, pričama i kvizom. Tamnoplavo nebo sa obojenim zvezdama, tankim linijama sazvežđa i crvenim noćnim režimom. Stargazing, star map, sky map, planetarium.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a1026">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
 <link rel="icon" href="ikona-512.png">
 <link rel="apple-touch-icon" href="ikona-180.png">
 <script>if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:ital,wght@0,600;1,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Baloo+2:wght@500;700;800&family=Alegreya:ital,wght@0,600;1,500&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0a1026;--panel:#141c3c;--raise:#212c58;--ink:#f0f2ff;--mute:#b2bbde;--accent:#ffb093;--on:#2a0f06;--line:#33406f;
 --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:max(16px,env(safe-area-inset-left,0px));--r:max(16px,env(safe-area-inset-right,0px))}
@@ -47,7 +47,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <canvas id="nebo" tabindex="0" role="application" aria-label="Mapa neba. Prevuci prstom ili koristi strelice za pomeranje, plus i minus za zum."></canvas>
 <header id="gore">
   <button id="sat" aria-expanded="false" aria-controls="vreme"><b id="satV">Sada</b><span id="satG">Beograd</span></button>
-  <button id="crveno" class="krug" aria-pressed="false" aria-label="Crveni noćni režim"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></button>
+  <span style="display:flex;gap:8px"><button id="bDeca" class="krug" aria-label="Svemir za decu"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5"/><path d="M17 8.200c3-.9 5-.9 5.300.1.500 1.600-3.700 4.300-9.200 5.900S2.200 15.900 1.700 14.300c-.3-1 1.400-2.400 4.100-3.800"/></svg></button>
+  <button id="crveno" class="krug" aria-pressed="false" aria-label="Crveni noćni režim"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></button></span>
 </header>
 
 <style>
@@ -144,13 +145,18 @@ a{color:var(--accent)}
       <div class="redd"><button id="tleOk" class="dug">Sačuvaj</button></div>
     </details>
     <h3>O podacima</h3>
-    <p class="tih">Zvezde: HYG baza (David Nash, CC BY-SA 4.0). Linije sazvežđa i Mlečni put: d3-celestial (Olaf Frohn, BSD). Položaji planeta: Astronomy Engine (Don Cross, MIT). Putanja stanice: satellite.js (MIT). Magnetno odstupanje: model WMM, preko paketa geomagnetism.</p>
+    <p class="tih">Zvezde: HYG baza (David Nash, CC BY-SA 4.0). Linije sazvežđa i Mlečni put: d3-celestial (Olaf Frohn, BSD). Položaji planeta: Astronomy Engine (Don Cross, MIT). Putanja stanice: satellite.js (MIT). Magnetno odstupanje: model WMM, preko paketa geomagnetism. Kopno na Zemlji: Natural Earth.</p>
   </div>
 </section>
+
+<link rel="stylesheet" href="deca.css">
+<section id="deca" aria-label="Svemir za decu" hidden></section>
 
 <script src="tekstovi.js"></script>
 <script src="astronomy.browser.min.js"></script>
 <script src="satellite.min.js"></script>
 <script src="nebo.js"></script>
+<script src="deca-tekstovi.js"></script>
+<script src="deca.js"></script>
 </body>
 </html>

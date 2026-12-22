@@ -1,0 +1,58 @@
+/* Izgled dela „Svemir za decu“ */
+#deca{position:fixed;inset:0;z-index:5;background:#ffcf33;color:#1b1440;font:500 21px/1.35 "Baloo 2",system-ui,sans-serif;overflow:hidden}
+#deca h1,#deca h2{font:800 42px/1.02 "Baloo 2",system-ui,sans-serif;margin:0;text-wrap:balance}
+#deca button{border-radius:26px;font-weight:700}
+#deca p{margin:0}
+#deca :focus-visible{outline-color:#1b1440}
+#deca .tam :focus-visible{outline-color:#fff}
+.dnav{position:absolute;top:calc(var(--t) + 10px);left:var(--l);right:var(--r);display:flex;justify-content:space-between;z-index:2;pointer-events:none}
+.dnav button{pointer-events:auto;width:56px;height:56px;background:#fff;color:#1b1440;display:grid;place-items:center;border-radius:50%!important}
+.dnav svg{width:30px;height:30px;stroke-width:2.6}
+.dstr{height:100%;overflow:auto;overscroll-behavior:contain}
+.dpoc{min-height:100%;padding:calc(var(--t) + 84px) var(--r) calc(var(--b) + 24px) var(--l);max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+#deca .dpoc h1{font-size:clamp(46px,14vw,68px)}
+.dkar{position:relative;overflow:hidden;min-height:138px;flex:1;max-height:220px;text-align:left;padding:18px 160px 18px 22px;color:#fff;border-radius:32px!important}
+.dkar b{display:block;font-size:34px;line-height:1;font-weight:800}
+.dkar span{font-size:19px;line-height:1.2;display:block;margin-top:6px;font-weight:500}
+.dkar canvas{position:absolute;right:-26px;top:50%;transform:translateY(-50%);width:190px;height:190px}
+.dplan{height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+.dplan::-webkit-scrollbar{display:none}
+.dpl{flex:none;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;color:#fff;overflow-x:hidden;overflow-y:auto;display:flex}
+.dpl>div{margin:auto;width:100%;max-width:560px;padding:calc(var(--t) + 16px) var(--r) calc(var(--b) + 92px) var(--l);display:grid;gap:10px;justify-items:center;text-align:center}
+.dpl h2{line-height:44px!important}
+.dpl .lop{width:min(74vw,34vh,330px);aspect-ratio:1;background:none;border-radius:50%!important}
+.dpl .lop canvas{width:140%;height:140%;margin:-20%;display:block;pointer-events:none}
+.dcin{background:#fff;color:#1b1440;border-radius:28px;padding:14px 20px;width:100%;display:grid;gap:10px;justify-items:center}
+.dcin p{min-height:5.4em;display:grid;align-items:center}
+.dred{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.db{background:#ffcf33;color:#1b1440;min-height:52px;padding:4px 24px;font-size:21px}
+.db.b{background:#fff}
+.db.o{background:none;box-shadow:inset 0 0 0 3px currentColor;color:inherit}
+.dvel{display:flex;align-items:center;justify-content:center;gap:12px;font-size:18px;line-height:1.1;height:62px}
+.dvel i{display:block;border-radius:50%;background:#fff;flex:none}
+.dstre{position:absolute;bottom:calc(var(--b) + 16px);left:var(--l);right:var(--r);display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700;pointer-events:none}
+.dstre button{pointer-events:auto;width:62px;height:62px;border-radius:50%!important;background:#ffcf33;color:#1b1440;display:grid;place-items:center}
+.dstre button:disabled{opacity:0}
+.dstre svg{width:32px;height:32px;stroke-width:3}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.dgrid button{color:#fff;padding:8px 12px 16px;display:grid;justify-items:center;align-content:start;font-size:20px;line-height:1.1}
+.dgrid canvas{width:100%;aspect-ratio:1.25}
+.dcit{height:100%;color:#fff;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.dcit canvas{width:100%;height:100%;min-height:0;display:block}
+.dcit>div{max-width:640px;width:100%;margin:0 auto;padding:0 var(--r) calc(var(--b) + 92px) var(--l);display:grid;gap:12px;text-align:center;justify-items:center}
+#deca .dcit h2{font-size:32px}
+.dcit p{font-size:24px;min-height:5.4em}
+.dkviz{min-height:100%;max-width:560px;margin:0 auto;padding:calc(var(--t) + 24px) var(--r) calc(var(--b) + 24px) var(--l);display:flex;flex-direction:column;gap:14px;text-align:center}
+#deca .dkviz h2{font-size:34px;margin-top:12px}
+.dkviz canvas{width:min(100%,30vh,270px);aspect-ratio:1;margin:0 auto;border-radius:32px}
+.dodg{display:grid;gap:10px}
+.dodg button{background:#fff;min-height:62px;font-size:24px;line-height:1.1;padding:8px 18px}
+.dodg button.da{background:#12805c;color:#fff}
+.dodg button.ne{background:#f0b9a5;color:#5b1a08}
+.dodg button:disabled{cursor:default}
+.dkviz>.dzv{margin-bottom:auto}
+.dkviz>:last-child{margin-bottom:auto}
+.dzv{display:flex;justify-content:center;gap:2px;padding:0 60px}
+.dzv svg{flex:0 1 28px;height:28px;fill:#e0a800}
+.dzv svg.ima{fill:#d63a1e}
+.dkviz .obj{min-height:3.8em}
