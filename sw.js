@@ -1,5 +1,5 @@
 // Čuva aplikaciju u telefonu da radi bez interneta. Pri svakoj izmeni fajlova povećaj broj verzije.
-const V = 'mapa-neba-2', F = ['./', 'index.html', 'nebo.js', 'tekstovi.js', 'deca.css', 'deca.js', 'deca-tekstovi.js', 'zvezde.json', 'astronomy.browser.min.js', 'satellite.min.js', 'manifest.webmanifest', 'ikona-180.png', 'ikona-512.png'];
+const V = 'mapa-neba-3', F = ['./', 'index.html', 'nebo.js', 'tekstovi.js', 'deca.css', 'deca.js', 'deca-tekstovi.js', 'zvezde.json', 'astronomy.browser.min.js', 'satellite.min.js', 'manifest.webmanifest', 'ikona-180.png', 'ikona-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(F)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

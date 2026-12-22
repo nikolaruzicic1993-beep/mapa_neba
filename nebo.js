@@ -493,8 +493,8 @@ function gps() {
 }
 $('gps').onclick = gps;
 $('tleOk').onclick = () => { const o = tleIz($('tle').value); if (o) { $('tle').value = ''; pisiTle() } else $('tleSad').textContent = 'To nisu ispravni ili noviji podaci o stanici. Kopiraj sve redove sa CelesTraka.' };
-$('linije').onclick = () => { S.linije = !S.linije; mem.set('linije', S.linije); $('linije').setAttribute('aria-pressed', S.linije); prljavo = true };
-$('crveno').onclick = () => { S.crveno = !S.crveno; mem.set('crveno', S.crveno); boje() };
+$('linije').onclick = () => { S.linije = !S.linije; mem.set('linije', S.linije); $('linije').setAttribute('aria-pressed', S.linije); prljavo = true; poruka(S.linije ? 'Linije i imena su uključeni.' : 'Linije i imena su sklonjeni.') };
+$('crveno').onclick = () => { S.crveno = !S.crveno; mem.set('crveno', S.crveno); boje(); poruka(S.crveno ? 'Crveni režim je uključen. Crvena svetlost najmanje smeta očima koje su se navikle na mrak.' : 'Crveni režim je isključen.') };
 let porT;
 function poruka(t, dug = [], drzi) {
   const el = $('traka'); el.hidden = false; el.querySelector('p').textContent = t; const r = el.querySelector('.redd'); r.replaceChildren(...dug.map(([n, f], i) => { const b = document.createElement('button'); b.className = 'dug' + (i ? '' : ' g'); b.textContent = n; b.onclick = () => { el.hidden = true; prljavo = true; f() }; return b }));
