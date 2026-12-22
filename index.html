@@ -12,7 +12,21 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikona-512.png">
 <link rel="apple-touch-icon" href="ikona-180.png">
-<script>if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script>
+// Kad stigne nova verzija, ponudi osvežavanje.
+if ('serviceWorker' in navigator) {
+  const imao = !!navigator.serviceWorker.controller;
+  addEventListener('load', async () => {
+    try {
+      const r = await navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'});
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}) });
+    } catch {}
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (imao) window.__nebo?.poruka('Stigla je nova verzija aplikacije.', [['Osveži', () => location.reload()], ['Kasnije', () => {}]], true);
+  });
+}
+</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Baloo+2:wght@500;700;800&family=Alegreya:ital,wght@0,600;1,500&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0a1026;--panel:#141c3c;--raise:#212c58;--ink:#f0f2ff;--mute:#b2bbde;--accent:#ffb093;--on:#2a0f06;--line:#33406f;

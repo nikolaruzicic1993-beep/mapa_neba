@@ -603,5 +603,5 @@ fetch('zvezde.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(j =
 document.fonts?.ready.then(() => prljavo = true);
 if (!mem.get('mesto')) poruka(`Ovo je nebo iznad grada ${S.mesto.ime}. Gde si ti?`, [['Moja lokacija', gps], ['Drugi grad', () => { otvori('lJos'); pisiPod(); $('grad').focus() }]], true);
 osveziTle();
-window.__nebo = {get N() { return N }, mem, esc, mirno, iskljuciPracenje, zatvori, osvezi: () => prljavo = true, S, O, poId, telo, mss, horOd, azOd, altOd, prelazi, noc, vreme, postaviVreme, izaberi, oseTelefona, uHor, odstupanje, crtaj, racunaj, stanicaU, senzor};
+window.__nebo = {poruka, get N() { return N }, mem, esc, mirno, iskljuciPracenje, zatvori, osvezi: () => prljavo = true, S, O, poId, telo, mss, horOd, azOd, altOd, prelazi, noc, vreme, postaviVreme, izaberi, oseTelefona, uHor, odstupanje, crtaj, racunaj, stanicaU, senzor};
 }
