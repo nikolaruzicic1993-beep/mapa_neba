@@ -56,3 +56,16 @@
 .dzv svg{flex:0 1 28px;height:28px;fill:#e0a800}
 .dzv svg.ima{fill:#d63a1e}
 .dkviz .obj{min-height:3.8em}
+
+.dkar{min-height:122px}
+.dvs{height:100%;position:relative}
+.dvs canvas{position:absolute;inset:0 0 240px;width:100%;height:calc(100% - 240px);touch-action:none;cursor:grab}
+.dvs .dcin{position:absolute;left:0;right:0;bottom:0;height:270px;max-width:none;border-radius:32px 32px 0 0;padding:18px var(--r) calc(var(--b) + 12px) var(--l);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+#deca .dvs h2{font-size:32px}
+.dvs b{color:#b3300f;font-size:19px;line-height:1.2}
+.dvs p{min-height:0!important;flex:1;max-width:560px;font-size:19px;line-height:1.28}
+.dvr{display:flex;gap:12px;align-items:center;width:100%;max-width:560px}
+.dvr button{flex:none;width:58px;height:58px;border-radius:50%!important;background:#ffcf33;display:grid;place-items:center}
+.dvr button:disabled{opacity:.3}
+.dvr svg{width:30px;height:30px;stroke-width:3}
+.dvr input{flex:1;--accent:#d63a1e;--line:#d9d5ea}

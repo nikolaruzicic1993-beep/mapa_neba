@@ -80,7 +80,7 @@ function udji() { if (X.S.prati) X.iskljuciPracenje(); X.zatvori(); document.get
 function izadji() { stop(); el.hidden = true; el.innerHTML = ''; X.S.pauza = false; X.osvezi() }
 function naNebo(id) { izadji(); const o = X.poId[id]; if (o) X.izaberi(o) }
 document.getElementById('bDeca').onclick = udji;
-addEventListener('keydown', e => { if (el.hidden) return; if (e.key === 'Escape') izadji(); else if (e.key === 'ArrowRight') q('[data-d]')?.click(); else if (e.key === 'ArrowLeft') q('[data-l]')?.click() });
+addEventListener('keydown', e => { if (el.hidden) return; if (e.target.id === 'dklizac' && e.key !== 'Escape') return; if (e.key === 'Escape') izadji(); else if (e.key === 'ArrowRight') q('[data-d]')?.click(); else if (e.key === 'ArrowLeft') q('[data-l]')?.click() });
 const slusaj = k => SNIMCI[k] ? `<button class="db b" data-z="${esc(k)}">Slušaj</button>` : '';
 function vezZvuk(r = el) { r.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { if (zvuk && !zvuk.paused) { zvuk.pause(); b.textContent = 'Slušaj'; return } zvuk = new Audio(SNIMCI[b.dataset.z]); b.textContent = 'Stani'; zvuk.onended = zvuk.onerror = () => b.textContent = 'Slušaj'; zvuk.play().catch(() => b.textContent = 'Slušaj') }) }
 
@@ -89,9 +89,11 @@ function pocetna() {
   okvir(`<div class="dstr"><div class="dpoc"><h1>Svemir za decu</h1>
     <button class="dkar" data-k="p" style="background:#d63a1e"><b>Planete</b><span>Obiđi ih redom i zavrti svaku</span><canvas></canvas></button>
     <button class="dkar" data-k="s" style="background:#17307a"><b>Priče</b><span>Ko živi među zvezdama?</span><canvas></canvas></button>
+    <button class="dkar" data-k="v" style="background:#6b1d52"><b>Veličina</b><span>Koliko je svemir velik?</span><canvas></canvas></button>
     <button class="dkar" data-k="k" style="background:#0b6660"><b>Kviz</b><span>${z ? `Imaš ${z} ${z % 10 === 1 && z % 100 !== 11 ? 'zvezdicu' : z % 10 > 1 && z % 10 < 5 && (z % 100 < 10 || z % 100 > 20) ? 'zvezdice' : 'zvezdica'}` : 'Skupi svih osam zvezdica'}</span><canvas></canvas></button></div></div>`);
   const c = [...el.querySelectorAll('canvas')].map(c => platno(c, 190)); let a = 0;
-  petlja((t, d) => { a += d * .012; planeta(c[0], 'saturn', a, .84); sazv(c[1], 'Ori', 1, t); planeta(c[2], 'zemlja', a, .8) });
+  petlja((t, d) => { a += d * .012; planeta(c[0], 'saturn', a, .84); sazv(c[1], 'Ori', 1, t); g2(c[2], slicica('galaksija'), t); planeta(c[3], 'zemlja', a, .8) });
+  q('[data-k=v]').onclick = velicine;
   q('[data-k=p]').onclick = () => planete(0); q('[data-k=s]').onclick = price; q('[data-k=k]').onclick = kviz;
 }
 
@@ -131,6 +133,46 @@ function prica(i) {
   c.style.minHeight = 0; pisi(); petlja((t, d) => { vel(); const cilj = s / (str.length - 1); kol += (cilj - kol) * Math.min(1, d * .003); sazv(c, sz, X.mirno ? cilj : kol, t) });
 }
 
+// ---------- koliko je svemir velik ----------
+const g2 = (c, s, t) => { const g = c.getContext('2d'), W = c.width; g.clearRect(0, 0, W, W); g.save(); g.translate(W / 2, W / 2); g.scale(1, .7); g.rotate(t / 9000); g.drawImage(s, -W * .52, -W * .52, W * 1.04, W * 1.04); g.restore() };
+const slk = {};
+function slicica(k) { // crteži se prave jednom, na platnu 700 x 700; lik zauzima celu širinu osim gde piše drugačije
+  if (slk[k]) return slk[k]; const c = document.createElement('canvas'), n = c.width = c.height = 700, g = c.getContext('2d'), h = n / 2; let a = 7; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647;
+  const krug = (x, y, r, b) => { g.fillStyle = b; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }, put = (d, b) => { g.fillStyle = b; g.fill(new Path2D(d)) }, sj = (x, y, r, b) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, b); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2) };
+  const spirala = (x, y, r, nag, kol, topla) => { g.save(); g.translate(x, y); g.rotate(nag); g.scale(1, topla ? .5 : 1); sj(0, 0, r, 'rgba(120,140,235,.34)'); for (let i = 0; i < kol; i++) { const t = Math.sqrt(rn()), u = t * 5.6 + (i % 4 > 1 ? pi : 0) + (rn() - .5) * (i % 2 ? .8 : 1.5), z = r * t * .97, w = rn(); g.fillStyle = w > .93 ? 'rgba(255,150,170,.8)' : w > .5 ? 'rgba(200,215,255,.6)' : 'rgba(255,240,215,.5)'; const e = r / 330 * (1 + rn() * 1.8); g.fillRect(Math.cos(u) * z, Math.sin(u) * z, e, e) } sj(0, 0, r * .3, 'rgba(255,232,180,1)'); g.restore() };
+  if (k === 'dete') { put('M300 420h40l-6 250h-52zM360 420h40l18 250h-52z', '#2a3a8c'); put('M276 250q74-34 148 0l18 190h-184z', '#d63a1e'); put('M282 258l-92 110 28 26 84-84zM418 258l66-128 34 16-70 168z', '#f2b98f'); krug(350, 150, 82, '#f2b98f'); put('M264 146q-4-104 90-104 92 2 84 100-40-10-62-46-36 44-112 50z', '#5a3420'); krug(322, 160, 8, '#1b1440'); krug(380, 160, 8, '#1b1440'); g.strokeStyle = '#1b1440'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(350, 176, 26, .3, pi - .3); g.stroke(); put('M272 660h66v26h-76zM362 660h66l10 26h-76z', '#1b1440') }
+  else if (k === 'kit') { put('M10 350q20-108 210-112 190 0 330 92 50-6 80-68 56 10 66 70-30 40-96 52 40 24 48 72-56 16-104-46-120 66-330 62Q30 462 10 350z', '#3f74a8'); put('M14 372q120 40 330 30 40 40-60 66-120 12-190-10-70-24-80-86z', '#c5dced'); g.strokeStyle = '#8fb3cf'; g.lineWidth = 4; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(60 + i * 8, 398 + i * 13); g.lineTo(300 - i * 12, 412 + i * 11); g.stroke() } put('M250 420q50 90 120 100-10-70-50-108z', '#2f5c8a'); krug(110, 344, 9, '#0d1c33') }
+  else if (k === 'toranj') { put('M345 6h10l3 180h-16z', '#d63a1e'); put('M345 60h10v36h-10zM344 126h12v34h-12z', '#fff'); put('M334 186h32v300h-32z', '#e6e8ee'); put('M350 186h16v300h-16z', '#b9bfcc'); put('M300 236h100l14 24-14 34h-100l-14-34z', '#f7f8fb'); put('M288 254h124v16h-124z', '#2f5c8a'); put('M334 480h32l78 214h-26l-68-172-68 172h-26z', '#d5d9e2'); put('M342 480h16v214h-16z', '#aab1c0') }
+  else if (k === 'planina') { put('M0 600 190 330l60 40 110-250 90 150 60-20 190 350z', '#6b7690'); put('M360 120 450 270l60-20 190 350h-300l20-230z', '#525c78'); put('M360 120l-72 164 30-14 24 34 26-40 30 34 24-24 28-4z', '#fff'); put('M0 600q180-40 360-10t340 10v110H0z', '#3f8f56') }
+  else if (BOJI[k]) planeta(c, k, 60, k === 'sunce' ? .6 : 1);
+  else if (k === 'staza' || k === 'sistem') { const au = k === 'staza' ? [1] : [.387, .723, 1, 1.524, 5.2, 9.58, 19.2, 30.07], m = au[au.length - 1], R = h - 14, bo = k === 'staza' ? ['#5fb0ff'] : ['#c9bfb4', '#fff0c2', '#5fb0ff', '#eb8a50', '#f3e2c7', '#efd9a2', '#a9f0ee', '#6f9cff']; au.forEach((x, i) => { g.strokeStyle = 'rgba(180,200,255,.5)'; g.lineWidth = 2.5; g.beginPath(); g.arc(h, h, R * x / m, 0, 7); g.stroke() }); au.forEach((x, i) => { const u = i * 2.4 - .7; krug(h + Math.cos(u) * R * x / m, h + Math.sin(u) * R * x / m, k === 'staza' ? 12 : i < 4 ? 3 : 10, bo[i]) }); sj(h, h, k === 'staza' ? 60 : 26, 'rgba(255,220,90,1)'); krug(h, h, k === 'staza' ? 7 : 4, '#fff3b0') }
+  else if (k === 'komsija') { g.strokeStyle = 'rgba(180,200,255,.55)'; g.lineWidth = 3; g.setLineDash([4, 12]); g.beginPath(); g.moveTo(h, h); g.lineTo(h + 300, h - 140); g.stroke(); sj(h, h, 50, 'rgba(255,220,90,1)'); krug(h, h, 8, '#fff3b0'); sj(h + 300, h - 140, 46, 'rgba(255,90,60,1)'); krug(h + 300, h - 140, 7, '#ffd0c0'); g.fillStyle = '#fff'; g.font = '700 30px "Baloo 2",sans-serif'; g.textAlign = 'center'; g.fillText('Sunce', h, h + 58); g.fillText('Proksima', h + 268, h - 82) }
+  else if (k === 'galaksija') spirala(h, h, h - 4, 0, 9000);
+  else if (k === 'grupa') { spirala(450, 470, 78, .6, 1500, 1); spirala(230, 220, 104, -.5, 2200, 1); spirala(150, 420, 40, 1, 500, 1); for (let i = 0; i < 26; i++) { const u = rn() * 7, z = 60 + rn() * 230; sj(h + Math.cos(u) * z, h + Math.sin(u) * z, 9 + rn() * 13, 'rgba(215,223,255,1)') } }
+  else if (k === 'svemir') { const cv = Array.from({length: 90}, () => { const u = rn() * 7, z = Math.sqrt(rn()) * (h - 20); return [h + Math.cos(u) * z, h + Math.sin(u) * z] }); for (const [x, y] of cv) { sj(x, y, 26, 'rgba(150,130,255,.5)'); const bl = cv.map(b => [Math.hypot(b[0] - x, b[1] - y), b]).sort((p, q) => p[0] - q[0]).slice(1, 4); for (const [, b] of bl) for (let i = 0; i < 26; i++) { const t = rn(), e = 1 + rn() * 2.4; g.fillStyle = ['#ffe3bd', '#cdd9ff', '#ffc2d2', '#fff'][i % 4]; g.globalAlpha = .35 + rn() * .6; g.fillRect(x + (b[0] - x) * t + (rn() - .5) * 13, y + (b[1] - y) * t + (rn() - .5) * 13, e, e) } g.globalAlpha = 1 } g.strokeStyle = 'rgba(160,180,255,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(h, h, h - 4, 0, 7); g.stroke() }
+  return slk[k] = c;
+}
+function velicine() {
+  const L = D_VELICINA, n = L.length, C = [[0, 0]]; // mesta: mali stoji pored većeg, ili u njemu
+  for (let i = 1; i < n; i++) { const [, , a, p] = L[i - 1], b = L[i][2], d = p ? [-p[0] * b, -p[1] * b] : i < 4 ? [(a + b) * .56, -(b * [0, .19, .5, .36][i] - a * [.5, .15, .5][i - 1])] : [(a + b) * .56, 0]; C.push([C[i - 1][0] + d[0], C[i - 1][1] + d[1]]) }
+  okvir(`<div class="dvs"><canvas aria-hidden="true"></canvas><div class="dcin"><h2></h2><b></b><p aria-live="polite"></p><span data-s></span><div class="dvr"><button data-l aria-label="Manje">${NAZAD}</button><input id="dklizac" type="range" min="0" max="${(n - 1) * 100}" value="0" aria-label="Od deteta do celog svemira"><button data-d aria-label="Veće">${DALJE}</button></div></div></div>`, pocetna);
+  const c = q('canvas'), kl = q('#dklizac'); let u = 0, cilj = null, sad = -1, W = 0, H = 0;
+  const pisi = () => { const i = Math.round(u); q('[data-l]').disabled = u < .01; q('[data-d]').disabled = u > n - 1.01; if (i === sad) return; sad = i; zvuk?.pause(); q('.dvs h2').textContent = L[i][1]; q('.dvs b').textContent = L[i][5]; q('.dvs p').textContent = L[i][6]; q('[data-s]').innerHTML = slusaj('velicina-' + (i + 1)); vezZvuk(q('[data-s]')) };
+  const crt = () => {
+    const D = Math.min(3, devicePixelRatio || 1), r = c.getBoundingClientRect(); if (Math.round(r.width * D) !== c.width || Math.round(r.height * D) !== c.height) platno(c, r.width, r.height); W = c.width; H = c.height; const g = c.getContext('2d'), i = Math.min(n - 2, Math.floor(u)), f = u - i, a = L[i][2], b = L[i + 1][2], s = a * (b / a) ** f, m = (s - a) / (b - a), cam = [0, 1].map(k => C[i][k] + (C[i + 1][k] - C[i][k]) * m), px = Math.min(W * .78, H * .74) / s;
+    g.fillStyle = `rgb(${mix(hex(L[i][4]), hex(L[i + 1][4]), f)})`; g.fillRect(0, 0, W, H);
+    if (u > 3.2) { g.fillStyle = '#fff'; for (let k = 0; k < 110; k++) { g.globalAlpha = Math.min(1, (u - 3.2) * 2) * (.2 + (k % 5) * .1) * (u > 11.5 ? Math.max(0, 1 - (u - 11.5)) : 1); g.fillRect(((k * .7548776) % 1) * W, ((k * .5698403 + k * k * .0137) % 1) * H, D * (1 + k % 3 * .5), D * (1 + k % 3 * .5)) } }
+    for (let k = n - 1; k >= 0; k--) { const v = L[k][2] * px; if (v < 2 || v > W * 14) continue; const sl = slicica(L[k][0]), e = v / (L[k][0] === 'sunce' ? .6 : L[k][0] === 'dete' ? .94 : L[k][0] === 'planina' ? .69 : 1), x = W / 2 + (C[k][0] - cam[0]) * px, y = H / 2 + (C[k][1] - cam[1]) * px; if (x + e / 2 < 0 || x - e / 2 > W || y + e / 2 < 0 || y - e / 2 > H) continue; g.globalAlpha = Math.min(1, (v - 2) / 10, v > W * 2 ? Math.max(0, 1 - (v / W - 2) / 3) : 1); g.drawImage(sl, x - e / 2, y - e / 2, e, e) }
+    g.globalAlpha = 1;
+  };
+  const idi = i => { cilj = Math.max(0, Math.min(n - 1, i)); if (X.mirno) { u = cilj; cilj = null; kl.value = u * 100; pisi(); crt() } };
+  q('[data-l]').onclick = () => idi(cilj !== null ? Math.ceil(cilj) - 1 : Math.ceil(u - .02) - 1); q('[data-d]').onclick = () => idi(cilj !== null ? Math.floor(cilj) + 1 : Math.floor(u + .02) + 1);
+  kl.oninput = () => { cilj = null; u = +kl.value / 100; pisi(); if (X.mirno) crt() };
+  let pd = null; c.onpointerdown = e => { pd = [e.clientX, u]; cilj = null; c.setPointerCapture(e.pointerId) }; c.onpointermove = e => { if (!pd) return; u = Math.max(0, Math.min(n - 1, pd[1] - (e.clientX - pd[0]) / 170)); kl.value = u * 100; pisi(); if (X.mirno) crt() }; c.onpointerup = c.onpointercancel = () => pd = null;
+  pisi(); petlja((t, d) => { if (cilj !== null) { const z = cilj - u; if (Math.abs(z) < .003) { u = cilj; cilj = null } else u += Math.sign(z) * Math.min(Math.abs(z), Math.max(.0004, Math.min(.0011, Math.abs(z) * .003)) * d); kl.value = u * 100; pisi() } crt() });
+  window.__deca.skoci = x => { u = x; cilj = null; kl.value = x * 100; pisi(); crt() };
+}
+
 // ---------- kviz ----------
 const mesaj = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]] } return l };
 function kviz() {
@@ -151,5 +193,5 @@ function kviz() {
     const c = platno(q('canvas'), 230); let a = 0; petlja((t, d) => { a += d * .05; planeta(c, 'jupiter', a, .92) }); q('[data-o]').onclick = kviz; q('[data-p]').onclick = () => planete(0) };
   pitanje();
 }
-window.__deca = {udji, planete, prica, price, kviz, D_KVIZ};
+window.__deca = {udji, planete, prica, price, kviz, velicine, D_KVIZ};
 }
