@@ -1,0 +1,9 @@
+// Čuva aplikaciju u telefonu da radi bez interneta. Pri svakoj izmeni fajlova povećaj broj verzije.
+const V = 'mapa-neba-1', F = ['./', 'index.html', 'nebo.js', 'tekstovi.js', 'zvezde.json', 'astronomy.browser.min.js', 'satellite.min.js', 'manifest.webmanifest', 'ikona-180.png', 'ikona-512.png'];
+self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(F)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url), moje = u.origin === location.origin, font = /fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
+  if (e.request.method !== 'GET' || !(moje || font)) return;
+  e.respondWith(caches.match(e.request, {ignoreSearch: moje}).then(r => r || fetch(e.request).then(o => { const k = o.clone(); if (o.ok || o.type === 'opaque') caches.open(V).then(c => c.put(e.request, k)); return o })));
+});
