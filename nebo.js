@@ -267,12 +267,16 @@ function crtaj(sad) {
   if (S.poravnanje) { g.strokeStyle = pal.cilj; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 24, 0, 7); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(cx + x * 10, cy + y * 10); g.lineTo(cx + x * 40, cy + y * 40) } g.stroke() }
 }
 
+const slMes = Object.assign(new Image(), {src: 'm-mesec.webp', onload: () => prljavo = true});
 function mesec(p, r, o) {
   const s = telo.Sun.h, t = norm(o.h.map((x, i) => x + (s[i] - x) * .02)), q = pr(t), u = q ? Math.atan2(q[1] - p[1], q[0] - p[0]) : 0, sv = S.crveno ? '#ff6a58' : '#fdf6e3', ta = S.crveno ? '#3a0906' : '#2c3557';
   g.globalAlpha = .55 * o.osv; g.drawImage(sjaj(sv), p[0] - r * 4, p[1] - r * 4, r * 8, r * 8); g.globalAlpha = 1;
   g.save(); g.translate(p[0], p[1]); g.rotate(u); g.fillStyle = ta; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
   const k = 2 * o.osv - 1; g.fillStyle = sv; g.beginPath(); g.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); g.ellipse(0, 0, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k < 0); g.fill();
-  if (r > 9) { g.clip(); g.rotate(-u); g.fillStyle = S.crveno ? 'rgba(90,10,6,.35)' : 'rgba(150,140,130,.35)'; for (const [x, y, d] of [[-.35, -.35, .3], [.2, -.4, .22], [.4, -.1, .2], [-.45, .15, .28], [-.05, .5, .13]]) { g.beginPath(); g.arc(x * r, y * r, d * r, 0, 7); g.fill() } }
+  if (slMes.naturalWidth) { // pravi izgled Meseca, sa severom ka nebeskom polu
+    const pol = obrt(rot, [0, 0, 1]), w = pr(norm(o.h.map((x, i) => x + pol[i] * .02))), nu = w ? Math.atan2(w[1] - p[1], w[0] - p[0]) + Math.PI / 2 : 0;
+    g.clip(); g.rotate(nu - u); g.drawImage(slMes, -r, -r, r * 2, r * 2); if (S.crveno) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ff5a48'; g.fillRect(-r, -r, r * 2, r * 2) }
+  } else if (r > 9) { g.clip(); g.rotate(-u); g.fillStyle = S.crveno ? 'rgba(90,10,6,.35)' : 'rgba(150,140,130,.35)'; for (const [x, y, d] of [[-.35, -.35, .3], [.2, -.4, .22], [.4, -.1, .2], [-.45, .15, .28], [-.05, .5, .13]]) { g.beginPath(); g.arc(x * r, y * r, d * r, 0, 7); g.fill() } }
   g.restore();
 }
 
@@ -395,6 +399,11 @@ function pisiKarticu() {
   if (S.prati && gore && o !== mss && o.vrsta !== 'sunce' && o.vrsta !== 'sazvezdje') dug.push(['p', 'Poravnaj po ovome']);
   $('kartica').innerHTML = `<button class="x" aria-label="Zatvori karticu"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2>${esc(o.ime)}</h2><p class="pod">${esc(podnaslov(o))}</p><p class="gde">${esc(gdeTekst(o))}</p>${pre}${o.opis ? `<p class="opis">${esc(o.opis)}</p>` : ''}<dl>${red.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${dug.length ? `<div class="redd">${dug.map(([k, t]) => `<button class="dug g" data-k="${k}">${t}</button>`).join('')}</div>` : ''}`;
   const k = $('kartica'); k.querySelector('.x').onclick = () => izaberi(null);
+  const lik = {Sun: 'sunce', Moon: 'mesec', Mercury: 'merkur', Venus: 'venera', Mars: 'mars', Jupiter: 'jupiter', Saturn: 'saturn', Uranus: 'uran', Neptune: 'neptun'}[o.id];
+  if (lik && window.P3 && !S.crveno) { // mala 3D slika na kartici
+    const c = document.createElement('canvas'), n = c.width = c.height = 300, x = c.getContext('2d'); c.className = 'lik'; c.setAttribute('aria-hidden', 'true'); k.querySelector('h2').before(c); let ug = 0, gotovo = false;
+    const i = setInterval(() => { if (!c.isConnected) return clearInterval(i); if (k.hidden || (mirno && gotovo)) return; ug += .35; x.clearRect(0, 0, n, n); gotovo = P3.crtaj(x, lik, n / 2, n / 2, n * (lik === 'saturn' ? .215 : lik === 'sunce' ? .3 : .42), lik === 'mesec' ? 0 : ug, performance.now()) === 1 }, 40);
+  }
   const bv = k.querySelector('[data-k=v]'); if (bv) bv.onclick = () => { postaviVreme(dug.find(d => d[0] === 'v')[2]); izaberi(o) };
   const bp = k.querySelector('[data-k=p]'); if (bp) bp.onclick = () => poravnaj(o);
   k.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = prelaziL[+b.dataset.p]; if (!p) return; postaviVreme(new Date(p.od.t)); S.cilj = mss; racunaj(vreme()); pisiKarticu(); if (!S.prati) leti(horV(p.vrh.az, Math.min(45, p.vrh.alt))) });
