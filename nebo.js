@@ -320,6 +320,7 @@ let let_ = null, inA = 0, inH = 0, zadnji = 0;
 const granica = () => { S.alt = Math.max(-45, Math.min(90, S.alt)); S.az = (S.az + 360) % 360 };
 function petlja(t) {
   requestAnimationFrame(petlja);
+  if (S.pauza) return;
   if (let_) { const k = Math.min(1, (t - let_.t) / 800), e = k * k * (3 - 2 * k); S.az = let_.az + let_.daz * e; S.alt = let_.alt + let_.dalt * e; granica(); if (k === 1) let_ = null; prljavo = true }
   if (Math.abs(inA) + Math.abs(inH) > .02 && !prsti.size) { S.az += inA; S.alt += inH; inA *= .92; inH *= .92; granica(); prljavo = true }
   if (S.prati) glatko();
@@ -602,5 +603,5 @@ fetch('zvezde.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(j =
 document.fonts?.ready.then(() => prljavo = true);
 if (!mem.get('mesto')) poruka(`Ovo je nebo iznad grada ${S.mesto.ime}. Gde si ti?`, [['Moja lokacija', gps], ['Drugi grad', () => { otvori('lJos'); pisiPod(); $('grad').focus() }]], true);
 osveziTle();
-window.__nebo = {S, O, poId, telo, mss, horOd, azOd, altOd, prelazi, noc, vreme, postaviVreme, izaberi, oseTelefona, uHor, odstupanje, crtaj, racunaj, stanicaU, senzor};
+window.__nebo = {get N() { return N }, mem, esc, mirno, iskljuciPracenje, zatvori, osvezi: () => prljavo = true, S, O, poId, telo, mss, horOd, azOd, altOd, prelazi, noc, vreme, postaviVreme, izaberi, oseTelefona, uHor, odstupanje, crtaj, racunaj, stanicaU, senzor};
 }
