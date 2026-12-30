@@ -4,7 +4,7 @@ const A = Astronomy, R = Math.PI / 180, $ = id => document.getElementById(id);
 const cv = $('nebo'), g = cv.getContext('2d'), kod = document.documentElement;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const mem = {get(k, d) { try { return JSON.parse(localStorage.getItem('nebo.' + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem('nebo.' + k, JSON.stringify(v)) } catch {} }};
-const mirno = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const mirno = matchMedia('(prefers-reduced-motion:reduce)').matches, SIROKO = matchMedia('(min-width:900px),(orientation:landscape) and (max-height:500px)');
 
 // ---------- stanje ----------
 const S = {pomak: 0, mesto: mem.get('mesto', {ime: 'Beograd', la: 44.817, lo: 20.457}), linije: mem.get('linije', true), crveno: mem.get('crveno', false),
@@ -25,6 +25,7 @@ const eqV = (ra, de) => [Math.cos(de * R) * Math.cos(ra * R), Math.cos(de * R) *
 const raz = (a, b) => ((a - b) % 360 + 540) % 360 - 180;
 const meko = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) };
 const obrt = (m, v) => [m[0][0] * v[0] + m[1][0] * v[1] + m[2][0] * v[2], m[0][1] * v[0] + m[1][1] * v[1] + m[2][1] * v[2], m[0][2] * v[0] + m[1][2] * v[1] + m[2][2] * v[2]];
+const cap = s => s.replace(/^./, c => c.toUpperCase());
 const dva = n => String(n).padStart(2, '0');
 const hm = d => dva(d.getHours()) + ':' + dva(d.getMinutes());
 const MES = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec'], DAN = ['nedelja', 'ponedeljak', 'utorak', 'sreda', 'četvrtak', 'petak', 'subota'];
@@ -133,7 +134,7 @@ function prelazi() {
   }
   return prelaziL;
 }
-const opisPrelaza = p => `${saStrane(p.od.az)} ka ${strana(p.do_.az)}u, najviše ${Math.round(p.vrh.alt)}°, traje ${Math.max(1, Math.round((p.do_.t - p.od.t) / 6e4))} min`;
+const opisPrelaza = p => `${strana(p.od.az) === strana(p.do_.az) ? naStrani(p.od.az) : saStrane(p.od.az) + ' ka ' + strana(p.do_.az) + 'u'}, najviše ${Math.round(p.vrh.alt)}°, traje ${Math.max(1, Math.round((p.do_.t - p.od.t) / 6e4))} min`;
 const dalekoDana = (d, s = vreme()) => { const a = new Date(d), b = new Date(s); a.setHours(12, 0, 0, 0); b.setHours(12, 0, 0, 0); return Math.round((a - b) / 864e5) };
 const kad = d => { const n = dalekoDana(d); return (n === 0 ? (d.getHours() >= 17 ? 'večeras' : 'danas') : n === 1 ? 'sutra' : DAN[d.getDay()] + ' ' + d.getDate() + '. ' + MES[d.getMonth()]) + ' u ' + hm(d) };
 
@@ -146,13 +147,13 @@ function pogledIz(az, alt) {
 const pr = v => { const c = dot(v, P.f), k = 2 * F / (1 + c); return c < -.5 ? null : [W / 2 + dot(v, P.r) * k, H / 2 - dot(v, P.u) * k, c] };
 const naEkranu = (p, m = 0) => p && p[0] > -m && p[0] < W + m && p[1] > -m && p[1] < H + m;
 
-const PAL = {plavo: {zv: ['#a8c3ff', '#d3dfff', '#fbfaff', '#fff0d6', '#ffd29c', '#ffb07a'], lin: 'rgba(150,178,255,.38)', linS: 'rgba(255,190,165,.95)', saz: 'rgba(176,196,255,.82)', ime: '#e6eaff', tlo: '#05080f', tlo2: '#0c1420', str: '#c3cdf0', cilj: '#ffb093', mw: '150,170,235', dub: '#9fd8e8'},
-  crveno: {zv: ['#ff5a48', '#ff5a48', '#ff6a58', '#ff6a58', '#ff5040', '#ff4030'], lin: 'rgba(200,40,30,.42)', linS: 'rgba(255,90,70,.95)', saz: 'rgba(215,60,48,.9)', ime: '#ff6a58', tlo: '#030000', tlo2: '#0d0101', str: '#d24a3c', cilj: '#ff4a36', mw: '170,25,18', dub: '#d24a3c'}};
+const PAL = {plavo: {zv: ['#a8c3ff', '#d3dfff', '#fbfaff', '#fff0d6', '#ffd29c', '#ffb07a'], lin: 'rgba(150,178,255,.38)', linS: 'rgba(255,190,165,.95)', saz: 'rgba(176,196,255,.82)', ime: '#e6eaff', tlo: '#05080f', str: '#c3cdf0', cilj: '#ffb093', mw: '150,170,235', dub: '#9fd8e8'},
+  crveno: {zv: ['#ff5a48', '#ff5a48', '#ff6a58', '#ff6a58', '#ff5040', '#ff4030'], lin: 'rgba(200,40,30,.42)', linS: 'rgba(255,90,70,.95)', saz: 'rgba(215,60,48,.9)', ime: '#ff6a58', tlo: '#030000', str: '#d24a3c', cilj: '#ff4a36', mw: '170,25,18', dub: '#d24a3c'}};
 let pal = PAL.plavo, sprMW, sprSj = {};
 function sprajt(boja, r = 32) { const c = document.createElement('canvas'); c.width = c.height = r * 2; const x = c.getContext('2d'), q = x.createRadialGradient(r, r, 0, r, r, r); q.addColorStop(0, boja(1)); q.addColorStop(.25, boja(.45)); q.addColorStop(1, boja(0)); x.fillStyle = q; x.fillRect(0, 0, r * 2, r * 2); return c }
 function magla() { const r = 48, c = document.createElement('canvas'); c.width = c.height = r * 2; const x = c.getContext('2d'), q = x.createRadialGradient(r, r, 0, r, r, r); for (let i = 0; i <= 10; i++) q.addColorStop(i / 10, `rgba(${pal.mw},${(Math.cos(i / 10 * Math.PI) + 1) / 2})`); x.fillStyle = q; x.fillRect(0, 0, r * 2, r * 2); return c }
 const hexA = h => { const n = parseInt(h.slice(1), 16); return a => `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})` };
-function boje() { pal = S.crveno ? PAL.crveno : PAL.plavo; sprMW = magla(); sprSj = {}; kod.toggleAttribute('data-crveno', S.crveno); $('crveno').setAttribute('aria-pressed', S.crveno); prljavo = true }
+function boje() { pal = S.crveno ? PAL.crveno : PAL.plavo; sprMW = magla(); sprSj = {}; kod.toggleAttribute('data-crveno', S.crveno); document.querySelector('meta[name=theme-color]').content = S.crveno ? '#080000' : '#0a1026'; $('crveno').setAttribute('aria-pressed', S.crveno); prljavo = true }
 const sjaj = b => sprSj[b] ??= sprajt(hexA(b));
 const mes = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
 const rgb = c => `rgb(${c})`;
@@ -168,7 +169,8 @@ const JELE = Array.from({length: 46}, (_, i) => [(i * 137.508 + (i % 3) * 2.1) %
 
 let zauzeto = [];
 function natpis(t, x, y, boja, font, pri = 'left', obavezno) {
-  g.font = font; const w = g.measureText(t).width, x0 = pri === 'center' ? x - w / 2 : x, b = [x0 - 3, y - 11, x0 + w + 3, y + 7];
+  g.font = font; const w = g.measureText(t).width; if (pri === 'center') x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, x)); // da ga ivica ekrana ne preseče
+  const x0 = pri === 'center' ? x - w / 2 : x, b = [x0 - 3, y - 11, x0 + w + 3, y + 7];
   if (!obavezno && zauzeto.some(z => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1])) return null;
   zauzeto.push(b); g.textAlign = pri; g.fillStyle = boja; g.fillText(t, x, y + 4); return b;
 }
@@ -179,7 +181,8 @@ function crtaj(sad) {
   if (!S.prati) P = pogledIz(S.az, S.alt);
   F = Math.min(W, H) / 2 / (2 * Math.tan(S.fov * R / 4));
   const altF = altOd(P.f), nagib = Math.atan2(P.r[2], P.u[2]);
-  g.clearRect(0, 0, W, H); zauzeto = []; pogoci = [];
+  g.clearRect(0, 0, W, H); pogoci = [];
+  zauzeto = [...document.querySelectorAll('#gore button,#dole>*,.list')].map(b => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }); // natpisi ne idu ispod dugmadi, kartice i spiskova
   const dan = meko(-9, 1, sunAlt), cx = W / 2, cy = H / 2, dij = Math.hypot(W, H);
   // nebo
   if (!S.kam) {
@@ -233,7 +236,7 @@ function crtaj(sad) {
   // putanja stanice
   if (S.cilj === mss) { const pl = prelazi().find(q => q.do_.t > sad.getTime() - 6e4); if (pl) {
     g.strokeStyle = pal.cilj; g.lineWidth = 2; g.setLineDash([7, 6]); g.beginPath(); let q = null; for (const t of pl.put) { const p = pr(horV(t.az, t.alt)); if (p && q) { g.moveTo(q[0], q[1]); g.lineTo(p[0], p[1]) } q = p } g.stroke(); g.setLineDash([]);
-    for (const [t, i] of [[pl.od, 0], [pl.vrh, 1], [pl.do_, 2]]) { const p = pr(horV(t.az, t.alt)); if (naEkranu(p)) { g.fillStyle = pal.cilj; g.beginPath(); g.arc(p[0], p[1], 3.5, 0, 7); g.fill(); natpis(hm(new Date(t.t)), p[0] + 9, p[1] + (i === 1 ? -12 : 0), pal.cilj, '700 15px "Alegreya Sans",sans-serif') } }
+    const ist = new Set(); for (const [t, i] of [[pl.od, 0], [pl.vrh, 1], [pl.do_, 2]]) { const p = pr(horV(t.az, t.alt)), h = hm(new Date(t.t)); if (naEkranu(p)) { g.fillStyle = pal.cilj; g.beginPath(); g.arc(p[0], p[1], 3.5, 0, 7); g.fill(); if (!ist.has(h)) natpis(h, p[0] + 9, p[1] + (i === 1 ? -12 : 0), pal.cilj, '700 15px "Alegreya Sans",sans-serif'); ist.add(h) } }
   } }
   // Sunce, planete, Mesec
   const imena = [];
@@ -262,7 +265,7 @@ function crtaj(sad) {
       else if (o.vrsta === 'sazvezdje' && o.rank <= gr) saz.push(o);
       else if (o.vrsta === 'duboko' && S.fov < 60) { const h = horOd(o), p = pr(h); if (h[2] > 0 && naEkranu(p)) natpis(o.ime, p[0] + 13, p[1], pal.dub, F1) }
     }
-    for (const o of saz) { const h = horOd(o); if (h[2] < .03) continue; const p = pr(h); if (naEkranu(p, 30) && natpis(o.ime, p[0], p[1], o === S.cilj ? pal.linS : pal.saz, F2, 'center')) pogoci.push([p[0], p[1], o, 6]) }
+    for (const o of saz) { const h = horOd(o); if (h[2] < .03) continue; const p = pr(h); const b = naEkranu(p, 30) && natpis(o.ime, p[0], p[1], o === S.cilj ? pal.linS : pal.saz, F2, 'center'); if (b) pogoci.push([(b[0] + b[2]) / 2, p[1], o, 6]) }
   } else if (N) for (const o of O) if (o.vrsta === 'zvezda' && o.mag < 3) { const h = horOd(o), p = pr(h); if (h[2] > 0 && naEkranu(p)) pogoci.push([p[0], p[1], o, 1 + o.mag * .25]) }
   if (S.poravnanje) { g.strokeStyle = pal.cilj; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 24, 0, 7); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(cx + x * 10, cy + y * 10); g.lineTo(cx + x * 40, cy + y * 40) } g.stroke() }
 }
@@ -300,11 +303,11 @@ function tlo(altF, nagib, dij) {
     for (const [az, v] of JELE) { const b = brdo(az), p = [[-.35, b - .3], [0, b + v], [.35, b - .3]].map(([d, a]) => pr(horV(az + d, a))); if (p.every(q => naEkranu(q, 60))) { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill() } }
   }
   g.globalAlpha = 1;
-  for (let i = 0; i < 8; i++) { const p = pr(horV(i * 45, -3)); if (naEkranu(p, 20)) natpis(i % 2 ? ['SI', 'JI', 'JZ', 'SZ'][(i - 1) / 2] : ['Sever', 'Istok', 'Jug', 'Zapad'][i / 2], p[0], p[1], pal.str, (i % 2 ? '500 15px' : '700 18px') + ' "Alegreya Sans",sans-serif', 'center', true) }
+  for (let i = 0; i < 8; i++) { const p = pr(horV(i * 45, -3)); if (naEkranu(p, 20)) natpis(i % 2 ? ['SI', 'JI', 'JZ', 'SZ'][(i - 1) / 2] : ['Sever', 'Istok', 'Jug', 'Zapad'][i / 2], p[0], p[1], pal.str, (i % 2 ? '500 15px' : '700 18px') + ' "Alegreya Sans",sans-serif', 'center') }
 }
 
 function znak() {
-  const h = horOd(S.cilj), p = pr(h), m = 46, gd = 90, dd = Math.min(H - 60, H - $('dole').offsetHeight - 30);
+  const h = horOd(S.cilj), p = pr(h), m = 46, gd = 90, dd = SIROKO.matches ? H - 60 : Math.min(H - 60, H - $('dole').offsetHeight - 30);
   g.strokeStyle = g.fillStyle = pal.cilj; g.lineWidth = 2.2;
   if (p && p[0] > m / 2 && p[0] < W - m / 2 && p[1] > gd && p[1] < dd) {
     if (S.cilj.vrsta === 'sazvezdje') return;
@@ -334,7 +337,7 @@ function petlja(t) {
 function leti(h) {
   inA = inH = 0; const az = azOd(h), alt = Math.max(-20, Math.min(88, altOd(h)));
   // objekat ide na sredinu slobodnog dela ekrana, iznad kartice
-  const slob = innerWidth < 900 ? (80 + H - $('dole').offsetHeight) / 2 : H / 2, c = Math.max(-45, alt - 2 * Math.atan((H / 2 - slob) / 2 / F) / R); if (mirno) { S.az = az; S.alt = c; prljavo = true } else let_ = {t: performance.now(), az: S.az, alt: S.alt, daz: raz(az, S.az), dalt: c - S.alt};
+  const slob = SIROKO.matches ? H / 2 : (80 + H - $('dole').offsetHeight) / 2, c = Math.max(-45, alt - 2 * Math.atan((H / 2 - slob) / 2 / F) / R); if (mirno) { S.az = az; S.alt = c; prljavo = true } else let_ = {t: performance.now(), az: S.az, alt: S.alt, daz: raz(az, S.az), dalt: c - S.alt};
 }
 function velicina() { const d = Math.min(3, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); if (S.kam) ugaoKamere(); prljavo = true }
 addEventListener('resize', velicina);
@@ -369,7 +372,7 @@ const FAZE = [[7, 'mlad mesec'], [83, 'mlad srp'], [97, 'prva četvrt'], [173, '
 const faza = t => { const f = A.MoonPhase(t); return FAZE.find(x => f < x[0])[1] };
 function gdeTekst(o) {
   const h = horOd(o), a = altOd(h);
-  if (a > 0) return `${gdeJe(azOd(h), a)}, ${Math.round(a)}° iznad horizonta`.replace(/^./, c => c.toUpperCase());
+  if (a > 0) return cap(`${gdeJe(azOd(h), a)}, ${Math.round(a)}° iznad horizonta`);
   if (o === mss) return 'Trenutno nije iznad horizonta.';
   const t = izlaz(o, 1); return t ? `Sada je ispod horizonta, izlazi ${kad(t)}` : 'Sa ove lokacije se ne vidi.';
 }
@@ -394,7 +397,7 @@ function pisiKarticu() {
   let pre = '';
   if (o === mss) {
     const l = prelazi(), st = starost(vreme().getTime());
-    pre = !sat || st > 30 ? '<p class="opis">Podaci o putanji su prestari. Osveži ih u podešavanjima.</p>' : (l.length ? `<h3 style="font-size:20px;margin-top:14px">Sledeći vidljivi prelazi</h3><div class="prel">${l.slice(0, 5).map((p, i) => `<button data-p="${i}"><b>${esc(kad(new Date(p.od.t)))}</b><span>${esc(opisPrelaza(p))}</span></button>`).join('')}</div>` : '<p class="opis">U narednih šest dana nema prelaza koji se lepo vide odavde.</p>') + (st > 10 ? '<p class="pod">Podaci o putanji su stariji od deset dana, pa vreme može da odstupi.</p>' : '');
+    pre = !sat || st > 30 ? '<p class="opis">Podaci o putanji su prestari. Osveži ih u podešavanjima.</p>' : (l.length ? `<h3 style="font-size:20px;margin-top:14px">Sledeći vidljivi prelazi</h3><div class="prel">${l.slice(0, 5).map((p, i) => `<button data-p="${i}"><b>${esc(kad(new Date(p.od.t)))}</b><span>${esc(cap(opisPrelaza(p)))}</span></button>`).join('')}</div>` : '<p class="opis">U narednih šest dana nema prelaza koji se lepo vide odavde.</p>') + (st > 10 ? '<p class="pod">Podaci o putanji su stariji od deset dana, pa vreme može da odstupi.</p>' : '');
   }
   if (S.prati && gore && o !== mss && o.vrsta !== 'sunce' && o.vrsta !== 'sazvezdje') dug.push(['p', 'Poravnaj po ovome']);
   $('kartica').innerHTML = `<button class="x" aria-label="Zatvori karticu"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2>${esc(o.ime)}</h2><p class="pod">${esc(podnaslov(o))}</p><p class="gde">${esc(gdeTekst(o))}</p>${pre}${o.opis ? `<p class="opis">${esc(o.opis)}</p>` : ''}<dl>${red.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${dug.length ? `<div class="redd">${dug.map(([k, t]) => `<button class="dug g" data-k="${k}">${t}</button>`).join('')}</div>` : ''}`;
@@ -402,7 +405,7 @@ function pisiKarticu() {
   const lik = {Sun: 'sunce', Moon: 'mesec', Mercury: 'merkur', Venus: 'venera', Mars: 'mars', Jupiter: 'jupiter', Saturn: 'saturn', Uranus: 'uran', Neptune: 'neptun'}[o.id];
   if (lik && window.P3 && !S.crveno) { // mala 3D slika na kartici
     const c = document.createElement('canvas'), n = c.width = c.height = 300, x = c.getContext('2d'); c.className = 'lik'; c.setAttribute('aria-hidden', 'true'); k.querySelector('h2').before(c); let ug = 0, gotovo = false;
-    const i = setInterval(() => { if (!c.isConnected) return clearInterval(i); if (k.hidden || (mirno && gotovo)) return; ug += .35; x.clearRect(0, 0, n, n); gotovo = P3.crtaj(x, lik, n / 2, n / 2, n * (lik === 'saturn' ? .215 : lik === 'sunce' ? .3 : .42), lik === 'mesec' ? 0 : ug, performance.now()) === 1 }, 40);
+    const i = setInterval(() => { if (!c.isConnected) return clearInterval(i); if (k.hidden || (mirno && gotovo)) return; ug += .35; x.clearRect(0, 0, n, n); gotovo = window.P3?.crtaj(x, lik, n / 2, n / 2, n * (lik === 'saturn' ? .215 : lik === 'uran' ? .24 : lik === 'sunce' ? .3 : .42), lik === 'mesec' ? 0 : ug, performance.now()) === 1 }, 40);
   }
   const bv = k.querySelector('[data-k=v]'); if (bv) bv.onclick = () => { postaviVreme(dug.find(d => d[0] === 'v')[2]); izaberi(o) };
   const bp = k.querySelector('[data-k=p]'); if (bp) bp.onclick = () => poravnaj(o);
@@ -423,17 +426,17 @@ $('danP').onclick = () => { const d = vreme(); d.setDate(d.getDate() + 1); posta
 $('sada').onclick = () => postaviVreme(null);
 
 // ---------- listovi ----------
-function zatvori() { document.querySelectorAll('.list').forEach(l => l.hidden = true) }
+function zatvori() { document.querySelectorAll('.list').forEach(l => l.hidden = true); prljavo = true }
 function otvori(id) { zatvori(); prikaziVreme(false); $('kartica').hidden = true; S.cilj = null; $('traka').hidden = true; $(id).hidden = false }
 document.querySelectorAll('.list .x').forEach(b => b.onclick = zatvori);
-addEventListener('keydown', e => { if (e.key === 'Escape') zatvori() });
+addEventListener('keydown', e => { if (e.key === 'Escape') { zatvori(); izaberi(null); prikaziVreme(false) } });
 $('bTrazi').onclick = () => { otvori('lTrazi'); racunaj(vreme()); trazi(); $('upit').focus() };
 $('bVece').onclick = () => { otvori('lVece'); racunaj(vreme()); veceras() };
 $('bJos').onclick = () => { otvori('lJos'); pisiPod() };
-const stavka = (id, ime, tekst) => `<button class="stav" data-id="${esc(id)}"><b>${esc(ime)}</b><span>${esc(tekst)}</span></button>`;
+const stavka = (id, ime, tekst) => `<button class="stav" data-id="${esc(id)}"><b>${esc(ime)}</b><span>${esc(cap(tekst))}</span></button>`;
 const vezi = el => el.querySelectorAll('[data-id]').forEach(b => b.onclick = () => izaberi(poId[b.dataset.id]));
 const kratko = o => { const h = horOd(o), a = altOd(h); return a > 0 ? gdeJe(azOd(h), a) : o === mss ? 'pogledaj kad prelazi' : 'sada ispod horizonta' };
-const VR = {planeta: 'Planeta', mesec: 'Mesec', sunce: 'Zvezda', zvezda: 'Zvezda', sazvezdje: 'Sazvežđe', duboko: 'Za dvogled', stanica: 'Satelit'};
+const VR = {planeta: 'Planeta', mesec: 'Zemljin satelit', sunce: 'Zvezda', zvezda: 'Zvezda', sazvezdje: 'Sazvežđe', duboko: 'Za dvogled', stanica: 'Satelit'};
 function trazi() {
   const q = prost($('upit').value); let l;
   if (!q) l = ['Moon', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'mss', 's.Ori', 's.UMa', 's.Cas', 'z.Polaris', 'z.Sirius', 'M45', 'M31'].map(i => poId[i]).filter(Boolean);
@@ -454,21 +457,21 @@ function noc() {
 }
 const altU = (o, d) => { let ra, de; if (o.e) { const v = obrt(A.Rotation_EQJ_HOR(d, posm).rot, o.e); return [altOd(v), azOd(v)] } const q = A.Equator(o.body, d, posm, true, true), h = A.Horizon(d, posm, q.ra, q.dec, null); return [h.altitude, h.azimuth] };
 function prozor(o, a, b, min) { let od = null, do_ = null, vrh = [-90]; for (let t = +a; t <= +b; t += 6e5) { const [h, az] = altU(o, new Date(t)); if (h > min) { od ??= new Date(t); do_ = new Date(t) } if (h > vrh[0]) vrh = [h, az, new Date(t)] } return od && {od, do_, vrh, odP: +od === +a, doK: +b - +do_ < 6e5} }
-const kadSe = w => (w.odP ? (w.doK ? 'cele noći' : 'do ' + hm(w.do_)) : 'od ' + hm(w.od) + (w.doK ? ' do zore' : ' do ' + hm(w.do_))) + `, najbolje oko ${hm(w.vrh[2])}, ${gdeJe(w.vrh[1], w.vrh[0])}`;
+const kadSe = w => (w.odP ? (w.doK ? 'cele noći' : 'do ' + hm(w.do_)) : 'od ' + hm(w.od) + (w.doK ? ' do zore' : ' do ' + hm(w.do_))) + `. Najbolje oko ${hm(w.vrh[2])}, ${gdeJe(w.vrh[1], w.vrh[0])}`;
 function veceras() {
   const el = $('veceras'), nn = noc(); if (!nn) { el.innerHTML = '<p>Sa ove lokacije noć trenutno nije dovoljno tamna.</p>'; return }
   const [a, b] = nn, sad = vreme(), mm = a > sad ? `Dovoljno mračno od ${hm(a)} do ${hm(b)}` : `Mračno je do ${hm(b)}`;
   let h = `<p class="tih">${esc(S.mesto.ime)}, ${esc(dat(a))}. ${mm}.</p>`;
   const M = prozor(telo.Moon, a, b, 2), os = A.Illumination('Moon', a).phase_fraction;
-  h += '<h3>Mesec i planete</h3>' + (M ? stavka('Moon', 'Mesec', `${faza(a)}, osvetljeno ${Math.round(os * 100)}%, ${kadSe(M)}`) : `<p class="tih">Mesec se noćas ne vidi, pa je nebo tamnije.</p>`);
+  h += '<h3>Mesec i planete</h3>' + (M ? stavka('Moon', 'Mesec', `${faza(a)}, osvetljeno ${Math.round(os * 100)}%. ${cap(kadSe(M))}`) : `<p class="tih">Mesec se noćas ne vidi, pa je nebo tamnije.</p>`);
   let ima = 0; for (const k of ['Venus', 'Jupiter', 'Mars', 'Saturn', 'Mercury', 'Uranus', 'Neptune']) {
     const rub = k === 'Venus' || k === 'Mercury', w = prozor(telo[k], rub ? new Date(+a - 9e5) : a, rub ? new Date(+b + 9e5) : b, k === 'Mercury' ? 3 : 8); if (!w) continue; ima++;
-    h += stavka(k, telo[k].ime, (k === 'Uranus' || k === 'Neptune' ? 'treba dvogled, ' : '') + kadSe(w));
+    h += stavka(k, telo[k].ime, (k === 'Uranus' || k === 'Neptune' ? 'Treba dvogled. ' : '') + cap(kadSe(w)));
   }
   if (!ima) h += '<p class="tih">Noćas nema planeta dovoljno visoko.</p>';
   const pl = prelazi().filter(p => p.od.t < +b), sl = prelazi()[0];
   h += '<h3>Svemirska stanica</h3>' + (pl.length ? pl.map(p => stavka('mss', 'Prelazi ' + kad(new Date(p.od.t)), opisPrelaza(p))).join('') : sl ? stavka('mss', 'Noćas ne prelazi', 'sledeći put ' + kad(new Date(sl.od.t))) : '<p class="tih">Narednih dana nema prelaza koji se lepo vide.</p>');
-  const mt = METEORI.map(m => { const d = new Date(a); d.setMonth(m[1] - 1, m[2]); return [m, dalekoDana(d, a)] }).find(x => Math.abs(x[1]) <= 3);
+  const mt = METEORI.map(m => { const d = new Date(a); d.setMonth(m[1] - 1, m[2]); if (dalekoDana(d, a) < -180) d.setFullYear(d.getFullYear() + 1); return [m, dalekoDana(d, a)] }).find(x => Math.abs(x[1]) <= 3);
   if (mt) h += '<h3>Meteori</h3>' + stavka('s.' + mt[0][4], mt[0][0], `najviše ih je oko ${mt[0][2]}. ${MES[mt[0][1] - 1]}, ${mt[0][3]} na sat pod tamnim nebom${os > .5 && M ? ', ali ove noći smeta Mesec' : ''}`);
   if (N) {
     const sr = new Date(Math.min(+a + 81e5, (+a + +b) / 2)), nadj = (f, min, n) => O.filter(f).map(o => [o, ...altU(o, sr)]).filter(x => x[1] > min).slice(0, n);
@@ -511,7 +514,7 @@ function poruka(t, dug = [], drzi) {
 }
 
 // ---------- praćenje telefona ----------
-let dozvole = null, sirovo = null, yaw = null, dAlt = 0, poravnato = false, apsolutno = false, cekaj = null, budan = null, mereno = null, odKad = 0, odSmer = 0;
+let dozvole = null, sirovo = null, yaw = null, dAlt = 0, poravnato = false, apsolutno = false, cekaj = null, budan = null, mereno = null, pokret, odKad = 0, odSmer = 0;
 const DRZI = 'Drži telefon položeno, kao kompas, dok se ne pojavi poruka.', OSMICA = 'Kompas još nije tačan. Opiši telefonom osmicu u vazduhu, pa ga opet drži položeno.';
 window.claude?.use?.('permissions').then(p => dozvole = p, () => {});
 function odstupanje(la, lo) { // magnetna deklinacija iz mreže 10° x 10°
@@ -570,7 +573,7 @@ async function ukljuciPracenje() {
   sirovo = null; yaw = null; dAlt = 0; poravnato = false; apsolutno = false; cekaj = DRZI;
   addEventListener('deviceorientationabsolute', senzor); addEventListener('deviceorientation', senzor);
   poruka(DRZI, [], true);
-  setTimeout(() => {
+  clearTimeout(pokret); pokret = setTimeout(() => {
     if (!sirovo) { iskljuciPracenje(); return poruka(NEMA) }
     let_ = null; S.prati = true; if (S.fov > 70) S.fov = 60; $('prati').setAttribute('aria-pressed', true); prljavo = true;
     navigator.wakeLock?.request('screen').then(w => budan = w, () => {});
@@ -578,6 +581,7 @@ async function ukljuciPracenje() {
   }, 1200);
 }
 function iskljuciPracenje() {
+  clearTimeout(pokret);
   removeEventListener('deviceorientationabsolute', senzor); removeEventListener('deviceorientation', senzor);
   S.prati = false; S.poravnanje = null; cekaj = null; $('traka').hidden = $('mere').hidden = true; $('prati').setAttribute('aria-pressed', false); budan?.release?.(); budan = null; if (S.kam) kamera(false); granica(); prljavo = true;
 }
@@ -603,15 +607,26 @@ $('porav').onclick = () => poravnaj();
 // shortcut: na samom vrhu i dnu ekrana ostaje do 2°; ako smeta, dok radi kamera crtati u projekciji objektiva
 function ugaoKamere() { const f = Math.max(W, H) / 2 / (2 * Math.tan(74 * R / 4)); S.fov = 4 * Math.atan(Math.min(W, H) / 4 / f) / R }
 async function kamera(da) {
-  const v = $('kamera');
-  if (!da) { v.srcObject?.getTracks().forEach(t => t.stop()); v.srcObject = null; v.hidden = true; S.kam = false }
-  else try { v.srcObject = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}}); v.hidden = false; await v.play(); S.kam = true; zatvori(); ugaoKamere() }
-  catch { v.hidden = true; S.kam = false; zatvori(); poruka('Kamera ovde nije dostupna ili nije dozvoljena.') }
-  $('kam').textContent = S.kam ? 'Isključi kameru' : 'Uključi kameru'; $('kam').setAttribute('aria-pressed', S.kam); prljavo = true;
+  const v = $('kamera'), d = $('kam'); v.srcObject?.getTracks().forEach(t => t.stop()); v.srcObject = null; v.hidden = true; S.kam = false; d.disabled = true;
+  if (da) try {
+    const s = v.srcObject = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}}), t = s.getVideoTracks()[0]; t.onmute = t.onended = proveriKameru;
+    v.hidden = false; await v.play(); S.kam = true; zatvori(); if (S.pomak) postaviVreme(null); ugaoKamere(); proveriKameru();
+  } catch { v.srcObject?.getTracks().forEach(t => t.stop()); v.srcObject = null; v.hidden = true; zatvori(); poruka('Kamera ovde nije dostupna ili nije dozvoljena.') }
+  d.disabled = false; d.textContent = S.kam ? 'Isključi kameru' : 'Uključi kameru'; d.setAttribute('aria-pressed', S.kam); prljavo = true;
 }
-$('kam').onclick = () => kamera(!S.kam);
+// Telefon ume da prekine kameru bez greške (poziv, druga aplikacija). Slika tada ostane crna, pa se vraća nacrtano nebo.
+let kamT;
+function proveriKameru() {
+  clearTimeout(kamT); kamT = setTimeout(() => {
+    if (!S.kam || document.hidden) return; const v = $('kamera'), t = v.srcObject.getVideoTracks()[0]; if (v.paused) v.play().catch(() => {});
+    if (t.readyState === 'ended' || t.muted || !v.videoWidth) { kamera(false); poruka('Telefon je prekinuo kameru.', [['Uključi ponovo', () => kamera(true)]], true) }
+  }, 1500);
+}
+document.addEventListener('visibilitychange', proveriKameru);
+$('kam').onclick = async () => { const da = !S.kam; if (da && !S.prati) await ukljuciPracenje(); kamera(da) }; // bez praćenja se mapa ne pomera sa slikom
 
 // ---------- početak ----------
+document.addEventListener('touchstart', () => {}, {passive: true}); // bez ovoga iPhone ne prikazuje :active
 $('linije').setAttribute('aria-pressed', S.linije); boje(); velicina(); racunaj(vreme());
 { const l = ['Venus', 'Jupiter', 'Moon', 'Saturn', 'Mars'].map(k => telo[k]).filter(o => altOd(o.h) > 6); if (l[0]) { S.az = azOd(l[0].h); S.alt = Math.max(20, Math.min(60, altOd(l[0].h))) } }
 pisiSat(); setInterval(() => { pisiSat(); if (S.cilj && !$('kartica').hidden && S.cilj !== mss) { const p = $('kartica').querySelector('.gde'); if (p) p.textContent = gdeTekst(S.cilj) } }, 5000);

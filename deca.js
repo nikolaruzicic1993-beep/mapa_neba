@@ -42,16 +42,17 @@ function mreza(n) { // za svaku tačku lopte: mesto na teksturi i osvetljenje
   return mreze[n] = l;
 }
 const NAGIB = Object.fromEntries(D_PLANETE.map(p => [p[0], p[4]])), pom = document.createElement('canvas');
+const SIRI = {sunce: 1.4, saturn: 2.3, uran: 2.06}; // koliko prstenovi ili sjaj idu dalje od lopte
 function planeta(cv, k, ugao, deo = .7, vr = performance.now()) { // deo: koliki deo platna zauzima lopta
-  if (window.P3) { const g = cv.getContext('2d'), W = cv.width, R = W * deo / 2 * (k === 'saturn' ? .62 : 1); g.clearRect(0, 0, W, W); const i = P3.crtaj(g, k, W / 2, W / 2, R, ugao, vr); if (i === 1) return true; if (i === 0) return false }
-  const W = cv.width, g = cv.getContext('2d'), Z = W * deo * (k === 'saturn' ? .74 : 1), n = Math.round(Math.min(400, Z)), R = Z / 2, t = tekstura(k), l = mreza(n), okret = (((k === 'venera' ? ugao : -ugao) % TW) + TW) % TW; // isti smer kao u planete3d.js
+  if (window.P3) { const g = cv.getContext('2d'), W = cv.width, z = W * deo / 2 * ({saturn: .62, uran: .55}[k] || 1), R = deo > 1 ? z : Math.min(z, W / 2 / (SIRI[k] || 1.16)); g.clearRect(0, 0, W, W); const i = P3.crtaj(g, k, W / 2, W / 2, R, ugao, vr); if (i === 1) return true; if (i === 0) return false }
+  const W = cv.width, g = cv.getContext('2d'), Z = deo === 1 ? W / (SIRI[k] || 1.16) : W * deo * (k === 'saturn' ? .74 : 1), n = Math.round(Math.min(400, Z)), R = Z / 2, t = tekstura(k), l = mreza(n), okret = (((k === 'venera' ? ugao : -ugao) % TW) + TW) % TW; // isti smer kao u planete3d.js
   pom.width = pom.height = n; const x = pom.getContext('2d'), im = x.createImageData(n, n), d = im.data, su = k === 'sunce';
   for (let i = 0; i < l.length; i += 6) { const p = l[i], u = (Math.floor(l[i + 1] + okret) % TW + l[i + 2] * TW) * 3, s = su ? l[i + 4] + .12 : l[i + 3]; d[p] = t[u] * s; d[p + 1] = t[u + 1] * s; d[p + 2] = t[u + 2] * s; d[p + 3] = 255 * l[i + 5] }
   x.putImageData(im, 0, 0); g.clearRect(0, 0, W, W); g.save(); g.translate(W / 2, W / 2);
   if (su) { const s = g.createRadialGradient(0, 0, R * .9, 0, 0, W / 2); s.addColorStop(0, 'rgba(255,214,70,.75)'); s.addColorStop(1, 'rgba(255,190,40,0)'); g.fillStyle = s; g.fillRect(-W / 2, -W / 2, W, W) }
   g.rotate(NAGIB[k] * pi / 180);
   const prs = (od, do_) => { if (k !== 'saturn') return; for (const [r, w, b] of [[1.36, .16, '#a88b54'], [1.6, .28, '#f0dba6'], [1.9, .2, '#d3b678'], [2.06, .06, '#b89a62']]) { g.strokeStyle = b; g.lineWidth = R * w; g.save(); g.scale(1, .3); g.beginPath(); g.arc(0, 0, R * r * .84, od, do_); g.stroke(); g.restore() } };
-  prs(pi, 2 * pi); g.save(); g.rotate(0); g.drawImage(pom, -R, -R, Z, Z); g.restore(); prs(0, pi); g.restore();
+  prs(pi, 2 * pi); g.drawImage(pom, -R, -R, Z, Z); prs(0, pi); g.restore();
 }
 
 // ---------- crtanje sazvežđa ----------
@@ -80,7 +81,7 @@ function okvir(html, nazad) {
   stop(); el.innerHTML = `<div class="dnav">${nazad ? `<button data-n aria-label="Nazad">${NAZAD}</button>` : '<span></span>'}<button data-x aria-label="Izađi iz dečjeg dela">${ZATV}</button></div>${html}`;
   if (nazad) q('[data-n]').onclick = nazad; q('[data-x]').onclick = izadji;
 }
-function udji() { if (X.S.prati) X.iskljuciPracenje(); X.zatvori(); window.P3?.ucitajSve(); slikaU('g-put'); slikaU('g-andromeda'); slikaU('g-svemir'); document.getElementById('kartica').hidden = true; document.getElementById('traka').hidden = true; X.S.cilj = null; X.S.pauza = true; el.hidden = false; pocetna() }
+function udji() { X.iskljuciPracenje(); X.zatvori(); window.P3?.ucitajSve(); slikaU('g-put'); slikaU('g-andromeda'); slikaU('g-svemir'); document.getElementById('kartica').hidden = true; document.getElementById('traka').hidden = true; X.S.cilj = null; X.S.pauza = true; el.hidden = false; pocetna() }
 function izadji() { stop(); el.hidden = true; el.innerHTML = ''; X.S.pauza = false; X.osvezi() }
 function naNebo(id) { izadji(); const o = X.poId[id]; if (o) X.izaberi(o) }
 document.getElementById('bDeca').onclick = udji;
@@ -102,14 +103,17 @@ function pocetna() {
 }
 
 // ---------- planete ----------
-const velicina = r => { const v = 60, [z, p] = r > 1 ? [v / r, v] : [v, v * r]; return `<div class="dvel" aria-hidden="true"><span>Zemlja</span><i style="width:${z}px;height:${z}px"></i><i style="width:${p}px;height:${p}px;background:#ffcf33"></i><span>` };
+// Zemlja i planeta u pravoj razmeri; ono što bi bilo manje od 6 tačaka ostaje kružić.
+const uRazmeri = (k, d) => { if (d < 6) { d = Math.max(d, 1.5); return `<i style="width:${d}px;height:${d}px"></i>` } const w = d * (SIRI[k] || 1.16), m = (d - w) / 2; return `<canvas data-m="${k}" data-w="${w}" style="width:${w}px;height:${w}px;margin:${m}px ${k === 'saturn' ? 0 : m}px"></canvas>` };
+const velicina = (k, r) => { const v = k === 'uran' ? 34 : 60, [z, p] = r > 1 ? [v / r, v] : [v, v * r]; return `<div class="dvel" aria-hidden="true"><span>Zemlja</span>${uRazmeri('zemlja', z)}${uRazmeri(k, p)}<span>` };
 function planete(i0) {
   okvir(`<div class="dplan tam" tabindex="-1">${D_PLANETE.map(([k, ime, b, r, , id], i) => `<article class="dpl" style="${svod(b)}" aria-label="${ime}"><div><h2>${ime}</h2><button class="lop" aria-label="Zavrti: ${ime}"><canvas></canvas></button>
     <div class="dcin"><p aria-live="polite"></p><div class="dred"><button class="db" data-j>Reci mi još</button><span data-s></span></div></div>
-    ${r === 1 ? '' : velicina(r) + ime + '</span></div>'}
+    ${r === 1 ? '' : velicina(k, r) + ime + '</span></div>'}
     ${id ? `<button class="db o" data-g="${id}">Gde je na nebu?</button>` : ''}</div></article>`).join('')}</div>
     <div class="dstre"><button data-l aria-label="Prethodna">${NAZAD}</button><span></span><button data-d aria-label="Sledeća">${DALJE}</button></div>`, pocetna);
   const sk = q('.dplan'), kar = [...el.querySelectorAll('.dpl')], st = kar.map(() => ({a: 0, v: .018, c: 0})); let sad = -1;
+  let mali = [...el.querySelectorAll('[data-m]')]; mali.forEach(c => platno(c, +c.dataset.w)); const crtajMale = () => { mali = mali.filter(c => planeta(c, c.dataset.m, 20, 1, 0) === false) };
   kar.forEach((e, i) => {
     const [k, , , , , , cinj] = D_PLANETE[i], pisi = () => { q('p', e).textContent = cinj[st[i].c]; q('[data-s]', e).innerHTML = slusaj(k + '-' + (st[i].c + 1)); vezZvuk(q('[data-s]', e)) }; pisi();
     q('[data-j]', e).onclick = () => { zvuk?.pause(); st[i].c = (st[i].c + 1) % cinj.length; st[i].v += .12; pisi() };
@@ -128,9 +132,9 @@ function planete(i0) {
   const idi = i => sk.scrollTo({left: i * sk.clientWidth, behavior: X.mirno ? 'auto' : 'smooth'});
   q('[data-l]').onclick = () => idi(sad - 1); q('[data-d]').onclick = () => idi(sad + 1);
   sk.onscroll = () => novi(Math.round(sk.scrollLeft / sk.clientWidth)); sk.scrollLeft = i0 * sk.clientWidth; novi(i0);
-  petlja((t, d) => { const s = st[sad]; if (s.drzi) s.v *= .8; else { s.v += (.018 - s.v) * Math.min(1, d * .0014); s.a += s.v * d } planeta(q('canvas', kar[sad]), D_PLANETE[sad][0], s.a);
+  petlja((t, d) => { crtajMale(); const s = st[sad]; if (s.drzi) s.v *= .8; else { s.v += (.018 - s.v) * Math.min(1, d * .0014); s.a += s.v * d } planeta(q('canvas', kar[sad]), D_PLANETE[sad][0], s.a);
     const x = sk.scrollLeft / sk.clientWidth, j = x > sad ? sad + 1 : sad - 1; if (Math.abs(x - sad) > .02 || !st[j]?.g) { const k = [sad - 1, sad + 1].find(i => st[i] && (!st[i].g || i === j)); if (k !== undefined && planeta(q('canvas', kar[k]), D_PLANETE[k][0], st[k].a)) st[k].g = 1 } });
-  if (X.mirno) { const i = setInterval(() => { if (!sk.isConnected) return clearInterval(i); kar.forEach((e, j) => { const c = q('canvas', e); if (c.dataset.v && !st[j].g && planeta(c, D_PLANETE[j][0], st[j].a, .7, 0)) st[j].g = 1 }) }, 300) }
+  if (X.mirno) { const i = setInterval(() => { if (!sk.isConnected) return clearInterval(i); crtajMale(); kar.forEach((e, j) => { const c = q('canvas', e); if (c.dataset.v && !st[j].g && planeta(c, D_PLANETE[j][0], st[j].a, .7, 0)) st[j].g = 1 }) }, 300) }
 }
 
 // ---------- priče ----------
@@ -155,22 +159,32 @@ function odsjaj(g, x, y, r, b, a = 1) { const q = g.createRadialGradient(x, y, 0
 function galaksija(g, n, x, y, R, t, ky = .62, nag = 0) {
   const s = slikaU(n), a = -t / 90000 * 2 * pi; if (!okej(s)) return odsjaj(g, x, y, R * .5, '255,225,180', .7);
   g.save(); g.translate(x, y); if (nag) g.rotate(nag === true ? -.35 : nag); g.scale(1, ky); g.save(); g.rotate(a); g.globalCompositeOperation = 'lighter'; g.drawImage(s, -R, -R, R * 2, R * 2);
-  if (R > 90) for (let i = 0; i < 46; i++) { const r = R * (.16 + .7 * hes(i, 1)), u = hes(i, 2) * 7, tr = .5 + .5 * Math.sin(t / 500 + i * 2.1), v = R * .011 * (.6 + tr); g.globalAlpha *= 1; g.fillStyle = `rgba(${['190,215,255', '255,240,215', '255,190,205'][i % 3]},${.25 + tr * .6})`; g.beginPath(); g.ellipse(Math.cos(u) * r, Math.sin(u) * r, v * .5, v * .5, 0, 0, 7); g.fill() }
+  if (R > 90) for (let i = 0; i < 46; i++) { const r = R * (.16 + .7 * hes(i, 1)), u = hes(i, 2) * 7, tr = .5 + .5 * Math.sin(t / 500 + i * 2.1), v = R * .011 * (.6 + tr); g.fillStyle = `rgba(${['190,215,255', '255,240,215', '255,190,205'][i % 3]},${.25 + tr * .6})`; g.beginPath(); g.ellipse(Math.cos(u) * r, Math.sin(u) * r, v * .5, v * .5, 0, 0, 7); g.fill() }
   g.restore(); g.globalCompositeOperation = 'lighter'; odsjaj(g, 0, 0, R * .34, '255,226,175', .55 + .06 * Math.sin(t / 900)); g.restore();
 }
 const lin = (g, x0, y0, x1, y1, ...b) => { const q = g.createLinearGradient(x0, y0, x1, y1); b.forEach((c, i) => q.addColorStop(i / (b.length - 1), c)); return q };
 const D2 = {}, putanja = d => D2[d] ??= new Path2D(d);
 const LIK = { // crteži na mreži 700 x 700
   dete(g, t) {
-    const ud = (x, y, x2, y2, w, b) => { g.strokeStyle = b; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke() }, m = Math.sin(t / 260) * 26;
+    const ud = (x, y, x2, y2, w, b) => { g.strokeStyle = b; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke() }, krug = (x, y, r, b) => { g.fillStyle = b; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }, m = Math.sin(t / 260) * 26, KO = '#f3b98e', SE = '#dd9668', MA = '#e9a915';
     g.fillStyle = 'rgba(20,60,30,.22)'; g.beginPath(); g.ellipse(350, 684, 130, 14, 0, 0, 7); g.fill();
-    ud(322, 440, 316, 640, 48, '#2f4bb0'); ud(380, 440, 386, 640, 48, '#2740a0'); g.fillStyle = '#d63a1e'; g.beginPath(); g.roundRect(270, 640, 76, 44, [24, 14, 8, 8]); g.roundRect(356, 640, 76, 44, [14, 24, 8, 8]); g.fill(); g.fillStyle = '#fff'; g.fillRect(270, 674, 76, 10); g.fillRect(356, 674, 76, 10);
-    ud(284, 282, 214, 400, 34, '#f0b48a'); ud(284, 282, 258, 326, 46, '#ffcf33');
-    g.fillStyle = lin(g, 260, 0, 440, 0, '#ffdb5c', '#ffcf33', '#eaaa12'); g.beginPath(); g.roundRect(266, 246, 168, 214, [54, 54, 22, 22]); g.fill(); g.fillStyle = '#d63a1e'; g.beginPath(); for (let i = 0; i < 10; i++) { const u = i * pi / 5 - pi / 2, r = i % 2 ? 17 : 38; g.lineTo(350 + Math.cos(u) * r, 346 + Math.sin(u) * r) } g.fill();
-    ud(416, 282, 494 + m * .4, 196, 46, '#eaaa12'); ud(458 + m * .2, 236, 520 + m, 132, 34, '#f0b48a'); g.fillStyle = '#f0b48a'; g.beginPath(); g.arc(522 + m, 124, 25, 0, 7); g.fill();
-    g.fillStyle = '#e5a377'; g.fillRect(328, 214, 44, 42); g.fillStyle = g.createRadialGradient(325, 120, 10, 350, 150, 110); g.fillStyle = lin(g, 270, 80, 430, 230, '#ffd3ae', '#f4b98f', '#e39d70'); g.beginPath(); g.arc(350, 146, 86, 0, 7); g.fill(); g.beginPath(); g.arc(264, 152, 17, 0, 7); g.arc(436, 152, 17, 0, 7); g.fill();
-    g.fillStyle = lin(g, 260, 40, 440, 140, '#8a5a34', '#5a3420'); g.fill(putanja('M258 142q-8-104 88-108 102-4 98 106-16-14-26-44-60 14-92-22-14 42-68 68z'));
-    const tr = t % 3800 < 130 ? .12 : 1; g.fillStyle = '#23183f'; g.beginPath(); g.ellipse(320, 152, 9, 12 * tr, 0, 0, 7); g.ellipse(382, 152, 9, 12 * tr, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(235,110,90,.4)'; g.beginPath(); g.ellipse(300, 180, 15, 10, 0, 0, 7); g.ellipse(402, 180, 15, 10, 0, 0, 7); g.fill(); g.fillStyle = '#8c2418'; g.beginPath(); g.arc(351, 180, 25, 0, pi); g.fill(); g.fillStyle = '#fff'; g.fillRect(331, 180, 40, 7);
+    // pantalone i patike
+    g.fillStyle = lin(g, 280, 0, 420, 0, '#3d5cc9', '#2f4bb0', '#233a8f'); g.fill(putanja('M280 430h140l-6 212h-58l-6-140-6 140h-58z')); g.fillStyle = '#5f7be0'; g.fillRect(284, 628, 60, 14); g.fillRect(356, 628, 60, 14); g.strokeStyle = 'rgba(15,25,80,.35)'; g.lineWidth = 4; g.stroke(putanja('M350 468v36M300 462q4 22 22 24M400 462q-4 22-22 24'));
+    g.fillStyle = '#d63a1e'; g.beginPath(); g.roundRect(262, 640, 84, 42, [26, 14, 8, 8]); g.roundRect(354, 640, 84, 42, [14, 26, 8, 8]); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(260, 672, 88, 12, 6); g.roundRect(352, 672, 88, 12, 6); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.lineCap = 'round'; g.stroke(putanja('M306 650l16 8M302 660l14 7M394 650l-16 8M398 660l-14 7'));
+    // spuštena ruka, vrat, majica
+    ud(276, 300, 232, 392, 32, KO); krug(227, 404, 21, KO); ud(227, 404, 240, 418, 13, KO); ud(290, 284, 262, 330, 50, MA);
+    g.fillStyle = SE; g.beginPath(); g.roundRect(326, 206, 48, 62, 18); g.fill();
+    g.fillStyle = lin(g, 260, 0, 440, 0, '#ffdb5c', '#ffcf33', '#eeb01c'); g.fill(putanja('M322 248q28 26 56 0 58 4 60 56l-6 146q-82 22-164 0l-6-146q2-52 60-56z')); g.strokeStyle = MA; g.lineWidth = 8; g.stroke(putanja('M322 249q28 27 56 0')); g.lineWidth = 6; g.stroke(putanja('M270 440q80 20 160 0'));
+    g.fillStyle = '#d63a1e'; g.beginPath(); for (let i = 0; i < 10; i++) { const u = i * pi / 5 - pi / 2, r = i % 2 ? 18 : 38; g.lineTo(350 + Math.cos(u) * r, 354 + Math.sin(u) * r) } g.fill();
+    // ruka koja maše
+    ud(456 + m * .2, 238, 516 + m, 140, 32, KO); krug(520 + m, 126, 24, KO); for (const [x, y] of [[-20, -26], [-4, -34], [13, -32], [26, -20]]) ud(520 + m + x * .5, 126 + y * .5, 520 + m + x, 126 + y, 12, KO); ud(508 + m, 134, 492 + m, 126, 12, KO); ud(412, 286, 470 + m * .25, 218, 50, '#f3b91f');
+    // glava
+    krug(262, 154, 19, KO); krug(438, 154, 19, KO); krug(262, 155, 9, SE); krug(438, 155, 9, SE);
+    g.fillStyle = lin(g, 270, 70, 430, 235, '#ffd9b8', '#f8c39b', '#e8a679'); g.beginPath(); g.ellipse(350, 148, 87, 85, 0, 0, 7); g.fill();
+    g.fillStyle = lin(g, 260, 40, 440, 140, '#935f38', '#5a3420'); g.fill(putanja('M260 146q-14-112 90-114 106 0 90 114-4-26-22-50-24 6-52-8 6 10 4 16-46-2-68-28-8 38-42 70z')); g.strokeStyle = 'rgba(255,205,150,.35)'; g.lineWidth = 7; g.stroke(putanja('M296 66q26-20 58-18'));
+    const tr = t % 3800 < 130 ? .12 : 1; for (const x of [318, 384]) { g.fillStyle = '#23183f'; g.beginPath(); g.ellipse(x, 156, 11, 14 * tr, 0, 0, 7); g.fill(); if (tr === 1) krug(x + 4, 150, 4, '#fff') } g.strokeStyle = '#6b4128'; g.lineWidth = 6; g.stroke(putanja('M304 130q13-9 27-3M371 127q14-6 27 3'));
+    g.fillStyle = 'rgba(235,110,90,.38)'; g.beginPath(); g.ellipse(294, 184, 16, 10, 0, 0, 7); g.ellipse(408, 184, 16, 10, 0, 0, 7); g.fill(); g.strokeStyle = SE; g.lineWidth = 5; g.stroke(putanja('M346 172q6 6 12 0'));
+    g.fillStyle = '#8c2418'; g.fill(putanja('M322 188q29 9 58 0-4 32-29 32t-29-32z')); g.fillStyle = '#fff'; g.fill(putanja('M325 189q26 8 52 0l-2 8q-24 7-48 0z')); g.fillStyle = '#ee7a68'; g.beginPath(); g.ellipse(351, 213, 14, 6, 0, 0, 7); g.fill();
   },
   kit(g, t) {
     g.fillStyle = 'rgba(20,60,30,.2)'; g.beginPath(); g.ellipse(330, 660, 300, 16, 0, 0, 7); g.fill(); g.save(); g.translate(350, 380 + Math.sin(t / 900) * 9); g.rotate(Math.sin(t / 1300) * .02); g.translate(-350, -380);
@@ -231,7 +245,7 @@ function velicine() {
       const pl = STAZE.map(([k, aj, r, br], j) => { const R = aj * AJ * px, ug = j * 2.39 + .9 - t / 9000 * br * 2 * pi; return {k, R, r: Math.min(r * D, R * .16), ug, al: al * glad(5 * D, 26 * D, R) * (1 - glad(W * 1.6, W * 3, R))} }).filter(p => p.al > .01);
       for (const p of pl) { g.lineWidth = (p.k === 'zemlja' ? 1.8 : 1.1) * D; g.strokeStyle = p.k === 'zemlja' ? '#7fc4ff' : '#9fb3ee'; g.globalAlpha = p.al * (p.k === 'zemlja' ? .55 : .3); g.beginPath(); g.ellipse(sx, sy, p.R, p.R * KY, 0, 0, 7); g.stroke(); for (let k = 0; k < 14; k++) { g.globalAlpha = p.al * (1 - k / 14) * .8; g.lineWidth = D * (2.6 - k * .14); g.beginPath(); g.ellipse(sx, sy, p.R, p.R * KY, 0, p.ug + k * .05, p.ug + (k + 1.1) * .05); g.stroke() } }
       const po = AJ * 2.7 * px; if (po > 14 * D && po < W * 1.5) { g.fillStyle = '#c9b8a0'; for (let k = 0; k < 170; k++) { const R = po * (.84 + .32 * hes(k, 1)), v = hes(k, 2) * 7 - t / 60000; g.globalAlpha = al * .5 * hes(k, 3); g.fillRect(sx + Math.cos(v) * R, sy + Math.sin(v) * R * KY, D * 1.2, D * 1.2) } }
-      const cr = p => { const x = sx + Math.cos(p.ug) * p.R, y = sy + Math.sin(p.ug) * p.R * KY; if (p.r < 1 || x < -40 || x > W + 40) return; g.globalAlpha = p.al; if (!window.P3 || P3.crtaj(g, p.k, x, y, p.r * (p.k === 'saturn' ? .8 : 1), t * .01, t) !== 1) { g.fillStyle = '#cfe0ff'; g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill() } if (p.k === 'zemlja' && p.r > 6 * D) { const m = t / 900; g.fillStyle = '#e6e3da'; g.beginPath(); g.arc(x + Math.cos(m) * p.r * 2, y + Math.sin(m) * p.r * 2 * KY, p.r * .24, 0, 7); g.fill(); natpis('Zemlja', x, y + p.r * 2 + 16 * D, p.al) } };
+      const cr = p => { const x = sx + Math.cos(p.ug) * p.R, y = sy + Math.sin(p.ug) * p.R * KY; if (p.r < 1 || x < -40 || x > W + 40) return; g.globalAlpha = p.al; if (!window.P3 || P3.crtaj(g, p.k, x, y, p.r * (p.k === 'saturn' || p.k === 'uran' ? .8 : 1), t * .01, t) !== 1) { g.fillStyle = '#cfe0ff'; g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill() } if (p.k === 'zemlja' && p.r > 6 * D) { const m = t / 900; g.fillStyle = '#e6e3da'; g.beginPath(); g.arc(x + Math.cos(m) * p.r * 2, y + Math.sin(m) * p.r * 2 * KY, p.r * .24, 0, 7); g.fill(); natpis('Zemlja', x, y + p.r * 2 + 16 * D, p.al) } };
       pl.filter(p => Math.sin(p.ug) < 0).forEach(cr); const Rs = Math.max(L[7][2] * px / 2, Math.min(17 * D, ns * .1)); g.globalAlpha = Math.min(1, al * 1.6); odsjaj(g, sx, sy, Rs * 5, '255,190,80', .75); if (!window.P3 || P3.crtaj(g, 'sunce', sx, sy, Rs, t * .003, t) !== 1) { g.fillStyle = '#fff0b0'; g.beginPath(); g.arc(sx, sy, Rs, 0, 7); g.fill() } pl.filter(p => Math.sin(p.ug) >= 0).forEach(cr); g.globalAlpha = 1 }
     // Sunce i Proksima, sa zrakom svetlosti koji putuje
     { const v = L[10][2] * px, al = glad(9.25, 9.8, u) * (1 - glad(10.25, 10.7, u)); if (al > 0) { const x = sx + v * .36, y = sy - v * .3, fz = (t / 5200) % 1; g.globalAlpha = al; g.strokeStyle = 'rgba(190,205,255,.5)'; g.lineWidth = 1.5 * D; g.setLineDash([2 * D, 7 * D]); g.beginPath(); g.moveTo(sx, sy); g.lineTo(x, y); g.stroke(); g.setLineDash([]); g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 12; k++) { const z = fz - k * .012; if (z > 0) odsjaj(g, sx + (x - sx) * z, sy + (y - sy) * z, (9 - k * .55) * D, '255,240,180', .9 - k * .07) } const d = 1 + .06 * Math.sin(t / 400); odsjaj(g, sx, sy, 62 * D * d, '255,205,95', 1); odsjaj(g, sx, sy, 15 * D, '255,255,235', 1); odsjaj(g, x, y, 46 * D / d, '255,95,60', 1); odsjaj(g, x, y, 10 * D, '255,235,215', 1); g.globalCompositeOperation = 'source-over'; natpis('Sunce', sx, sy + 46 * D, al); natpis('Proksima', x, y - 30 * D, al); g.globalAlpha = 1 } }
@@ -268,7 +282,7 @@ function kviz() {
     });
   };
   const kraj = () => { X.mem.set('zvezdice', X.mem.get('zvezdice', 0) + tac);
-    okvir(`<div class="dstr"><div class="dkviz" style="justify-content:center"><h2 style="font-size:46px!important">${tac === 8 ? 'Svih osam! Pravi astronaut!' : tac > 4 ? 'Odlično, skoro sve!' : 'Lepo putovanje!'}</h2><canvas></canvas>${zvez()}<p>${tac > 4 ? 'Znaš baš mnogo o svemiru.' : 'Pogledaj planete i priče, pa probaj opet.'}</p><div class="dred"><button class="db" style="background:#1b1440;color:#fff" data-o>Igraj ponovo</button><button class="db b" data-p>Pogledaj planete</button></div></div></div>`, pocetna);
+    okvir(`<div class="dstr"><div class="dkviz kraj"><h2 style="font-size:46px!important">${tac === 8 ? 'Svih osam! Pravi astronaut!' : tac > 4 ? 'Odlično, skoro sve!' : 'Lepo putovanje!'}</h2><canvas></canvas>${zvez()}<p>${tac > 4 ? 'Znaš baš mnogo o svemiru.' : 'Pogledaj planete i priče, pa probaj opet.'}</p><div class="dred"><button class="db" style="background:#1b1440;color:#fff" data-o>Igraj ponovo</button><button class="db b" data-p>Pogledaj planete</button></div></div></div>`, pocetna);
     const c = platno(q('canvas'), 230); let a = 0; petlja((t, d) => { a += d * .05; planeta(c, 'jupiter', a, .92) }); q('[data-o]').onclick = kviz; q('[data-p]').onclick = () => planete(0) };
   pitanje();
 }
