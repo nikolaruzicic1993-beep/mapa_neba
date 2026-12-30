@@ -380,7 +380,7 @@ const podnaslov = o => o.vrsta === 'zvezda' ? `Zvezda u sazvežđu ${SAZVEZDJA[o
 function izaberi(o, idi = true) {
   S.cilj = o; prljavo = true; const k = $('kartica');
   if (!o) { k.hidden = true; return }
-  zatvori(); $('traka').hidden = true; prikaziVreme(false); racunaj(vreme()); pisiKarticu(); k.hidden = false; k.scrollTop = 0; if (idi && !S.prati) { const p = o === mss && o.h[2] <= 0 && prelazi()[0]; leti(p ? horV(p.vrh.az, p.vrh.alt) : horOd(o)) }
+  zatvori(); skloniPoruku(); prikaziVreme(false); racunaj(vreme()); pisiKarticu(); k.hidden = false; k.scrollTop = 0; if (idi && !S.prati) { const p = o === mss && o.h[2] <= 0 && prelazi()[0]; leti(p ? horV(p.vrh.az, p.vrh.alt) : horOd(o)) }
 }
 function pisiKarticu() {
   const o = S.cilj; if (!o) return; const h = horOd(o), gore = h[2] > 0, red = [], dug = [];
@@ -417,9 +417,9 @@ function pisiSat() {
   const d = vreme(), z = Math.abs(S.pomak) < 3e4; $('satV').textContent = (z ? 'Sada, ' : dat(d) + ', ') + hm(d); $('satG').textContent = S.mesto.ime + (sunAlt > -4 ? (sunAlt > 0 ? ', dan' : ', sumrak') : '');
   $('datum').textContent = dat(d); if (document.activeElement !== $('minut')) $('minut').value = d.getHours() * 60 + d.getMinutes(); $('sada').hidden = z;
 }
-function postaviVreme(d) { S.pomak = d ? d.getTime() - Date.now() : 0; racunaj.t = racunaj.m = 0; rot = null; racunaj(vreme()); prljavo = true; pisiSat(); if (S.cilj && !$('kartica').hidden) pisiKarticu() }
-function prikaziVreme(da) { $('vreme').hidden = !da; $('sat').setAttribute('aria-expanded', da); if (da) { $('kartica').hidden = true; S.cilj = null } prljavo = true }
-$('sat').onclick = () => prikaziVreme($('vreme').hidden);
+function postaviVreme(d) { S.pomak = d ? d.getTime() - Date.now() : 0; racunaj.t = racunaj.m = 0; rot = null; racunaj(vreme()); prljavo = true; pisiSat(); if (S.cilj && !$('kartica').hidden) pisiKarticu(); if (d && S.kam) { kamera(false); poruka('Kamera je isključena, jer pokazuje samo sadašnje nebo.') } }
+function prikaziVreme(da) { $('vreme').hidden = !da; $('sat').setAttribute('aria-expanded', da); if (da) { $('kartica').hidden = true; S.cilj = null; if (S.poravnanje) skloniPoruku() } prljavo = true }
+$('sat').onclick = () => { zatvori(); prikaziVreme($('vreme').hidden) };
 $('minut').oninput = e => { const d = vreme(); d.setHours(0, +e.target.value, 0, 0); postaviVreme(d) };
 $('danM').onclick = () => { const d = vreme(); d.setDate(d.getDate() - 1); postaviVreme(d) };
 $('danP').onclick = () => { const d = vreme(); d.setDate(d.getDate() + 1); postaviVreme(d) };
@@ -427,9 +427,19 @@ $('sada').onclick = () => postaviVreme(null);
 
 // ---------- listovi ----------
 function zatvori() { document.querySelectorAll('.list').forEach(l => l.hidden = true); prljavo = true }
-function otvori(id) { zatvori(); prikaziVreme(false); $('kartica').hidden = true; S.cilj = null; $('traka').hidden = true; $(id).hidden = false }
+function otvori(id) { zatvori(); prikaziVreme(false); $('kartica').hidden = true; S.cilj = null; skloniPoruku(); $(id).hidden = false }
 document.querySelectorAll('.list .x').forEach(b => b.onclick = zatvori);
 addEventListener('keydown', e => { if (e.key === 'Escape') { zatvori(); izaberi(null); prikaziVreme(false) } });
+// Android: „nazad“ zatvara otvoren ekran umesto da napusti aplikaciju. Safari nema CloseWatcher, a ni to dugme.
+// Istorija pregledača se namerno ne koristi: na iPhone-u bi prevlačenje od ivice tada vraćalo ekran.
+if (window.CloseWatcher) {
+  let cw = null; const deca = $('deca');
+  const paziNazad = () => {
+    const otvoreno = document.querySelector('#deca:not([hidden]),.list:not([hidden]),#vreme:not([hidden]),#kartica:not([hidden])');
+    if (!otvoreno) { cw?.destroy(); cw = null } else if (!cw) { cw = new CloseWatcher(); cw.onclose = () => { cw = null; if (deca.hidden) { zatvori(); izaberi(null); prikaziVreme(false) } else (deca.querySelector('[data-n]') || deca.querySelector('[data-x]')).click(); paziNazad() } }
+  };
+  new MutationObserver(paziNazad).observe(document.body, {subtree: true, attributeFilter: ['hidden']});
+}
 $('bTrazi').onclick = () => { otvori('lTrazi'); racunaj(vreme()); trazi(); $('upit').focus() };
 $('bVece').onclick = () => { otvori('lVece'); racunaj(vreme()); veceras() };
 $('bJos').onclick = () => { otvori('lJos'); pisiPod() };
@@ -486,7 +496,7 @@ function veceras() {
 
 // ---------- podešavanja ----------
 function pisiTle() { const s = sat ? starost(Date.now()) : 99; $('tleSad').textContent = `Podaci o putanji su stari ${s < 1 ? 'manje od jednog dana' : br(Math.round(s)) + ' dana'}. ${s > 10 ? 'Vreme prelaza može da odstupi, osveži ih.' : 'Dovoljno su sveži.'}` }
-function pisiPod() { $('lokSad').textContent = `${S.mesto.ime} (${br(S.mesto.la, 2)}° s. š., ${br(S.mesto.lo, 2)}° i. d.)`; $('gust').value = S.gust; gustina(); pisiTle(); gradovi() }
+function pisiPod() { $('lokSad').textContent = `${S.mesto.ime} (${br(Math.abs(S.mesto.la), 2)}° ${S.mesto.la < 0 ? 'j' : 's'}. š., ${br(Math.abs(S.mesto.lo), 2)}° ${S.mesto.lo < 0 ? 'z' : 'i'}. d.). Sva vremena su po satu telefona.`; $('gust').value = S.gust; gustina(); pisiTle(); gradovi() }
 function gustina() { $('gustT').textContent = S.gust < 4.5 ? 'Kao iz grada, samo sjajnije zvezde.' : S.gust < 6 ? 'Kao iz predgrađa ili sela.' : 'Kao sa planine, sve što oko može da vidi.' }
 $('gust').oninput = e => { S.gust = +e.target.value; mem.set('gust', S.gust); gustina(); prljavo = true };
 function mesto(ime, la, lo) { S.mesto = {ime, la, lo}; mem.set('mesto', S.mesto); novoMesto(); prelaziK = ''; postaviVreme(S.pomak ? vreme() : null); if (!$('lJos').hidden) pisiPod() }
@@ -509,8 +519,9 @@ $('tleOk').onclick = () => { const o = tleIz($('tle').value); if (o) { $('tle').
 $('linije').onclick = () => { S.linije = !S.linije; mem.set('linije', S.linije); $('linije').setAttribute('aria-pressed', S.linije); prljavo = true; poruka(S.linije ? 'Linije i imena su uključeni.' : 'Linije i imena su sklonjeni.') };
 $('crveno').onclick = () => { S.crveno = !S.crveno; mem.set('crveno', S.crveno); boje(); if (!$('kartica').hidden) pisiKarticu(); poruka(S.crveno ? 'Crveni režim je uključen. Crvena svetlost najmanje smeta očima koje su se navikle na mrak.' : 'Crveni režim je isključen.') };
 let porT;
+function skloniPoruku() { $('traka').hidden = true; S.poravnanje = null; prljavo = true } // krstić bez dugmeta „Poravnaj“ nema smisla
 function poruka(t, dug = [], drzi) {
-  const el = $('traka'); el.hidden = false; el.querySelector('p').textContent = t; const r = el.querySelector('.redd'); r.replaceChildren(...dug.map(([n, f], i) => { const b = document.createElement('button'); b.className = 'dug' + (i ? '' : ' g'); b.textContent = n; b.onclick = () => { el.hidden = true; prljavo = true; f() }; return b }));
+  skloniPoruku(); const el = $('traka'); el.hidden = false; el.querySelector('p').textContent = t; const r = el.querySelector('.redd'); r.replaceChildren(...dug.map(([n, f], i) => { const b = document.createElement('button'); b.className = 'dug' + (i ? '' : ' g'); b.textContent = n; b.onclick = () => { el.hidden = true; prljavo = true; f() }; return b }));
   clearTimeout(porT); if (!drzi) porT = setTimeout(() => el.hidden = true, dug.length ? 12000 : 5000);
 }
 
@@ -535,7 +546,7 @@ function senzor(e) {
   const o = oseTelefona(e.alpha || 0, e.beta || 0, e.gamma || 0, screen.orientation?.angle ?? window.orientation ?? 0);
   sirovo = o; mereno = e;
   if (poravnato) return;
-  const dek = odstupanje(S.mesto.la, S.mesto.lo); let tacan = true, spreman = false;
+  const dek = odstupanje(S.mesto.la, S.mesto.lo); let tacan = true, spreman = false, bezKompasa = false;
   if (e.webkitCompassHeading != null) {
     // Smer kompasa je pouzdan dok je telefon položen; dalje ga vodi žiroskop.
     const polozen = e.beta > -25 && e.beta < 62 && Math.hypot(o.vrh[0], o.vrh[1]) > .45, sad = performance.now();
@@ -546,9 +557,10 @@ function senzor(e) {
       yaw = yaw === null ? c : yaw + raz(c, yaw) * (cekaj ? .2 : .02);
       spreman = sad - odKad > 1500 && Math.abs(raz(c, yaw)) < 1;
     } else odKad = sad;
-  } else if (e.absolute || apsolutno) { yaw = dek; spreman = true }
+  } else if (e.absolute || apsolutno) { yaw = dek; spreman = true } else bezKompasa = performance.now() - odKad > 1e4;
   const tr = $('traka');
   if (!cekaj || (!tr.hidden && tr.querySelector('button'))) return; // poruku sa dugmadima ne diramo
+  if (bezKompasa) { cekaj = null; return poruka('Ovaj telefon ne javlja gde je sever. Poravnaj mapu po nečemu što vidiš na nebu.', [['Poravnaj', () => poravnaj()], ['Kasnije', () => {}]], true) }
   if (spreman) { cekaj = null; return poruka('Spremno. Podigni telefon ka nebu.') }
   const t = tacan ? cekaj : OSMICA; if (tr.hidden || tr.querySelector('p').textContent !== t) poruka(t, [], true);
 }
@@ -568,7 +580,7 @@ async function ukljuciPracenje() {
     if (typeof DeviceOrientationEvent === 'undefined') return poruka(NEMA);
     if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return poruka('Bez dozvole za pokret mapa ne može da prati telefon. Dodirni Prati i izaberi Dozvoli.');
   } catch { return poruka(NEMA) }
-  sirovo = null; yaw = null; dAlt = 0; poravnato = false; apsolutno = false; cekaj = DRZI;
+  sirovo = null; yaw = null; dAlt = 0; poravnato = false; apsolutno = false; cekaj = DRZI; odKad = performance.now();
   addEventListener('deviceorientationabsolute', senzor); addEventListener('deviceorientation', senzor);
   poruka(DRZI, [], true);
   clearTimeout(pokret); pokret = setTimeout(() => {
@@ -592,12 +604,12 @@ function poravnaj(o) {
     zatvori(); racunaj(vreme()); const l = [telo.Moon, telo.Venus, telo.Jupiter, telo.Mars, telo.Saturn, ...O.filter(x => x.vrsta === 'zvezda' && x.mag < 1)].filter(x => altOd(horOd(x)) > 8).slice(0, 4);
     return poruka('Šta sigurno prepoznaješ na nebu?', l.map(x => [x.ime, () => poravnaj(x)]), true);
   }
-  S.pomak = 0; pisiSat(); S.poravnanje = o; S.cilj = o; $('kartica').hidden = true;
+  S.pomak = 0; pisiSat(); S.cilj = o; $('kartica').hidden = true;
   poruka(`Drži telefon tako da krstić na ekranu pokrije ${o.id === 'Moon' ? 'Mesec' : o.ime + ' (objekat na pravom nebu)'}. Smiri ruku, pa dodirni Poravnaj.`, [['Poravnaj', () => {
     const h = horOd(o); racunaj(vreme()); const f = uHor(sirovo.f, yaw || 0), da = altOd(h) - altOd(f), dz = raz(azOd(h), azOd(f)); S.poravnanje = null;
     if (Math.abs(da) > 20) return poruka(`${o.ime} je ${Math.round(altOd(h))}° iznad horizonta, a telefon pokazuje ${Math.round(altOd(f))}°. Proveri da li gledaš u pravi objekat.`, [['Probaj ponovo', () => poravnaj(o)]]);
     yaw = (yaw || 0) + dz; dAlt = da; poravnato = true; cekaj = null; poruka(`Poravnato. Ispravka je bila ${Math.round(Math.abs(dz))}°.`);
-  }], ['Odustani', () => { S.poravnanje = null }]], true); prljavo = true;
+  }], ['Odustani', () => { S.poravnanje = null }]], true); S.poravnanje = o;
 }
 $('porav').onclick = () => poravnaj();
 const pisiMere = () => { $('merenja').textContent = S.mere ? 'Sakrij merenja' : 'Prikaži merenja'; $('merenja').setAttribute('aria-pressed', S.mere) }; pisiMere();
@@ -635,5 +647,5 @@ fetch('zvezde.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(j =
 document.fonts?.ready.then(() => prljavo = true);
 if (!mem.get('mesto')) poruka(`Ovo je nebo iznad grada ${S.mesto.ime}. Gde si ti?`, [['Moja lokacija', gps], ['Drugi grad', () => { otvori('lJos'); pisiPod(); $('grad').focus() }]], true);
 osveziTle();
-window.__nebo = {poruka, get N() { return N }, mem, esc, mirno, iskljuciPracenje, zatvori, osvezi: () => prljavo = true, S, O, poId, telo, mss, horOd, azOd, altOd, prelazi, noc, vreme, postaviVreme, izaberi, oseTelefona, uHor, odstupanje, crtaj, racunaj, stanicaU, senzor};
+window.__nebo = {poruka, get N() { return N }, mem, esc, mirno, iskljuciPracenje, zatvori, osvezi: () => prljavo = true, S, poId, telo, mss, prelazi, vreme, postaviVreme, izaberi};
 }

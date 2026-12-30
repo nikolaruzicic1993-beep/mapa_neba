@@ -269,7 +269,6 @@ function velicine() {
   let pd = null; c.onpointerdown = e => { pd = [e.clientX, u]; cilj = null; c.setPointerCapture(e.pointerId) }; c.onpointermove = e => { if (!pd) return; u = Math.max(0, Math.min(n - 1, pd[1] - (e.clientX - pd[0]) / 170)); kl.value = u * 100; pisi(); if (X.mirno) crt() }; c.onpointerup = c.onpointercancel = () => pd = null;
   pisi();
   petlja((t, d) => { if (cilj !== null) { const z = cilj - u; if (Math.abs(z) < .003) { u = cilj; cilj = null } else u += Math.sign(z) * Math.min(Math.abs(z), Math.max(.0003, Math.min(.0009, Math.abs(z) * .0028)) * d); kl.value = u * 100; pisi() } crt(t || 5000) });
-  window.__deca.skoci = (x, t) => { u = x; cilj = null; kl.value = x * 100; pisi(); crt(t) };
 }
 const lopte = {}, lopta = k => { if (lopte[k]) return lopte[k]; const c = document.createElement('canvas'); c.width = c.height = 600; const p = window.P3; window.P3 = null; planeta(c, k, 60, k === 'sunce' ? .6 : 1); window.P3 = p; return lopte[k] = c };
 

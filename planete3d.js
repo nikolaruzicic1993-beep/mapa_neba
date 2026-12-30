@@ -59,7 +59,7 @@ void main(){
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x };
   let pr, u = {};
   try { pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)) } catch (e) { console.warn('3D planete:', e.message); return null }
-  gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(pr, 'a'), 2, gl.FLOAT, false, 0, 0);
+  gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(gl.getAttribLocation(pr, 'a'), 2, gl.FLOAT, false, 0, 0);
   for (const k of ['T', 'U', 'S', 'rot', 'vr', 'rel', 'atmJ', 'px', 'zas', 'atm', 'vrsta', 'M']) u[k] = gl.getUniformLocation(pr, k); gl.uniform1i(u.T, 0); gl.uniform1i(u.U, 1);
   let zivo = true; c.addEventListener('webglcontextlost', () => { zivo = false; window.P3 = napravi() }); // telefon ume da oduzme 3D dok je aplikacija u pozadini
   // [vrsta, nagib ose, nagib ka nama, reljef, boja atmosfere, jačina, druga tekstura, početni okret, zasićenost]; bez atmosfere je boja atmosfere nijansa tla
