@@ -44,9 +44,9 @@ function mreza(n) { // za svaku tačku lopte: mesto na teksturi i osvetljenje
 const NAGIB = Object.fromEntries(D_PLANETE.map(p => [p[0], p[4]])), pom = document.createElement('canvas');
 function planeta(cv, k, ugao, deo = .7, vr = performance.now()) { // deo: koliki deo platna zauzima lopta
   if (window.P3) { const g = cv.getContext('2d'), W = cv.width, R = W * deo / 2 * (k === 'saturn' ? .62 : 1); g.clearRect(0, 0, W, W); const i = P3.crtaj(g, k, W / 2, W / 2, R, ugao, vr); if (i === 1) return true; if (i === 0) return false }
-  const W = cv.width, g = cv.getContext('2d'), Z = W * deo * (k === 'saturn' ? .74 : 1), n = Math.round(Math.min(400, Z)), R = Z / 2, t = tekstura(k), l = mreza(n);
+  const W = cv.width, g = cv.getContext('2d'), Z = W * deo * (k === 'saturn' ? .74 : 1), n = Math.round(Math.min(400, Z)), R = Z / 2, t = tekstura(k), l = mreza(n), okret = (((k === 'venera' ? ugao : -ugao) % TW) + TW) % TW; // isti smer kao u planete3d.js
   pom.width = pom.height = n; const x = pom.getContext('2d'), im = x.createImageData(n, n), d = im.data, su = k === 'sunce';
-  for (let i = 0; i < l.length; i += 6) { const p = l[i], u = (Math.floor(l[i + 1] + ugao) % TW + l[i + 2] * TW) * 3, s = su ? l[i + 4] + .12 : l[i + 3]; d[p] = t[u] * s; d[p + 1] = t[u + 1] * s; d[p + 2] = t[u + 2] * s; d[p + 3] = 255 * l[i + 5] }
+  for (let i = 0; i < l.length; i += 6) { const p = l[i], u = (Math.floor(l[i + 1] + okret) % TW + l[i + 2] * TW) * 3, s = su ? l[i + 4] + .12 : l[i + 3]; d[p] = t[u] * s; d[p + 1] = t[u + 1] * s; d[p + 2] = t[u + 2] * s; d[p + 3] = 255 * l[i + 5] }
   x.putImageData(im, 0, 0); g.clearRect(0, 0, W, W); g.save(); g.translate(W / 2, W / 2);
   if (su) { const s = g.createRadialGradient(0, 0, R * .9, 0, 0, W / 2); s.addColorStop(0, 'rgba(255,214,70,.75)'); s.addColorStop(1, 'rgba(255,190,40,0)'); g.fillStyle = s; g.fillRect(-W / 2, -W / 2, W, W) }
   g.rotate(NAGIB[k] * pi / 180);
@@ -113,14 +113,22 @@ function planete(i0) {
   kar.forEach((e, i) => {
     const [k, , , , , , cinj] = D_PLANETE[i], pisi = () => { q('p', e).textContent = cinj[st[i].c]; q('[data-s]', e).innerHTML = slusaj(k + '-' + (st[i].c + 1)); vezZvuk(q('[data-s]', e)) }; pisi();
     q('[data-j]', e).onclick = () => { zvuk?.pause(); st[i].c = (st[i].c + 1) % cinj.length; st[i].v += .12; pisi() };
-    q('.lop', e).onclick = () => { st[i].v = Math.min(1.1, st[i].v + .45); if (X.mirno) { st[i].a += 30; planeta(q('canvas', e), k, st[i].a) } };
+    const s = st[i], lop = q('.lop', e); let x = 0, t = 0, vukao = false; // prevlačenje okreće planetu za prstom
+    lop.onpointerdown = d => { x = d.clientX; t = d.timeStamp; vukao = false; s.drzi = true; lop.setPointerCapture(d.pointerId) };
+    lop.onpointermove = d => {
+      if (!s.drzi || (!vukao && Math.abs(d.clientX - x) < 8)) return;
+      const da = (d.clientX - x) / lop.clientWidth * TW / pi * (k === 'venera' ? -1 : 1); s.a += da; s.v = Math.max(-1.1, Math.min(1.1, da / Math.max(8, d.timeStamp - t)));
+      x = d.clientX; t = d.timeStamp; vukao = true; if (X.mirno) planeta(q('canvas', e), k, s.a);
+    };
+    lop.onpointerup = lop.onpointercancel = () => s.drzi = false;
+    lop.onclick = d => { if (vukao && d.detail) return; st[i].v = Math.min(1.1, st[i].v + .45); if (X.mirno) { st[i].a += 30; planeta(q('canvas', e), k, st[i].a) } };
     const g = q('[data-g]', e); if (g) g.onclick = () => naNebo(g.dataset.g);
   });
   const novi = i => { if (i === sad || !kar[i]) return; sad = i; zvuk?.pause(); q('.dstre span').textContent = `${i + 1} od ${kar.length}`; q('[data-l]').disabled = !i; q('[data-d]').disabled = i === kar.length - 1; for (const j of [i, i - 1, i + 1]) if (kar[j]) { const c = q('canvas', kar[j]); if (!c.dataset.v) { platno(c, q('.lop', kar[j]).clientWidth * 1.4); c.dataset.v = 1 } } };
   const idi = i => sk.scrollTo({left: i * sk.clientWidth, behavior: X.mirno ? 'auto' : 'smooth'});
   q('[data-l]').onclick = () => idi(sad - 1); q('[data-d]').onclick = () => idi(sad + 1);
   sk.onscroll = () => novi(Math.round(sk.scrollLeft / sk.clientWidth)); sk.scrollLeft = i0 * sk.clientWidth; novi(i0);
-  petlja((t, d) => { const s = st[sad]; s.v += (.018 - s.v) * Math.min(1, d * .0014); s.a += s.v * d; planeta(q('canvas', kar[sad]), D_PLANETE[sad][0], s.a);
+  petlja((t, d) => { const s = st[sad]; if (s.drzi) s.v *= .8; else { s.v += (.018 - s.v) * Math.min(1, d * .0014); s.a += s.v * d } planeta(q('canvas', kar[sad]), D_PLANETE[sad][0], s.a);
     const x = sk.scrollLeft / sk.clientWidth, j = x > sad ? sad + 1 : sad - 1; if (Math.abs(x - sad) > .02 || !st[j]?.g) { const k = [sad - 1, sad + 1].find(i => st[i] && (!st[i].g || i === j)); if (k !== undefined && planeta(q('canvas', kar[k]), D_PLANETE[k][0], st[k].a)) st[k].g = 1 } });
   if (X.mirno) { const i = setInterval(() => { if (!sk.isConnected) return clearInterval(i); kar.forEach((e, j) => { const c = q('canvas', e); if (c.dataset.v && !st[j].g && planeta(c, D_PLANETE[j][0], st[j].a, .7, 0)) st[j].g = 1 }) }, 300) }
 }

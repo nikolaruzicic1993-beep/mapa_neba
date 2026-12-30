@@ -17,10 +17,11 @@
 .dkar canvas{position:absolute;right:-26px;top:50%;transform:translateY(-50%);width:190px;height:190px}
 .dplan{height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
 .dplan::-webkit-scrollbar{display:none}
-.dpl{flex:none;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;color:#fff;overflow-x:hidden;overflow-y:auto;display:flex}
-.dpl>div{margin:auto;width:100%;max-width:560px;padding:calc(var(--t) + 16px) var(--r) calc(var(--b) + 92px) var(--l);display:grid;gap:10px;justify-items:center;text-align:center}
+.dpl{flex:none;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;color:#fff;overflow-x:hidden;overflow-y:auto;display:flex;
+  border-bottom:calc(var(--b) + 86px) solid transparent;background-origin:border-box!important} /* ivica je traka za strelice i broj; sadržaj ne ulazi u nju */
+.dpl>div{margin:auto;width:100%;max-width:560px;padding:calc(var(--t) + 16px) var(--r) 6px var(--l);display:grid;gap:10px;justify-items:center;text-align:center}
 .dpl h2{line-height:44px!important}
-.dpl .lop{width:min(74vw,34vh,330px);aspect-ratio:1;background:none;border-radius:50%!important}
+.dpl .lop{touch-action:pan-y;cursor:grab;width:min(74vw,34vh,330px,max(160px,100dvh - var(--t) - var(--b) - 516px));aspect-ratio:1;background:none;border-radius:50%!important}
 .dpl .lop canvas{width:140%;height:140%;margin:-20%;display:block;pointer-events:none}
 .dcin{background:#fff;color:#1b1440;border-radius:28px;padding:14px 20px;width:100%;display:grid;gap:10px;justify-items:center}
 .dcin p{min-height:5.4em;display:grid;align-items:center}

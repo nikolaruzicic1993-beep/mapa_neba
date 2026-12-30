@@ -336,7 +336,7 @@ function leti(h) {
   // objekat ide na sredinu slobodnog dela ekrana, iznad kartice
   const slob = innerWidth < 900 ? (80 + H - $('dole').offsetHeight) / 2 : H / 2, c = Math.max(-45, alt - 2 * Math.atan((H / 2 - slob) / 2 / F) / R); if (mirno) { S.az = az; S.alt = c; prljavo = true } else let_ = {t: performance.now(), az: S.az, alt: S.alt, daz: raz(az, S.az), dalt: c - S.alt};
 }
-function velicina() { const d = Math.min(3, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); prljavo = true }
+function velicina() { const d = Math.min(3, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); if (S.kam) ugaoKamere(); prljavo = true }
 addEventListener('resize', velicina);
 
 // ---------- prsti, miš, tastatura ----------
@@ -352,7 +352,7 @@ cv.addEventListener('pointermove', e => {
 });
 const pusti = e => { prsti.delete(e.pointerId); if (e.type === 'pointerup' && pocetak && performance.now() - pocetak[2] < 600) dodir(e.clientX, e.clientY); pocetak = null };
 cv.addEventListener('pointerup', pusti); cv.addEventListener('pointercancel', pusti);
-const zum = k => { S.fov = Math.max(8, Math.min(120, S.fov * k)); prljavo = true };
+const zum = k => { if (S.kam) return; S.fov = Math.max(8, Math.min(120, S.fov * k)); prljavo = true };
 cv.addEventListener('wheel', e => { e.preventDefault(); zum(Math.exp(e.deltaY * .0015)) }, {passive: false});
 cv.addEventListener('keydown', e => { const k = S.fov / 12, d = {ArrowLeft: [-k, 0], ArrowRight: [k, 0], ArrowUp: [0, k], ArrowDown: [0, -k]}[e.key]; if (d && !S.prati) { S.az += d[0]; S.alt += d[1]; granica(); prljavo = true; e.preventDefault() } else if (e.key === '+' || e.key === '=') zum(.85); else if (e.key === '-') zum(1.18) });
 function dodir(x, y) {
@@ -511,7 +511,8 @@ function poruka(t, dug = [], drzi) {
 }
 
 // ---------- praćenje telefona ----------
-let dozvole = null, sirovo = null, yaw = null, uzorci = 0, dAlt = 0, poravnato = false, apsolutno = false, cekaj, budan = null;
+let dozvole = null, sirovo = null, yaw = null, dAlt = 0, poravnato = false, apsolutno = false, cekaj = null, budan = null, mereno = null, odKad = 0, odSmer = 0;
+const DRZI = 'Drži telefon položeno, kao kompas, dok se ne pojavi poruka.', OSMICA = 'Kompas još nije tačan. Opiši telefonom osmicu u vazduhu, pa ga opet drži položeno.';
 window.claude?.use?.('permissions').then(p => dozvole = p, () => {});
 function odstupanje(la, lo) { // magnetna deklinacija iz mreže 10° x 10°
   if (!N) return 0; const y = (la + 90) / 10, x = (((lo + 180) % 360 + 360) % 360) / 10, i = Math.min(17, Math.floor(y)), j = Math.min(35, Math.floor(x)), v = (a, b) => N.dec[a * 37 + b], b0 = v(i, j);
@@ -529,27 +530,33 @@ function senzor(e) {
   if (e.type === 'deviceorientation' && apsolutno) return;
   if (e.type === 'deviceorientationabsolute') apsolutno = true;
   const o = oseTelefona(e.alpha || 0, e.beta || 0, e.gamma || 0, screen.orientation?.angle ?? window.orientation ?? 0);
-  if (!poravnato) {
-    const dek = odstupanje(S.mesto.la, S.mesto.lo);
-    if (e.webkitCompassHeading != null && e.webkitCompassHeading >= 0 && !(e.webkitCompassAccuracy < 0)) {
-      // Smer kompasa je pouzdan dok je telefon položen; dalje ga vodi žiroskop.
-      const vod = Math.hypot(o.vrh[0], o.vrh[1]);
-      if ((e.beta > -25 && e.beta < 62 && vod > .45) || yaw === null) {
-        const c = e.webkitCompassHeading + dek - Math.atan2(o.vrh[0], o.vrh[1]) / R;
-        if (yaw === null) yaw = c; else yaw += raz(c, yaw) * (uzorci < 25 ? .2 : .02);
-        if (e.beta < 62) uzorci++;
-      }
-    } else if (e.absolute || apsolutno) { yaw = dek; uzorci = 99 }
-    else if (yaw === null) { yaw = 0; uzorci = 0 }
-  }
-  if (uzorci > 12 && cekaj) { cekaj = false; $('traka').hidden = true; poruka('Spremno. Podigni telefon ka nebu.') }
-  sirovo = o;
+  sirovo = o; mereno = e;
+  if (poravnato) return;
+  const dek = odstupanje(S.mesto.la, S.mesto.lo); let tacan = true, spreman = false;
+  if (e.webkitCompassHeading != null) {
+    // Smer kompasa je pouzdan dok je telefon položen; dalje ga vodi žiroskop.
+    const polozen = e.beta > -25 && e.beta < 62 && Math.hypot(o.vrh[0], o.vrh[1]) > .45, sad = performance.now();
+    tacan = e.webkitCompassAccuracy >= 0 && e.webkitCompassAccuracy <= 30; // stepeni; podesiti prema ispisu sa pravog iPhone-a
+    if (polozen && e.webkitCompassHeading >= 0 && (tacan || cekaj)) {
+      const c = e.webkitCompassHeading + dek - Math.atan2(o.vrh[0], o.vrh[1]) / R;
+      if (yaw === null || !tacan || Math.abs(raz(c, odSmer)) > 5) { odSmer = c; odKad = sad }
+      yaw = yaw === null ? c : yaw + raz(c, yaw) * (cekaj ? .2 : .02);
+      spreman = sad - odKad > 1500 && Math.abs(raz(c, yaw)) < 1;
+    } else odKad = sad;
+  } else if (e.absolute || apsolutno) { yaw = dek; spreman = true }
+  const tr = $('traka');
+  if (!cekaj || (!tr.hidden && tr.querySelector('button'))) return; // poruku sa dugmadima ne diramo
+  if (spreman) { cekaj = null; return poruka('Spremno. Podigni telefon ka nebu.') }
+  const t = tacan ? cekaj : OSMICA; if (tr.hidden || tr.querySelector('p').textContent !== t) poruka(t, [], true);
 }
 function glatko() {
   if (!sirovo) return; let f = uHor(sirovo.f, yaw || 0), r = uHor(sirovo.r, yaw || 0), u = uHor(sirovo.u, yaw || 0);
   if (dAlt) { const os = norm(cross(f, [0, 0, 1])), k = dAlt * R, c = Math.cos(k), s = Math.sin(k), o = v => { const x = cross(os, v), d = dot(os, v) * (1 - c); return v.map((q, i) => q * c + x[i] * s + os[i] * d) }; if (Math.hypot(f[0], f[1]) > .05) { f = o(f); r = o(r); u = o(u) } }
   const k = .35, nf = norm(P.f.map((x, i) => x + (f[i] - x) * k)); let nr = P.r.map((x, i) => x + (r[i] - x) * k); const d = dot(nr, nf); nr = norm(nr.map((x, i) => x - nf[i] * d));
   P = {f: nf, r: nr, u: cross(nr, nf)}; S.az = azOd(nf); S.alt = altOd(nf);
+  // privremeno: sirove vrednosti, dok se praćenje ne potvrdi na iPhone-u
+  const b = x => x == null ? '-' : x.toFixed(1), m = mereno; $('mere').hidden = false;
+  $('mere').textContent = `alpha ${b(m.alpha)}  beta ${b(m.beta)}  gamma ${b(m.gamma)}\nkompas ${b(m.webkitCompassHeading)}  tačnost ${b(m.webkitCompassAccuracy)}\nyaw ${b(yaw)}  dAlt ${b(dAlt)}\nazimut ${b(S.az)}  visina ${b(S.alt)}\n${poravnato ? 'poravnato' : cekaj ? 'čeka kompas' : 'spremno'}`;
 }
 const NEMA = 'Praćenje telefona ovde nije dostupno. Otvori stranicu na telefonu, u Safariju ili Chrome-u. Nebo i dalje možeš da pomeraš prstom.';
 async function ukljuciPracenje() {
@@ -560,9 +567,9 @@ async function ukljuciPracenje() {
     if (typeof DeviceOrientationEvent === 'undefined') return poruka(NEMA);
     if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return poruka('Bez dozvole za pokret mapa ne može da prati telefon. Dodirni Prati i izaberi Dozvoli.');
   } catch { return poruka(NEMA) }
-  sirovo = null; yaw = null; uzorci = 0; dAlt = 0; poravnato = false; apsolutno = false; cekaj = true;
+  sirovo = null; yaw = null; dAlt = 0; poravnato = false; apsolutno = false; cekaj = DRZI;
   addEventListener('deviceorientationabsolute', senzor); addEventListener('deviceorientation', senzor);
-  poruka('Drži telefon položeno, kao kompas, dok se ne pojavi poruka.', [], true);
+  poruka(DRZI, [], true);
   setTimeout(() => {
     if (!sirovo) { iskljuciPracenje(); return poruka(NEMA) }
     let_ = null; S.prati = true; if (S.fov > 70) S.fov = 60; $('prati').setAttribute('aria-pressed', true); prljavo = true;
@@ -572,10 +579,10 @@ async function ukljuciPracenje() {
 }
 function iskljuciPracenje() {
   removeEventListener('deviceorientationabsolute', senzor); removeEventListener('deviceorientation', senzor);
-  S.prati = false; S.poravnanje = null; cekaj = false; $('traka').hidden = true; $('prati').setAttribute('aria-pressed', false); budan?.release?.(); budan = null; if (S.kam) kamera(false); granica(); prljavo = true;
+  S.prati = false; S.poravnanje = null; cekaj = null; $('traka').hidden = $('mere').hidden = true; $('prati').setAttribute('aria-pressed', false); budan?.release?.(); budan = null; if (S.kam) kamera(false); granica(); prljavo = true;
 }
 $('prati').onclick = () => { zatvori(); S.prati ? iskljuciPracenje() : ukljuciPracenje() };
-document.addEventListener('visibilitychange', () => { if (document.hidden || !S.prati) return; const b = poravnato; poravnato = false; yaw = null; uzorci = 0; dAlt = 0; cekaj = true; poruka(b ? 'Poravnanje je izgubljeno dok je aplikacija bila u pozadini. Položi telefon na trenutak, pa poravnaj ponovo.' : 'Drži telefon položeno na trenutak.', [], true); navigator.wakeLock?.request('screen').then(w => budan = w, () => {}) });
+document.addEventListener('visibilitychange', () => { if (document.hidden || !S.prati) return; const b = poravnato; poravnato = false; yaw = null; dAlt = 0; cekaj = b ? 'Poravnanje je izgubljeno dok je aplikacija bila u pozadini. Položi telefon na trenutak, pa poravnaj ponovo.' : DRZI; poruka(cekaj, [], true); navigator.wakeLock?.request('screen').then(w => budan = w, () => {}) });
 
 function poravnaj(o) {
   if (!S.prati) { zatvori(); return poruka('Prvo uključi praćenje, pa izaberi nešto što vidiš na nebu.', [['Uključi praćenje', ukljuciPracenje]]) }
@@ -587,17 +594,18 @@ function poravnaj(o) {
   poruka(`Drži telefon tako da krstić na ekranu pokrije ${o.id === 'Moon' ? 'Mesec' : o.ime + ' (objekat na pravom nebu)'}. Smiri ruku, pa dodirni Poravnaj.`, [['Poravnaj', () => {
     const h = horOd(o); racunaj(vreme()); const f = uHor(sirovo.f, yaw || 0), da = altOd(h) - altOd(f), dz = raz(azOd(h), azOd(f)); S.poravnanje = null;
     if (Math.abs(da) > 20) return poruka(`${o.ime} je ${Math.round(altOd(h))}° iznad horizonta, a telefon pokazuje ${Math.round(altOd(f))}°. Proveri da li gledaš u pravi objekat.`, [['Probaj ponovo', () => poravnaj(o)]]);
-    yaw = (yaw || 0) + dz; dAlt = da; poravnato = true; poruka(`Poravnato. Ispravka je bila ${Math.round(Math.abs(dz))}°.`);
+    yaw = (yaw || 0) + dz; dAlt = da; poravnato = true; cekaj = null; poruka(`Poravnato. Ispravka je bila ${Math.round(Math.abs(dz))}°.`);
   }], ['Odustani', () => { S.poravnanje = null }]], true); prljavo = true;
 }
 $('porav').onclick = () => poravnaj();
 
+// Kamera po dužoj strani hvata oko 69° (izmereno sa snimaka ekrana); u stereografskoj projekciji mape tome je najbliže 74.
+// shortcut: na samom vrhu i dnu ekrana ostaje do 2°; ako smeta, dok radi kamera crtati u projekciji objektiva
+function ugaoKamere() { const f = Math.max(W, H) / 2 / (2 * Math.tan(74 * R / 4)); S.fov = 4 * Math.atan(Math.min(W, H) / 4 / f) / R }
 async function kamera(da) {
   const v = $('kamera');
   if (!da) { v.srcObject?.getTracks().forEach(t => t.stop()); v.srcObject = null; v.hidden = true; S.kam = false }
-  else try { v.srcObject = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}}); v.hidden = false; await v.play(); S.kam = true; zatvori();
-    // glavna kamera pokriva oko 62° po dužoj strani; mapa se prilagođava tome
-    const f = Math.max(W, H) / 2 / (2 * Math.tan(62 * R / 4)); S.fov = 4 * Math.atan(Math.min(W, H) / 4 / f) / R }
+  else try { v.srcObject = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}}); v.hidden = false; await v.play(); S.kam = true; zatvori(); ugaoKamere() }
   catch { v.hidden = true; S.kam = false; zatvori(); poruka('Kamera ovde nije dostupna ili nije dozvoljena.') }
   $('kam').textContent = S.kam ? 'Isključi kameru' : 'Uključi kameru'; $('kam').setAttribute('aria-pressed', S.kam); prljavo = true;
 }
