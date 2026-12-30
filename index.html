@@ -175,6 +175,9 @@ a{color:var(--accent)}
     <div class="redd"><button id="gps" class="dug g">Moja lokacija</button></div>
     <p><input id="grad" name="search-mesto" class="polje" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Mesto, ili širina i dužina" aria-label="Pretraga mesta"></p>
     <div id="gradovi"></div>
+    <h3>Muzika</h3>
+    <div class="redd"><button id="muzika" class="dug" aria-pressed="true">Isključi muziku</button></div>
+    <p class="tih">Tiha muzika kreće na prvi dodir. Na iPhone-u ćuti kad je telefon u tihom režimu.</p>
     <h3>Koliko zvezda</h3>
     <input id="gust" type="range" min="2.5" max="6.5" step="0.1" aria-label="Najslabije zvezde koje se crtaju">
     <p id="gustT" class="tih"></p>
@@ -193,8 +196,8 @@ a{color:var(--accent)}
       <div class="redd"><button id="tleOk" class="dug">Sačuvaj</button></div>
     </details>
     <h3>O podacima</h3>
-    <p class="tih">Zvezde: HYG baza (David Nash, CC BY-SA 4.0). Linije sazvežđa i Mlečni put: d3-celestial (Olaf Frohn, BSD). Položaji planeta: Astronomy Engine (Don Cross, MIT). Putanja stanice: satellite.js (MIT). Vremenska prognoza: Open-Meteo.com (CC BY 4.0). Magnetno odstupanje: model WMM, preko paketa geomagnetism. Slike planeta: Solar System Scope (CC BY 4.0), na osnovu NASA podataka. Kopno na Zemlji: Natural Earth.</p>
-    <p class="tih">Verzija 1.12</p>
+    <p class="tih">Zvezde: HYG baza (David Nash, CC BY-SA 4.0). Linije sazvežđa i Mlečni put: d3-celestial (Olaf Frohn, BSD). Položaji planeta: Astronomy Engine (Don Cross, MIT). Putanja stanice: satellite.js (MIT). Vremenska prognoza: Open-Meteo.com (CC BY 4.0). Magnetno odstupanje: model WMM, preko paketa geomagnetism. Slike planeta: Solar System Scope (CC BY 4.0), na osnovu NASA podataka. Kopno na Zemlji: Natural Earth. Muzika je napravljena programom za ovu aplikaciju.</p>
+    <p class="tih">Verzija 1.13</p>
   </div>
 </section>
 
@@ -206,6 +209,7 @@ a{color:var(--accent)}
 <script src="satellite.min.js"></script>
 <script src="planete3d.js"></script>
 <script src="nebo.js"></script>
+<script src="muzika.js"></script>
 <script src="deca-tekstovi.js"></script>
 <script src="deca.js"></script>
 </body>
