@@ -3,7 +3,7 @@
 const X = window.__nebo, el = document.getElementById('deca'), esc = X.esc, pi = Math.PI, q = (s, r = el) => r.querySelector(s);
 const ik = d => `<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`, NAZAD = ik('M15 5l-7 7 7 7'), DALJE = ik('M9 5l7 7-7 7'), ZATV = ik('M6 6l12 12M18 6 6 18');
 const ZV = '<path d="M12 2l3 6.600 7.100.8-5.300 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L1.900 9.400l7.100-.8z"/>';
-let anim = null, zvuk = null;
+let anim = null, retko = null, zvuk = null;
 
 // ---------- crtanje planeta ----------
 const TW = 256, TH = 128;
@@ -75,8 +75,8 @@ const zvezdano = (() => { let u; return () => { if (u) return u; const c = docum
 const svod = b => `background:${zvezdano()} 0 0/320px,radial-gradient(120% 70% at 50% 26%,${b} 0%,color-mix(in srgb,${b} 42%,#050817) 58%,#050817 100%)`;
 
 // ---------- okvir ----------
-const stop = () => { cancelAnimationFrame(anim); anim = null; zvuk?.pause(); zvuk = null };
-const petlja = f => { stop(); if (X.mirno) return f(0, 0); let z = 0; const k = t => { anim = requestAnimationFrame(k); const d = z ? Math.min(60, t - z) : 16; z = t; f(t, d) }; anim = requestAnimationFrame(k) };
+const stop = () => { cancelAnimationFrame(anim); clearInterval(retko); anim = null; zvuk?.pause(); zvuk = null };
+const petlja = f => { stop(); if (X.mirno) { retko = setInterval(() => f(0, 0), 300); return f(0, 0) } let z = 0; const k = t => { anim = requestAnimationFrame(k); const d = z ? Math.min(60, t - z) : 16; z = t; f(t, d) }; anim = requestAnimationFrame(k) };
 function okvir(html, nazad) {
   stop(); el.innerHTML = `<div class="dnav">${nazad ? `<button data-n aria-label="Nazad">${NAZAD}</button>` : '<span></span>'}<button data-x aria-label="Izađi iz dečjeg dela">${ZATV}</button></div>${html}`;
   if (nazad) q('[data-n]').onclick = nazad; q('[data-x]').onclick = izadji;
@@ -134,7 +134,6 @@ function planete(i0) {
   sk.onscroll = () => novi(Math.round(sk.scrollLeft / sk.clientWidth)); sk.scrollLeft = i0 * sk.clientWidth; novi(i0);
   petlja((t, d) => { crtajMale(); const s = st[sad]; if (s.drzi) s.v *= .8; else { s.v += (.018 - s.v) * Math.min(1, d * .0014); s.a += s.v * d } planeta(q('canvas', kar[sad]), D_PLANETE[sad][0], s.a);
     const x = sk.scrollLeft / sk.clientWidth, j = x > sad ? sad + 1 : sad - 1; if (Math.abs(x - sad) > .02 || !st[j]?.g) { const k = [sad - 1, sad + 1].find(i => st[i] && (!st[i].g || i === j)); if (k !== undefined && planeta(q('canvas', kar[k]), D_PLANETE[k][0], st[k].a)) st[k].g = 1 } });
-  if (X.mirno) { const i = setInterval(() => { if (!sk.isConnected) return clearInterval(i); crtajMale(); kar.forEach((e, j) => { const c = q('canvas', e); if (c.dataset.v && !st[j].g && planeta(c, D_PLANETE[j][0], st[j].a, .7, 0)) st[j].g = 1 }) }, 300) }
 }
 
 // ---------- priče ----------
@@ -260,7 +259,7 @@ function velicine() {
   q('[data-l]').onclick = () => idi(cilj !== null ? Math.ceil(cilj) - 1 : Math.ceil(u - .02) - 1); q('[data-d]').onclick = () => idi(cilj !== null ? Math.floor(cilj) + 1 : Math.floor(u + .02) + 1);
   kl.oninput = () => { cilj = null; u = +kl.value / 100; pisi(); if (X.mirno) crt() };
   let pd = null; c.onpointerdown = e => { pd = [e.clientX, u]; cilj = null; c.setPointerCapture(e.pointerId) }; c.onpointermove = e => { if (!pd) return; u = Math.max(0, Math.min(n - 1, pd[1] - (e.clientX - pd[0]) / 170)); kl.value = u * 100; pisi(); if (X.mirno) crt() }; c.onpointerup = c.onpointercancel = () => pd = null;
-  pisi(); if (X.mirno) { const i = setInterval(() => { if (!c.isConnected) return clearInterval(i); crt() }, 700) }
+  pisi();
   petlja((t, d) => { if (cilj !== null) { const z = cilj - u; if (Math.abs(z) < .003) { u = cilj; cilj = null } else u += Math.sign(z) * Math.min(Math.abs(z), Math.max(.0003, Math.min(.0009, Math.abs(z) * .0028)) * d); kl.value = u * 100; pisi() } crt(t || 5000) });
   window.__deca.skoci = (x, t) => { u = x; cilj = null; kl.value = x * 100; pisi(); crt(t) };
 }

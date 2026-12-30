@@ -394,9 +394,9 @@ function pisiKarticu() {
     if (['zvezda', 'planeta', 'duboko'].includes(o.vrsta)) red.push(['Sjaj', `${br(o.mag, 1)} mag${o.mag > 6 ? ', treba dvogled' : o.mag > 4 ? ', treba tamno nebo' : ''}`]);
     if (o.vrsta === 'sazvezdje' && N) { const z = O.find(x => x.vrsta === 'zvezda' && x.k === o.k); if (z) red.push(['Najsjajnija zvezda', z.ime]) }
   } else if (gore) red.push(['Udaljenost', br(Math.round(mss.km)) + ' km'], ['Vidljivost', mss.sunce ? (sunAlt < -5 ? 'obasjana je, trebalo bi da se vidi' : 'nebo je još presvetlo') : 'u Zemljinoj je senci']);
-  let pre = '';
+  let pre = '', l = [];
   if (o === mss) {
-    const l = prelazi(), st = starost(vreme().getTime());
+    const st = starost(vreme().getTime()); l = prelazi();
     pre = !sat || st > 30 ? '<p class="opis">Podaci o putanji su prestari. Osveži ih u podešavanjima.</p>' : (l.length ? `<h3 style="font-size:20px;margin-top:14px">Sledeći vidljivi prelazi</h3><div class="prel">${l.slice(0, 5).map((p, i) => `<button data-p="${i}"><b>${esc(kad(new Date(p.od.t)))}</b><span>${esc(cap(opisPrelaza(p)))}</span></button>`).join('')}</div>` : '<p class="opis">U narednih šest dana nema prelaza koji se lepo vide odavde.</p>') + (st > 10 ? '<p class="pod">Podaci o putanji su stariji od deset dana, pa vreme može da odstupi.</p>' : '');
   }
   if (S.prati && gore && o !== mss && o.vrsta !== 'sunce' && o.vrsta !== 'sazvezdje') dug.push(['p', 'Poravnaj po ovome']);
@@ -409,7 +409,7 @@ function pisiKarticu() {
   }
   const bv = k.querySelector('[data-k=v]'); if (bv) bv.onclick = () => { postaviVreme(dug.find(d => d[0] === 'v')[2]); izaberi(o) };
   const bp = k.querySelector('[data-k=p]'); if (bp) bp.onclick = () => poravnaj(o);
-  k.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = prelaziL[+b.dataset.p]; if (!p) return; postaviVreme(new Date(p.od.t)); S.cilj = mss; racunaj(vreme()); pisiKarticu(); if (!S.prati) leti(horV(p.vrh.az, Math.min(45, p.vrh.alt))) });
+  k.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = l[+b.dataset.p]; if (!p) return; postaviVreme(new Date(p.od.t)); S.cilj = mss; racunaj(vreme()); pisiKarticu(); if (!S.prati) leti(horV(p.vrh.az, Math.min(45, p.vrh.alt))) });
 }
 
 // ---------- vreme ----------
@@ -491,8 +491,9 @@ function gustina() { $('gustT').textContent = S.gust < 4.5 ? 'Kao iz grada, samo
 $('gust').oninput = e => { S.gust = +e.target.value; mem.set('gust', S.gust); gustina(); prljavo = true };
 function mesto(ime, la, lo) { S.mesto = {ime, la, lo}; mem.set('mesto', S.mesto); novoMesto(); prelaziK = ''; postaviVreme(S.pomak ? vreme() : null); if (!$('lJos').hidden) pisiPod() }
 function gradovi() {
-  const x = $('grad').value, q = prost(x), k = x.match(/^\s*(-?\d{1,2}(?:\.\d+)?)[,;\s]+(-?\d{1,3}(?:\.\d+)?)\s*$/), el = $('gradovi');
-  if (k && Math.abs(k[1]) <= 90 && Math.abs(k[2]) <= 180) { el.innerHTML = '<button class="stav"><b>Koristi ove koordinate</b></button>'; el.firstChild.onclick = () => { $('grad').value = ''; mesto('Moje mesto', +k[1], +k[2]) }; return }
+  const x = $('grad').value, q = prost(x), el = $('gradovi'), // decimale i sa tačkom i sa zarezom; samo „43,89“ je jedan broj, ne dva
+    k = (x.match(/^\s*(-?\d{1,2}(?:[.,]\d+)?)\s*(?:[,;]?\s|;)\s*(-?\d{1,3}(?:[.,]\d+)?)\s*$/) || x.match(/^\s*(-?\d{1,2}\.\d+),(-?\d{1,3}(?:\.\d+)?)\s*$/))?.slice(1).map(s => +s.replace(',', '.'));
+  if (k && Math.abs(k[0]) <= 90 && Math.abs(k[1]) <= 180) { el.innerHTML = '<button class="stav"><b>Koristi ove koordinate</b></button>'; el.firstChild.onclick = () => { $('grad').value = ''; mesto('Moje mesto', ...k) }; return }
   const l = q ? GRADOVI.filter(c => prost(c[0]).split(' ').some(w => w.startsWith(q)) || prost(c[0]).startsWith(q)).slice(0, 6) : [];
   el.innerHTML = l.map((c, i) => `<button class="stav" data-i="${i}"><b>${c[0]}</b></button>`).join('') || (q ? '<p class="tih">Tog grada nema na spisku. Upiši koordinate, npr. 43.89, 20.35.</p>' : '');
   el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const c = l[+b.dataset.i]; $('grad').value = ''; mesto(...c) });
@@ -506,7 +507,7 @@ function gps() {
 $('gps').onclick = gps;
 $('tleOk').onclick = () => { const o = tleIz($('tle').value); if (o) { $('tle').value = ''; pisiTle() } else $('tleSad').textContent = 'To nisu ispravni ili noviji podaci o stanici. Kopiraj sve redove sa CelesTraka.' };
 $('linije').onclick = () => { S.linije = !S.linije; mem.set('linije', S.linije); $('linije').setAttribute('aria-pressed', S.linije); prljavo = true; poruka(S.linije ? 'Linije i imena su uključeni.' : 'Linije i imena su sklonjeni.') };
-$('crveno').onclick = () => { S.crveno = !S.crveno; mem.set('crveno', S.crveno); boje(); poruka(S.crveno ? 'Crveni režim je uključen. Crvena svetlost najmanje smeta očima koje su se navikle na mrak.' : 'Crveni režim je isključen.') };
+$('crveno').onclick = () => { S.crveno = !S.crveno; mem.set('crveno', S.crveno); boje(); if (!$('kartica').hidden) pisiKarticu(); poruka(S.crveno ? 'Crveni režim je uključen. Crvena svetlost najmanje smeta očima koje su se navikle na mrak.' : 'Crveni režim je isključen.') };
 let porT;
 function poruka(t, dug = [], drzi) {
   const el = $('traka'); el.hidden = false; el.querySelector('p').textContent = t; const r = el.querySelector('.redd'); r.replaceChildren(...dug.map(([n, f], i) => { const b = document.createElement('button'); b.className = 'dug' + (i ? '' : ' g'); b.textContent = n; b.onclick = () => { el.hidden = true; prljavo = true; f() }; return b }));
@@ -514,9 +515,8 @@ function poruka(t, dug = [], drzi) {
 }
 
 // ---------- praćenje telefona ----------
-let dozvole = null, sirovo = null, yaw = null, dAlt = 0, poravnato = false, apsolutno = false, cekaj = null, budan = null, mereno = null, pokret, odKad = 0, odSmer = 0;
+let sirovo = null, yaw = null, dAlt = 0, poravnato = false, apsolutno = false, cekaj = null, budan = null, mereno = null, pokret, odKad = 0, odSmer = 0;
 const DRZI = 'Drži telefon položeno, kao kompas, dok se ne pojavi poruka.', OSMICA = 'Kompas još nije tačan. Opiši telefonom osmicu u vazduhu, pa ga opet drži položeno.';
-window.claude?.use?.('permissions').then(p => dozvole = p, () => {});
 function odstupanje(la, lo) { // magnetna deklinacija iz mreže 10° x 10°
   if (!N) return 0; const y = (la + 90) / 10, x = (((lo + 180) % 360 + 360) % 360) / 10, i = Math.min(17, Math.floor(y)), j = Math.min(35, Math.floor(x)), v = (a, b) => N.dec[a * 37 + b], b0 = v(i, j);
   const n = (a, b) => b0 + raz(v(a, b), b0), fy = y - i, fx = x - j; return (n(i, j) * (1 - fx) + n(i, j + 1) * fx) * (1 - fy) + (n(i + 1, j) * (1 - fx) + n(i + 1, j + 1) * fx) * fy;
@@ -565,9 +565,6 @@ function glatko() {
 const NEMA = 'Praćenje telefona ovde nije dostupno. Otvori stranicu na telefonu, u Safariju ili Chrome-u. Nebo i dalje možeš da pomeraš prstom.';
 async function ukljuciPracenje() {
   try {
-    const st = dozvole && await dozvole.state?.('motion');
-    if (st === 'unavailable') return poruka(NEMA);
-    if (dozvole && st !== 'granted') await dozvole.request(['motion']);
     if (typeof DeviceOrientationEvent === 'undefined') return poruka(NEMA);
     if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return poruka('Bez dozvole za pokret mapa ne može da prati telefon. Dodirni Prati i izaberi Dozvoli.');
   } catch { return poruka(NEMA) }
@@ -582,7 +579,7 @@ async function ukljuciPracenje() {
   }, 1200);
 }
 function iskljuciPracenje() {
-  clearTimeout(pokret);
+  clearTimeout(pokret); pokret = null; // pokret postoji dok praćenje radi ili se uključuje
   removeEventListener('deviceorientationabsolute', senzor); removeEventListener('deviceorientation', senzor);
   S.prati = false; S.poravnanje = null; cekaj = null; $('traka').hidden = $('mere').hidden = true; $('prati').setAttribute('aria-pressed', false); budan?.release?.(); budan = null; if (S.kam) kamera(false); granica(); prljavo = true;
 }
@@ -613,8 +610,8 @@ async function kamera(da) {
   const v = $('kamera'), d = $('kam'); v.srcObject?.getTracks().forEach(t => t.stop()); v.srcObject = null; v.hidden = true; S.kam = false; d.disabled = true;
   if (da) try {
     const s = v.srcObject = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}}), t = s.getVideoTracks()[0]; t.onmute = t.onended = proveriKameru;
-    v.hidden = false; await v.play(); S.kam = true; zatvori(); if (S.pomak) postaviVreme(null); ugaoKamere(); proveriKameru();
-  } catch { v.srcObject?.getTracks().forEach(t => t.stop()); v.srcObject = null; v.hidden = true; zatvori(); poruka('Kamera ovde nije dostupna ili nije dozvoljena.') }
+    v.hidden = false; await v.play(); if (!pokret) throw 0; S.kam = true; zatvori(); if (S.pomak) postaviVreme(null); ugaoKamere(); proveriKameru();
+  } catch { v.srcObject?.getTracks().forEach(t => t.stop()); v.srcObject = null; v.hidden = true; if (pokret) { zatvori(); poruka('Kamera ovde nije dostupna ili nije dozvoljena.') } }
   d.disabled = false; d.textContent = S.kam ? 'Isključi kameru' : 'Uključi kameru'; d.setAttribute('aria-pressed', S.kam); prljavo = true;
 }
 // Telefon ume da prekine kameru bez greške (poziv, druga aplikacija). Slika tada ostane crna, pa se vraća nacrtano nebo.
@@ -626,7 +623,7 @@ function proveriKameru() {
   }, 1500);
 }
 document.addEventListener('visibilitychange', proveriKameru);
-$('kam').onclick = async () => { const da = !S.kam; if (da && !S.prati) await ukljuciPracenje(); kamera(da) }; // bez praćenja se mapa ne pomera sa slikom
+$('kam').onclick = async () => { const da = !S.kam; if (da && !S.prati) { await ukljuciPracenje(); if (!pokret) return } kamera(da) }; // bez praćenja se mapa ne pomera sa slikom
 
 // ---------- početak ----------
 document.addEventListener('touchstart', () => {}, {passive: true}); // bez ovoga iPhone ne prikazuje :active
