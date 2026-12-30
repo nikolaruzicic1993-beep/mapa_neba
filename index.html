@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <title>Mapa neba</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<meta name="google" content="notranslate">
 <meta name="theme-color" content="#0a1026">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mapa neba">
@@ -34,7 +36,10 @@ if ('serviceWorker' in navigator) {
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);caret-color:var(--accent);scrollbar-color:var(--line) transparent;font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;-webkit-text-size-adjust:100%}
 button,input{font:inherit;color:inherit}
-button{border:0;background:none;padding:0;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:opacity .15s}
+/* da se ponaša kao aplikacija: bez označavanja teksta, menija na dug pritisak, zumiranja i povlačenja stranice */
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y;overscroll-behavior:none;cursor:default}
+input,textarea{-webkit-user-select:text;user-select:text} /* bez ovoga Safari ne dozvoljava kucanje */
+button{border:0;background:none;padding:0;min-height:44px;cursor:pointer;transition:opacity .15s}
 button:active{opacity:.65}
 @media(hover:hover){button:hover{filter:brightness(1.15)}}
 ::selection{background:var(--accent);color:var(--on)}
@@ -132,8 +137,9 @@ dt{color:var(--mute)}dd{margin:0}
 .stav{display:block;width:100%;text-align:left;padding:11px 0;border-bottom:1px solid var(--line);line-height:1.3}
 .stav b{font-size:19px}
 .polje{width:100%;height:50px;border:0;border-radius:16px;background:var(--raise);padding:0 16px;font-size:18px}
+.polje:focus-visible{outline-offset:-3px} /* da ga ivica spiska ne odseče */
 .polje::placeholder{color:var(--mute);opacity:1}
-textarea.polje{height:92px;padding:10px 14px;font:14px/1.4 ui-monospace,monospace;color:var(--ink);resize:none}
+textarea.polje{height:92px;padding:10px 14px;font:16px/1.4 ui-monospace,monospace;color:var(--ink);resize:none}
 input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;background:linear-gradient(var(--line),var(--line)) center/100% 6px no-repeat}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--accent)}
 input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:var(--accent)}
@@ -143,7 +149,8 @@ a{color:var(--accent)}
 </style>
 <section id="lTrazi" class="list" aria-label="Pretraga" hidden>
   <header><h2>Traži na nebu</h2><button class="x" aria-label="Zatvori"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
-  <div class="telo"><input id="upit" class="polje" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Saturn, Orion, stanica" aria-label="Ime planete, zvezde ili sazvežđa"><div id="nadjeno"></div></div>
+  <div class="telo"><!-- „search“ u name i opisi bez reči „ime“ i „grad“: da iPhone ne nudi podatke iz kontakta -->
+    <input id="upit" name="search-nebo" class="polje" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Saturn, Orion, stanica" aria-label="Pretraga neba"><div id="nadjeno"></div></div>
 </section>
 <section id="lVece" class="list" aria-label="Šta se vidi večeras" hidden>
   <header><h2>Šta se vidi večeras</h2><button class="x" aria-label="Zatvori"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
@@ -155,7 +162,7 @@ a{color:var(--accent)}
     <h3>Lokacija</h3>
     <p id="lokSad"></p>
     <div class="redd"><button id="gps" class="dug g">Moja lokacija</button></div>
-    <p><input id="grad" class="polje" type="search" autocomplete="off" placeholder="Grad, ili širina i dužina" aria-label="Grad ili koordinate"></p>
+    <p><input id="grad" name="search-mesto" class="polje" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Mesto, ili širina i dužina" aria-label="Pretraga mesta"></p>
     <div id="gradovi"></div>
     <h3>Koliko zvezda</h3>
     <input id="gust" type="range" min="3.5" max="6.5" step="0.5" aria-label="Najslabije zvezde koje se crtaju">
@@ -170,12 +177,12 @@ a{color:var(--accent)}
     <p id="tleSad"></p>
     <details><summary style="min-height:44px;padding:10px 0;cursor:pointer">Unesi podatke o putanji ručno</summary>
       <p>Otvori <a href="https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&amp;FORMAT=TLE" target="_blank" rel="noopener">CelesTrak</a>, kopiraj sve i nalepi ovde.</p>
-      <textarea id="tle" class="polje" aria-label="Podaci o putanji stanice" spellcheck="false"></textarea>
+      <textarea id="tle" class="polje" aria-label="Podaci o putanji stanice" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
       <div class="redd"><button id="tleOk" class="dug">Sačuvaj</button></div>
     </details>
     <h3>O podacima</h3>
     <p class="tih">Zvezde: HYG baza (David Nash, CC BY-SA 4.0). Linije sazvežđa i Mlečni put: d3-celestial (Olaf Frohn, BSD). Položaji planeta: Astronomy Engine (Don Cross, MIT). Putanja stanice: satellite.js (MIT). Magnetno odstupanje: model WMM, preko paketa geomagnetism. Slike planeta: Solar System Scope (CC BY 4.0), na osnovu NASA podataka. Kopno na Zemlji: Natural Earth.</p>
-    <p class="tih">Verzija 1.9</p>
+    <p class="tih">Verzija 1.10</p>
   </div>
 </section>
 
