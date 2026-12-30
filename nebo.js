@@ -7,7 +7,7 @@ const mem = {get(k, d) { try { return JSON.parse(localStorage.getItem('nebo.' + 
 const mirno = matchMedia('(prefers-reduced-motion:reduce)').matches, SIROKO = matchMedia('(min-width:900px),(orientation:landscape) and (max-height:500px)');
 
 // ---------- stanje ----------
-const S = {pomak: 0, mesto: mem.get('mesto', {ime: 'Beograd', la: 44.817, lo: 20.457}), linije: mem.get('linije', true), crveno: mem.get('crveno', false),
+const S = {pomak: 0, mesto: mem.get('mesto', {ime: 'Beograd', la: 44.817, lo: 20.457}), linije: mem.get('linije', true), crveno: mem.get('crveno', false), mere: mem.get('mere', false),
   gust: mem.get('gust', 5.5), az: 180, alt: 32, fov: 75, prati: false, kam: false, cilj: null, poravnanje: null};
 const vreme = () => new Date(Date.now() + S.pomak);
 let posm, W = 0, H = 0, N = null, prljavo = true;
@@ -557,8 +557,9 @@ function glatko() {
   if (dAlt) { const os = norm(cross(f, [0, 0, 1])), k = dAlt * R, c = Math.cos(k), s = Math.sin(k), o = v => { const x = cross(os, v), d = dot(os, v) * (1 - c); return v.map((q, i) => q * c + x[i] * s + os[i] * d) }; if (Math.hypot(f[0], f[1]) > .05) { f = o(f); r = o(r); u = o(u) } }
   const k = .35, nf = norm(P.f.map((x, i) => x + (f[i] - x) * k)); let nr = P.r.map((x, i) => x + (r[i] - x) * k); const d = dot(nr, nf); nr = norm(nr.map((x, i) => x - nf[i] * d));
   P = {f: nf, r: nr, u: cross(nr, nf)}; S.az = azOd(nf); S.alt = altOd(nf);
-  // privremeno: sirove vrednosti, dok se praćenje ne potvrdi na iPhone-u
-  const b = x => x == null ? '-' : x.toFixed(1), m = mereno; $('mere').hidden = false;
+  // sirove vrednosti senzora, uključuju se u podešavanjima
+  $('mere').hidden = !S.mere; if (!S.mere) return;
+  const b = x => x == null ? '-' : x.toFixed(1), m = mereno;
   $('mere').textContent = `alpha ${b(m.alpha)}  beta ${b(m.beta)}  gamma ${b(m.gamma)}\nkompas ${b(m.webkitCompassHeading)}  tačnost ${b(m.webkitCompassAccuracy)}\nyaw ${b(yaw)}  dAlt ${b(dAlt)}\nazimut ${b(S.az)}  visina ${b(S.alt)}\n${poravnato ? 'poravnato' : cekaj ? 'čeka kompas' : 'spremno'}`;
 }
 const NEMA = 'Praćenje telefona ovde nije dostupno. Otvori stranicu na telefonu, u Safariju ili Chrome-u. Nebo i dalje možeš da pomeraš prstom.';
@@ -602,6 +603,8 @@ function poravnaj(o) {
   }], ['Odustani', () => { S.poravnanje = null }]], true); prljavo = true;
 }
 $('porav').onclick = () => poravnaj();
+const pisiMere = () => { $('merenja').textContent = S.mere ? 'Sakrij merenja' : 'Prikaži merenja'; $('merenja').setAttribute('aria-pressed', S.mere) }; pisiMere();
+$('merenja').onclick = () => { S.mere = !S.mere; mem.set('mere', S.mere); pisiMere() };
 
 // Kamera po dužoj strani hvata oko 69° (izmereno sa snimaka ekrana); u stereografskoj projekciji mape tome je najbliže 74.
 // shortcut: na samom vrhu i dnu ekrana ostaje do 2°; ako smeta, dok radi kamera crtati u projekciji objektiva
