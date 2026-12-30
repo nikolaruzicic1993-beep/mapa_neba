@@ -627,10 +627,15 @@ function glatko() {
   $('mere').textContent = `alpha ${b(m.alpha)}  beta ${b(m.beta)}  gamma ${b(m.gamma)}\nkompas ${b(m.webkitCompassHeading)}  tačnost ${b(m.webkitCompassAccuracy)}\nyaw ${b(yaw)}  dAlt ${b(dAlt)}\nazimut ${b(S.az)}  visina ${b(S.alt)}\n${poravnato ? 'poravnato' : cekaj ? 'čeka kompas' : 'spremno'}`;
 }
 const NEMA = 'Praćenje telefona ovde nije dostupno. Otvori stranicu na telefonu, u Safariju ili Chrome-u. Nebo i dalje možeš da pomeraš prstom.';
+// Android ne pita za dozvolu, samo vrati „odbijeno“; Brave tako radi uvek.
+function bezDozvole() {
+  if (!/Android/.test(navigator.userAgent)) return poruka('Bez dozvole za pokret mapa ne može da prati telefon. Dodirni Prati i izaberi Dozvoli.');
+  poruka(`${navigator.brave ? 'Brave' : 'Ovaj pregledač'} blokira senzore pokreta, pa mapa ne može da prati telefon. ${navigator.brave ? 'Otvori je u Chrome-u.' : 'Dozvoli ih u podešavanjima sajta, levo od adrese, pa osveži stranicu.'} Nebo i dalje možeš da pomeraš prstom.`, [['U redu', () => {}]], true);
+}
 async function ukljuciPracenje() {
   try {
     if (typeof DeviceOrientationEvent === 'undefined') return poruka(NEMA);
-    if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return poruka('Bez dozvole za pokret mapa ne može da prati telefon. Dodirni Prati i izaberi Dozvoli.');
+    if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return bezDozvole();
   } catch { return poruka(NEMA) }
   sirovo = null; yaw = null; dAlt = 0; poravnato = false; apsolutno = false; cekaj = DRZI; odKad = performance.now();
   addEventListener('deviceorientationabsolute', senzor); addEventListener('deviceorientation', senzor);
