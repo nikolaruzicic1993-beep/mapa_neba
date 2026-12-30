@@ -20,8 +20,9 @@
 .dpl{flex:none;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;color:#fff;overflow-x:hidden;overflow-y:auto;display:flex;
   border-bottom:calc(var(--b) + 86px) solid transparent;background-origin:border-box!important} /* ivica je traka za strelice i broj; sadržaj ne ulazi u nju */
 .dpl>div{margin:auto;width:100%;max-width:560px;padding:calc(var(--t) + 16px) var(--r) 6px var(--l);display:grid;gap:10px;justify-items:center;text-align:center}
-.dpl h2{line-height:44px!important}
-.dpl .lop{touch-action:pan-y;cursor:grab;width:min(74vw,34vh,330px,max(160px,100dvh - var(--t) - var(--b) - 516px));aspect-ratio:1;background:none;border-radius:50%!important}
+.dpl h2{line-height:44px!important;position:relative;z-index:1;pointer-events:none;-webkit-user-select:none;user-select:none} /* iznad Saturnovih prstenova */
+.dpl .lop:is(:active,:hover){opacity:1;filter:none} /* opšti stil dugmeta bi izbledeo planetu */
+.dpl .lop{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:grab;width:min(74vw,34vh,330px,max(160px,100dvh - var(--t) - var(--b) - 516px));aspect-ratio:1;background:none;border-radius:50%!important}
 .dpl .lop canvas{width:140%;height:140%;margin:-20%;display:block;pointer-events:none}
 .dcin{background:#fff;color:#1b1440;border-radius:28px;padding:14px 20px;width:100%;display:grid;gap:10px;justify-items:center}
 .dcin p{min-height:5.4em;display:grid;align-items:center}

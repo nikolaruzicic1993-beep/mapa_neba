@@ -31,7 +31,7 @@ void main(){
     ko *= smoothstep(S, 1.05, r); vec3 kc = mix(vec3(1., .36, .05), vec3(1., .83, .42), exp(-x * 7.)) * ko; float ka = clamp(ko, 0., 1.); b += vec4(kc, ka * .75) * (1. - b.a); o = vec4(min(b.rgb, 1.), min(b.a, 1.)); return;
   }
   vec3 os = M[1]; vec4 pn = vec4(0.); float pz = -9.;
-  if (vrsta == 3 || vrsta == 5) { pz = -(p.x * os.x + p.y * os.y) / os.z; vec3 P = vec3(p, pz); float R = length(P), f = fwidth(R); pn = vrsta == 3 ? prsten(R) : tanki(R, f); float s = dot(P, L), se = s < 0. ? smoothstep(.94, 1.03, length(P - L * s)) : 1.; pn.rgb *= .1 + .95 * se; pn.rgb *= pn.a; }
+  if (vrsta == 3 || vrsta == 5) { pz = -(p.x * os.x + p.y * os.y) / (abs(os.z) < 1e-3 ? 1e-3 : os.z); vec3 P = vec3(p, pz); float R = length(P), f = fwidth(R); pn = vrsta == 3 ? prsten(R) : tanki(R, f); float s = dot(P, L), se = s < 0. ? smoothstep(.94, 1.03, length(P - L * s)) : 1.; pn.rgb *= .1 + .95 * se; pn.rgb *= pn.a; }
   if (r < 1. + px) {
     vec3 N = vec3(p, sqrt(max(0., 1. - r * r))), q = transpose(M) * N; vec2 w = uvOd(q); w.x += rot;
     if (vrsta == 4) { float f = sin(w.y * 46. + 1.) * .5 + .5; w += vec2(sin(w.y * 90. + vr * .0005) * .0016, sin(w.x * 60. + w.y * 40. + vr * .0004) * .0011) * f; }
@@ -71,16 +71,17 @@ void main(){
     im.onerror = () => z.pao = true; im.src = f; return z;
   }
   const par = k => { const p = P[k]; return [ucitaj('t-' + k + '.webp'), p[6] ? ucitaj(p[6], k === 'saturn') : null] };
+  const puta = (a, b) => b.map((_, i) => { const r = i % 3, k = i - r; return a[r] * b[k] + a[r + 3] * b[k + 1] + a[r + 6] * b[k + 2] }); // matrice 3 x 3, po kolonama
   // Vraća 1 ako je nacrtano, 0 ako se slika još učitava, -1 ako ovde ne može.
-  function crtaj(g, k, x, y, R, ugao, t = 0) { // središte i poluprečnik u tačkama platna
+  function crtaj(g, k, x, y, R, ugao, t = 0, okret) { // središte i poluprečnik u tačkama platna; okret: matrica okretanja prstom
     const p = P[k]; if (!zivo) return -1; const [a, b] = par(k); if (a.pao || b?.pao) return -1; if (!a.spreman || (b && !b.spreman)) return 0;
     const S = k === 'sunce' ? 1.75 : k === 'saturn' ? 2.32 : k === 'uran' ? 2.08 : p[5] ? 1.16 : 1.02, W = Math.max(2, Math.min(1500, Math.ceil(R * S * 2))); if (c.width < W) c.width = c.height = Math.min(1500, Math.ceil(W / 100) * 100);
     const cz = Math.cos(p[1] * Math.PI / 180), sz = Math.sin(p[1] * Math.PI / 180), cx = Math.cos(p[2] * Math.PI / 180), sx = Math.sin(p[2] * Math.PI / 180);
     gl.viewport(0, 0, W, W); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.t); if (b) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b.t) }
     gl.uniform1f(u.S, S); gl.uniform1f(u.rot, -(((ugao * (k === 'venera' ? -1 : 1) + (p[7] || 0)) * D) % 1)); gl.uniform1f(u.vr, t % 1e7); gl.uniform1f(u.rel, p[3]); gl.uniform1f(u.atmJ, p[5]); gl.uniform1f(u.zas, p[8] || 1); gl.uniform1f(u.px, S * 1.6 / W); gl.uniform3fv(u.atm, p[4]); gl.uniform1i(u.vrsta, p[0]);
     // kolone: osa x, osa y (severni pol, nagnut udesno i ka nama), osa z
-    gl.uniformMatrix3fv(u.M, false, [cz, -sz, 0, sz * cx, cz * cx, sx, -sz * sx, -cz * sx, cx]); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const M = [cz, -sz, 0, sz * cx, cz * cx, sx, -sz * sx, -cz * sx, cx]; gl.uniformMatrix3fv(u.M, false, okret ? puta(okret, M) : M); gl.drawArrays(gl.TRIANGLES, 0, 3);
     g.drawImage(c, 0, c.height - W, W, W, x - R * S, y - R * S, R * S * 2, R * S * 2); return 1;
   }
-  return {crtaj, ucitajSve: () => Object.keys(P).forEach(par)};
+  return {crtaj, puta, ucitajSve: () => Object.keys(P).forEach(par)};
 })();

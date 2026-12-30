@@ -43,8 +43,9 @@ function mreza(n) { // za svaku tačku lopte: mesto na teksturi i osvetljenje
 }
 const NAGIB = Object.fromEntries(D_PLANETE.map(p => [p[0], p[4]])), pom = document.createElement('canvas');
 const SIRI = {sunce: 1.4, saturn: 2.3, uran: 2.06}; // koliko prstenovi ili sjaj idu dalje od lopte
-function planeta(cv, k, ugao, deo = .7, vr = performance.now()) { // deo: koliki deo platna zauzima lopta
-  if (window.P3) { const g = cv.getContext('2d'), W = cv.width, z = W * deo / 2 * ({saturn: .62, uran: .55}[k] || 1), R = deo > 1 ? z : Math.min(z, W / 2 / (SIRI[k] || 1.16)); g.clearRect(0, 0, W, W); const i = P3.crtaj(g, k, W / 2, W / 2, R, ugao, vr); if (i === 1) return true; if (i === 0) return false }
+const UDEO = {saturn: .62, uran: .55}; // manja lopta, da prstenovi stanu
+function planeta(cv, k, ugao, deo = .7, vr = performance.now(), polozaj) { // deo: koliki deo platna zauzima lopta
+  if (window.P3) { const g = cv.getContext('2d'), W = cv.width, z = W * deo / 2 * (UDEO[k] || 1), R = deo > 1 ? z : Math.min(z, W / 2 / (SIRI[k] || 1.16)); g.clearRect(0, 0, W, W); const i = P3.crtaj(g, k, W / 2, W / 2, R, ugao, vr, polozaj); if (i === 1) return true; if (i === 0) return false }
   const W = cv.width, g = cv.getContext('2d'), Z = deo === 1 ? W / (SIRI[k] || 1.16) : W * deo * (k === 'saturn' ? .74 : 1), n = Math.round(Math.min(400, Z)), R = Z / 2, t = tekstura(k), l = mreza(n), okret = (((k === 'venera' ? ugao : -ugao) % TW) + TW) % TW; // isti smer kao u planete3d.js
   pom.width = pom.height = n; const x = pom.getContext('2d'), im = x.createImageData(n, n), d = im.data, su = k === 'sunce';
   for (let i = 0; i < l.length; i += 6) { const p = l[i], u = (Math.floor(l[i + 1] + okret) % TW + l[i + 2] * TW) * 3, s = su ? l[i + 4] + .12 : l[i + 3]; d[p] = t[u] * s; d[p + 1] = t[u + 1] * s; d[p + 2] = t[u + 2] * s; d[p + 3] = 255 * l[i + 5] }
@@ -103,6 +104,10 @@ function pocetna() {
 }
 
 // ---------- planete ----------
+// Dodir na zamišljenoj lopti (x udesno, y nagore, z ka nama); van lopte prelazi u blagu krivu, da okret ne preskoči.
+const naLopti = (x, y) => { const d = x * x + y * y, z = d < .5 ? Math.sqrt(1 - d) : .5 / Math.sqrt(d), l = Math.hypot(x, y, z); return [x / l, y / l, z / l] };
+const okretOd = (a, b) => { const x = a[1] * b[2] - a[2] * b[1], y = a[2] * b[0] - a[0] * b[2], z = a[0] * b[1] - a[1] * b[0], s = Math.hypot(x, y, z), u = s && Math.atan2(s, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / s; return [x * u, y * u, z * u] };
+const matrica = ([x, y, z]) => { const u = Math.hypot(x, y, z); if (!u) return [1, 0, 0, 0, 1, 0, 0, 0, 1]; x /= u; y /= u; z /= u; const c = Math.cos(u), s = Math.sin(u), t = 1 - c; return [t * x * x + c, t * x * y + s * z, t * x * z - s * y, t * x * y - s * z, t * y * y + c, t * y * z + s * x, t * x * z + s * y, t * y * z - s * x, t * z * z + c] };
 // Zemlja i planeta u pravoj razmeri; ono što bi bilo manje od 6 tačaka ostaje kružić.
 const uRazmeri = (k, d) => { if (d < 6) { d = Math.max(d, 1.5); return `<i style="width:${d}px;height:${d}px"></i>` } const w = d * (SIRI[k] || 1.16), m = (d - w) / 2; return `<canvas data-m="${k}" data-w="${w}" style="width:${w}px;height:${w}px;margin:${m}px ${k === 'saturn' ? 0 : m}px"></canvas>` };
 const velicina = (k, r) => { const v = k === 'uran' ? 34 : 60, [z, p] = r > 1 ? [v / r, v] : [v, v * r]; return `<div class="dvel" aria-hidden="true"><span>Zemlja</span>${uRazmeri('zemlja', z)}${uRazmeri(k, p)}<span>` };
@@ -112,28 +117,31 @@ function planete(i0) {
     ${r === 1 ? '' : velicina(k, r) + ime + '</span></div>'}
     ${id ? `<button class="db o" data-g="${id}">Gde je na nebu?</button>` : ''}</div></article>`).join('')}</div>
     <div class="dstre"><button data-l aria-label="Prethodna">${NAZAD}</button><span></span><button data-d aria-label="Sledeća">${DALJE}</button></div>`, pocetna);
-  const sk = q('.dplan'), kar = [...el.querySelectorAll('.dpl')], st = kar.map(() => ({a: 0, v: .018, c: 0})); let sad = -1;
+  const sk = q('.dplan'), kar = [...el.querySelectorAll('.dpl')], st = kar.map(() => ({a: 0, v: .018, c: 0, o: matrica([0, 0, 0]), w: [0, 0, 0]})); let sad = -1; // a, v: sopstveno okretanje; o, w: okret i brzina od prsta
+  const crtajPl = i => planeta(q('canvas', kar[i]), D_PLANETE[i][0], st[i].a, undefined, undefined, st[i].o), okreni = (s, w) => { if (window.P3) s.o = P3.puta(matrica(w), s.o) };
   let mali = [...el.querySelectorAll('[data-m]')]; mali.forEach(c => platno(c, +c.dataset.w)); const crtajMale = () => { mali = mali.filter(c => planeta(c, c.dataset.m, 20, 1, 0) === false) };
   kar.forEach((e, i) => {
     const [k, , , , , , cinj] = D_PLANETE[i], pisi = () => { q('p', e).textContent = cinj[st[i].c]; q('[data-s]', e).innerHTML = slusaj(k + '-' + (st[i].c + 1)); vezZvuk(q('[data-s]', e)) }; pisi();
     q('[data-j]', e).onclick = () => { zvuk?.pause(); st[i].c = (st[i].c + 1) % cinj.length; st[i].v += .12; pisi() };
-    const s = st[i], lop = q('.lop', e); let x = 0, t = 0, vukao = false; // prevlačenje okreće planetu za prstom
-    lop.onpointerdown = d => { x = d.clientX; t = d.timeStamp; vukao = false; s.drzi = true; lop.setPointerCapture(d.pointerId) };
+    const s = st[i], lop = q('.lop', e); let x = 0, y = 0, t = 0, tacka, vukao = false; // tačka pod prstom ide za prstom, a posle puštanja planeta nastavlja istom brzinom
+    const mesto = d => { const r = lop.getBoundingClientRect(), R = r.width / 2 * (UDEO[k] || 1); return naLopti((d.clientX - r.left - r.width / 2) / R, (r.top + r.height / 2 - d.clientY) / R) };
+    lop.onpointerdown = d => { if (!d.isPrimary) return; x = d.clientX; y = d.clientY; t = d.timeStamp; tacka = mesto(d); vukao = Math.hypot(...s.w) > .001; s.w = [0, 0, 0]; s.v = 0; s.drzi = true; lop.setPointerCapture(d.pointerId) };
     lop.onpointermove = d => {
-      if (!s.drzi || (!vukao && Math.abs(d.clientX - x) < 8)) return;
-      const da = (d.clientX - x) / lop.clientWidth * TW / pi * (k === 'venera' ? -1 : 1); s.a += da; s.v = Math.max(-1.1, Math.min(1.1, da / Math.max(8, d.timeStamp - t)));
-      x = d.clientX; t = d.timeStamp; vukao = true; if (X.mirno) planeta(q('canvas', e), k, s.a);
+      if (!s.drzi || !d.isPrimary) return;
+      const p = mesto(d), w = okretOd(tacka, p), dt = Math.max(4, d.timeStamp - t); if (!window.P3) s.a += w[1] * TW / 2 / pi * (k === 'venera' ? -1 : 1);
+      okreni(s, w); s.w = s.w.map((v, j) => { const n = v * .4 + w[j] / dt * .6; return Math.max(-.03, Math.min(.03, n)) });
+      tacka = p; t = d.timeStamp; if (Math.hypot(d.clientX - x, d.clientY - y) > 8) vukao = true; if (X.mirno) crtajPl(i);
     };
-    lop.onpointerup = lop.onpointercancel = () => s.drzi = false;
-    lop.onclick = d => { if (vukao && d.detail) return; st[i].v = Math.min(1.1, st[i].v + .45); if (X.mirno) { st[i].a += 30; planeta(q('canvas', e), k, st[i].a) } };
+    lop.onpointerup = lop.onpointercancel = d => { if (!d.isPrimary) return; s.drzi = false; if (!vukao || d.timeStamp - t > 80) s.w = [0, 0, 0] }; // prst je stao pre puštanja, pa staje i planeta
+    lop.onclick = d => { if (vukao && d.detail) return; s.v = Math.min(1.1, s.v + .45); if (X.mirno) { s.a += 30; crtajPl(i) } };
     const g = q('[data-g]', e); if (g) g.onclick = () => naNebo(g.dataset.g);
   });
   const novi = i => { if (i === sad || !kar[i]) return; sad = i; zvuk?.pause(); q('.dstre span').textContent = `${i + 1} od ${kar.length}`; q('[data-l]').disabled = !i; q('[data-d]').disabled = i === kar.length - 1; for (const j of [i, i - 1, i + 1]) if (kar[j]) { const c = q('canvas', kar[j]); if (!c.dataset.v) { platno(c, q('.lop', kar[j]).clientWidth * 1.4); c.dataset.v = 1 } } };
   const idi = i => sk.scrollTo({left: i * sk.clientWidth, behavior: X.mirno ? 'auto' : 'smooth'});
   q('[data-l]').onclick = () => idi(sad - 1); q('[data-d]').onclick = () => idi(sad + 1);
   sk.onscroll = () => novi(Math.round(sk.scrollLeft / sk.clientWidth)); sk.scrollLeft = i0 * sk.clientWidth; novi(i0);
-  petlja((t, d) => { crtajMale(); const s = st[sad]; if (s.drzi) s.v *= .8; else { s.v += (.018 - s.v) * Math.min(1, d * .0014); s.a += s.v * d } planeta(q('canvas', kar[sad]), D_PLANETE[sad][0], s.a);
-    const x = sk.scrollLeft / sk.clientWidth, j = x > sad ? sad + 1 : sad - 1; if (Math.abs(x - sad) > .02 || !st[j]?.g) { const k = [sad - 1, sad + 1].find(i => st[i] && (!st[i].g || i === j)); if (k !== undefined && planeta(q('canvas', kar[k]), D_PLANETE[k][0], st[k].a)) st[k].g = 1 } });
+  petlja((t, d) => { crtajMale(); const s = st[sad]; if (!s.drzi) { s.v += (.018 - s.v) * Math.min(1, d * .0014); s.a += s.v * d; if (d && Math.hypot(...s.w) > 1e-5) { okreni(s, s.w.map(v => v * d)); s.w = s.w.map(v => v * Math.exp(-d * .0013)) } } crtajPl(sad);
+    const x = sk.scrollLeft / sk.clientWidth, j = x > sad ? sad + 1 : sad - 1; if (Math.abs(x - sad) > .02 || !st[j]?.g) { const k = [sad - 1, sad + 1].find(i => st[i] && (!st[i].g || i === j)); if (k !== undefined && crtajPl(k)) st[k].g = 1 } });
 }
 
 // ---------- priče ----------
