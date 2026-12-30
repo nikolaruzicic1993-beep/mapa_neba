@@ -8,9 +8,9 @@ const mirno = matchMedia('(prefers-reduced-motion:reduce)').matches, SIROKO = ma
 
 // ---------- stanje ----------
 const S = {pomak: 0, mesto: mem.get('mesto', {ime: 'Beograd', la: 44.817, lo: 20.457}), linije: mem.get('linije', true), crveno: mem.get('crveno', false), mere: mem.get('mere', false),
-  gust: mem.get('gust', 5.5), az: 180, alt: 32, fov: 75, prati: false, kam: false, cilj: null, poravnanje: null};
+  gust: mem.get('gust', 5.5), proba: null, az: 180, alt: 32, fov: 75, prati: false, kam: false, cilj: null, poravnanje: null};
 const vreme = () => new Date(Date.now() + S.pomak);
-let posm, W = 0, H = 0, N = null, prljavo = true;
+let posm, W = 0, H = 0, N = null, prljavo = true, gustP = S.gust; // gustP: ono što se crta, klizi ka S.proba ili S.gust
 const novoMesto = () => posm = new A.Observer(S.mesto.la, S.mesto.lo, 150);
 novoMesto();
 
@@ -62,7 +62,7 @@ function podaciStigli(j) {
     const t = ZVEZDE[ime];
     dodaj({id: 'z.' + ime, ime: t ? t[0] : ime, opis: t && t[1], vrsta: 'zvezda', drugo: [ime], lat: ime, e: [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]], ra: j.stars[i * 4], de: j.stars[i * 4 + 1], mag: m[i], k, ly, bay});
   }
-  for (const [id, ime, ra, de, mag, opis, ly] of DUBOKO) dodaj({id, ime, opis, vrsta: 'duboko', drugo: [id], e: eqV(ra, de), ra, de, mag, ly});
+  for (const [id, ime, ra, de, mag, opis, ly, tamno] of DUBOKO) dodaj({id, ime, opis, vrsta: 'duboko', drugo: [id], e: eqV(ra, de), ra, de, mag, ly, tamno});
 }
 
 const horOd = o => o.e ? obrt(rot, o.e) : o.h;
@@ -162,7 +162,8 @@ function bojaNeba() {
   if (S.crveno) return [[8, 0, 0], [24, 2, 2]];
   let i = 0; while (i < NEBO.length - 2 && sunAlt > NEBO[i + 1][0]) i++;
   const [a, b] = [NEBO[i], NEBO[i + 1]], t = Math.max(0, Math.min(1, (sunAlt - a[0]) / (b[0] - a[0])));
-  return [mes(a[1], b[1], t), mes(a[2], b[2], t)];
+  const grad = (1 - meko(2.5, 6.5, gustP)) * (1 - meko(-9, 1, sunAlt)); // gradska svetla se vide samo noću
+  return [mes(mes(a[1], b[1], t), [34, 36, 52], grad * .8), mes(mes(a[2], b[2], t), [88, 72, 70], grad)];
 }
 const brdo = az => .9 + .55 * Math.sin(az * R * 3 + 1) + .35 * Math.sin(az * R * 8 + 2) + .15 * Math.sin(az * R * 23);
 const JELE = Array.from({length: 46}, (_, i) => [(i * 137.508 + (i % 3) * 2.1) % 360, 1.3 + (i * 7 % 5) * .28]);
@@ -180,7 +181,7 @@ function crtaj(sad) {
   racunaj(sad);
   if (!S.prati) P = pogledIz(S.az, S.alt);
   F = Math.min(W, H) / 2 / (2 * Math.tan(S.fov * R / 4));
-  const altF = altOd(P.f), nagib = Math.atan2(P.r[2], P.u[2]);
+  const gran = Math.min(6.5, gustP + Math.max(0, Math.log2(75 / S.fov)) * .8), altF = altOd(P.f), nagib = Math.atan2(P.r[2], P.u[2]);
   g.clearRect(0, 0, W, H); pogoci = [];
   zauzeto = [...document.querySelectorAll('#gore button,#dole>*,.list')].map(b => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }); // natpisi ne idu ispod dugmadi, kartice i spiskova
   const dan = meko(-9, 1, sunAlt), cx = W / 2, cy = H / 2, dij = Math.hypot(W, H);
@@ -199,9 +200,10 @@ function crtaj(sad) {
     const [a, b, c] = m, pe = v => { const z = c[0] * v[0] + c[1] * v[1] + c[2] * v[2]; if (z < -.35) return null; const k = 2 * F / (1 + z); return [cx + (a[0] * v[0] + a[1] * v[1] + a[2] * v[2]) * k, cy - (b[0] * v[0] + b[1] * v[1] + b[2] * v[2]) * k, z] };
     const vid = 1 - .62 * dan;
     // Mlečni put
-    if (dan < .75) {
+    const mlecni = meko(5, 6.5, gustP) * (1 - dan);
+    if (dan < .75 && mlecni > 0) {
       const d = 15 * R * F; g.globalCompositeOperation = 'lighter';
-      for (const w of N.mw) { const p = pe(w); if (!naEkranu(p, d)) continue; g.globalAlpha = (.016 + .02 * w[3]) * (1 - dan); g.drawImage(sprMW, p[0] - d / 2, p[1] - d / 2, d, d) }
+      for (const w of N.mw) { const p = pe(w); if (!naEkranu(p, d)) continue; g.globalAlpha = (.016 + .02 * w[3]) * mlecni; g.drawImage(sprMW, p[0] - d / 2, p[1] - d / 2, d, d) }
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     }
     // linije
@@ -213,7 +215,7 @@ function crtaj(sad) {
       g.stroke();
     }
     // zvezde
-    const gran = Math.min(6.5, S.gust + Math.max(0, Math.log2(75 / S.fov)) * .8), uv = 1 + Math.max(0, 75 / S.fov - 1) * .12, {v, m: mg, c: bj, n} = N;
+    const rub = gran + .25 * meko(6, 6.5, gran), uv = 1 + Math.max(0, 75 / S.fov - 1) * .12, {v, m: mg, c: bj, n} = N;
     const [a0, a1, a2] = a, [b0, b1, b2] = b, [c0, c1, c2] = c;
     for (let i = 0, j = 0; i < n; i++, j += 3) {
       const M = mg[i]; if (M > gran) break;
@@ -221,7 +223,7 @@ function crtaj(sad) {
       const k = 2 * F / (1 + w), X = cx + (a0 * x + a1 * y + a2 * z) * k, Y = cy - (b0 * x + b1 * y + b2 * z) * k;
       if (X < -9 || X > W + 9 || Y < -9 || Y > H + 9) continue;
       const r = Math.max(.55, .55 + (5 - M) * .44) * uv, boja = pal.zv[bj[i]];
-      g.globalAlpha = vid * Math.min(1, .5 + (gran - M) * .22);
+      g.globalAlpha = vid * Math.min(1, .5 + (gran - M) * .22) * Math.min(1, (rub - M) * 4); // najslabije se postepeno pale, na 6,5 se vide sve
       if (M < 2.2) { const d = r * (M < .6 ? 9 : 6.5); g.globalAlpha *= .75; g.drawImage(sjaj(boja), X - d / 2, Y - d / 2, d, d); g.globalAlpha = vid }
       g.fillStyle = boja;
       if (r < .9) g.fillRect(X - r, Y - r, r * 2, r * 2); else { g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill() }
@@ -261,12 +263,12 @@ function crtaj(sad) {
   if (N && S.linije) {
     const gz = 1.35 + Math.max(0, Math.log2(75 / S.fov)) * 1.7, gr = S.fov > 85 ? 1 : S.fov > 45 ? 2 : 3, saz = [];
     for (const o of O) {
-      if (o.vrsta === 'zvezda' && o.mag < 4.6) { const h = horOd(o); if (h[2] < .005) continue; const p = pr(h); if (!naEkranu(p)) continue; pogoci.push([p[0], p[1], o, 1 + o.mag * .25]); if (o.mag < gz) natpis(o.ime, p[0] + 9, p[1], pal.ime, F1) }
+      if (o.vrsta === 'zvezda' && o.mag < Math.min(4.6, gran)) { const h = horOd(o); if (h[2] < .005) continue; const p = pr(h); if (!naEkranu(p)) continue; pogoci.push([p[0], p[1], o, 1 + o.mag * .25]); if (o.mag < gz) natpis(o.ime, p[0] + 9, p[1], pal.ime, F1) }
       else if (o.vrsta === 'sazvezdje' && o.rank <= gr) saz.push(o);
       else if (o.vrsta === 'duboko' && S.fov < 60) { const h = horOd(o), p = pr(h); if (h[2] > 0 && naEkranu(p)) natpis(o.ime, p[0] + 13, p[1], pal.dub, F1) }
     }
     for (const o of saz) { const h = horOd(o); if (h[2] < .03) continue; const p = pr(h); const b = naEkranu(p, 30) && natpis(o.ime, p[0], p[1], o === S.cilj ? pal.linS : pal.saz, F2, 'center'); if (b) pogoci.push([(b[0] + b[2]) / 2, p[1], o, 6]) }
-  } else if (N) for (const o of O) if (o.vrsta === 'zvezda' && o.mag < 3) { const h = horOd(o), p = pr(h); if (h[2] > 0 && naEkranu(p)) pogoci.push([p[0], p[1], o, 1 + o.mag * .25]) }
+  } else if (N) for (const o of O) if (o.vrsta === 'zvezda' && o.mag < Math.min(3, gran)) { const h = horOd(o), p = pr(h); if (h[2] > 0 && naEkranu(p)) pogoci.push([p[0], p[1], o, 1 + o.mag * .25]) }
   if (S.poravnanje) { g.strokeStyle = pal.cilj; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 24, 0, 7); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(cx + x * 10, cy + y * 10); g.lineTo(cx + x * 40, cy + y * 40) } g.stroke() }
 }
 
@@ -331,6 +333,7 @@ function petlja(t) {
   if (let_) { const k = Math.min(1, (t - let_.t) / 800), e = k * k * (3 - 2 * k); S.az = let_.az + let_.daz * e; S.alt = let_.alt + let_.dalt * e; granica(); if (k === 1) let_ = null; prljavo = true }
   if (Math.abs(inA) + Math.abs(inH) > .02 && !prsti.size) { S.az += inA; S.alt += inH; inA *= .92; inH *= .92; granica(); prljavo = true }
   if (S.prati) glatko();
+  const gc = S.proba ?? S.gust; if (gustP !== gc) { gustP = mirno || Math.abs(gc - gustP) < .01 ? gc : gustP + (gc - gustP) * .15; prljavo = true }
   const zivo = S.cilj && !mirno;
   if (prljavo || S.prati || t - zadnji > (zivo ? 60 : mss.h[2] > 0 ? 200 : 1000)) { prljavo = false; zadnji = t; crtaj(vreme()) }
 }
@@ -361,6 +364,7 @@ cv.addEventListener('keydown', e => { const k = S.fov / 12, d = {ArrowLeft: [-k,
 function dodir(x, y) {
   let n = null, m = 1e9; for (const [a, b, o, t] of pogoci) { const d = Math.hypot(a - x, b - y); if (d < 30 && d + t * 5 < m) { m = d + t * 5; n = o } }
   if ($('vreme').hidden === false) prikaziVreme(false);
+  if (!$('propust').hidden) zatvori();
   n ? izaberi(n, false) : izaberi(null);
 }
 
@@ -416,6 +420,7 @@ function pisiKarticu() {
 function pisiSat() {
   const d = vreme(), z = Math.abs(S.pomak) < 3e4; $('satV').textContent = (z ? 'Sada, ' : dat(d) + ', ') + hm(d); $('satG').textContent = S.mesto.ime + (sunAlt > -4 ? (sunAlt > 0 ? ', dan' : ', sumrak') : '');
   $('datum').textContent = dat(d); if (document.activeElement !== $('minut')) $('minut').value = d.getHours() * 60 + d.getMinutes(); $('sada').hidden = z;
+  if (!$('propust').hidden) pisiPropust();
 }
 function postaviVreme(d) { S.pomak = d ? d.getTime() - Date.now() : 0; racunaj.t = racunaj.m = 0; rot = null; racunaj(vreme()); prljavo = true; pisiSat(); if (S.cilj && !$('kartica').hidden) pisiKarticu(); if (d && S.kam) { kamera(false); poruka('Kamera je isključena, jer pokazuje samo sadašnje nebo.') } }
 function prikaziVreme(da) { $('vreme').hidden = !da; $('sat').setAttribute('aria-expanded', da); if (da) { $('kartica').hidden = true; S.cilj = null; if (S.poravnanje) skloniPoruku() } prljavo = true }
@@ -426,7 +431,7 @@ $('danP').onclick = () => { const d = vreme(); d.setDate(d.getDate() + 1); posta
 $('sada').onclick = () => postaviVreme(null);
 
 // ---------- listovi ----------
-function zatvori() { document.querySelectorAll('.list').forEach(l => l.hidden = true); prljavo = true }
+function zatvori() { document.querySelectorAll('.list,#propust').forEach(l => l.hidden = true); S.proba = null; prljavo = true; if (staroVreme !== null) { const p = staroVreme; staroVreme = null; postaviVreme(p ? new Date(Date.now() + p) : null) } }
 function otvori(id) { zatvori(); prikaziVreme(false); $('kartica').hidden = true; S.cilj = null; skloniPoruku(); $(id).hidden = false }
 document.querySelectorAll('.list .x').forEach(b => b.onclick = zatvori);
 addEventListener('keydown', e => { if (e.key === 'Escape') { zatvori(); izaberi(null); prikaziVreme(false) } });
@@ -435,7 +440,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { zatvori(); izaberi(
 if (window.CloseWatcher) {
   let cw = null; const deca = $('deca');
   const paziNazad = () => {
-    const otvoreno = document.querySelector('#deca:not([hidden]),.list:not([hidden]),#vreme:not([hidden]),#kartica:not([hidden])');
+    const otvoreno = document.querySelector('#deca:not([hidden]),.list:not([hidden]),#propust:not([hidden]),#vreme:not([hidden]),#kartica:not([hidden])');
     if (!otvoreno) { cw?.destroy(); cw = null } else if (!cw) { cw = new CloseWatcher(); cw.onclose = () => { cw = null; if (deca.hidden) { zatvori(); izaberi(null); prikaziVreme(false) } else (deca.querySelector('[data-n]') || deca.querySelector('[data-x]')).click(); paziNazad() } }
   };
   new MutationObserver(paziNazad).observe(document.body, {subtree: true, attributeFilter: ['hidden']});
@@ -457,6 +462,35 @@ function trazi() {
 $('upit').oninput = trazi;
 $('upit').onkeydown = e => { if (e.key === 'Enter') { const b = $('nadjeno').querySelector('[data-id]'); if (b) { e.target.blur(); b.click() } } };
 
+// ---------- šta propuštam ----------
+let staroVreme = null, propT = 0; // staroVreme: S.pomak pre nego što je panel prešao na noć
+const okruglo = n => { const k = n < 100 ? 5 : n < 1000 ? 10 : 100; return Math.round(n / k) * k };
+function prebroj(gust) { // zvezde iznad horizonta: [vidljive, sve]
+  let vidi = 0, sve = 0; const {v, m, n} = N, a = rot[0][2], b = rot[1][2], c = rot[2][2];
+  for (let i = 0, j = 0; i < n; i++, j += 3) if (a * v[j] + b * v[j + 1] + c * v[j + 2] > 0) { sve++; if (m[i] <= gust) vidi++ }
+  return [vidi, sve];
+}
+function mrakVeceras() { const t = vreme(); t.setHours(22, 0, 0, 0); return visinaSunca(t) < -6 ? t : noc()?.[0] }
+function pisiPropust() {
+  const b = $('propN'); let t, n = '', f = null;
+  if (S.kam) { t = 'Dok radi kamera, razlika se ne vidi.'; n = 'Isključi kameru'; f = () => { kamera(false); pisiPropust() } }
+  else if (sunAlt > -5) {
+    const d = mrakVeceras(); t = d ? 'Sada je previše svetlo za zvezde.' : 'Ovde noćas ne pada mrak, pa se zvezde ne vide.';
+    if (d) { n = 'Pokaži ' + kad(d); f = () => { staroVreme ??= S.pomak; postaviVreme(d) } }
+  } else if (!N) t = 'Zvezde još nisu učitane.';
+  else {
+    const g = S.proba ?? S.gust, [vidi, sve] = prebroj(g), nema = okruglo(sve - vidi);
+    t = `${g < 4.5 ? 'Iz grada' : g < 6 ? 'Iz predgrađa ili sela' : 'Sa planine'} vidiš oko ${br(okruglo(vidi))} zvezda. ${nema ? `Propuštaš oko ${br(nema)}.` : 'Ne propuštaš ništa.'}`;
+  }
+  if ($('propTekst').textContent !== t) $('propTekst').textContent = t;
+  b.hidden = !f; b.textContent = n; b.onclick = f;
+}
+function propusteno() { otvori('propust'); $('propG').value = S.proba = S.gust; racunaj(vreme()); pisiPropust() }
+$('propG').oninput = e => { S.proba = +e.target.value; prljavo = true; propT ||= setTimeout(() => { propT = 0; pisiPropust() }, 250) };
+$('propMoje').onclick = () => { S.gust = S.proba; mem.set('gust', S.gust); zatvori(); poruka('Sačuvano. Mapa sada pokazuje nebo kakvo imaš.') };
+$('propust').querySelector('.x').onclick = zatvori;
+$('gustProp').onclick = propusteno;
+
 // ---------- šta se vidi večeras ----------
 function noc() {
   const t = vreme(), s = visinaSunca(t); let a = t;
@@ -468,10 +502,26 @@ function noc() {
 const altU = (o, d) => { let ra, de; if (o.e) { const v = obrt(A.Rotation_EQJ_HOR(d, posm).rot, o.e); return [altOd(v), azOd(v)] } const q = A.Equator(o.body, d, posm, true, true), h = A.Horizon(d, posm, q.ra, q.dec, null); return [h.altitude, h.azimuth] };
 function prozor(o, a, b, min) { let od = null, do_ = null, vrh = [-90]; for (let t = +a; t <= +b; t += 6e5) { const [h, az] = altU(o, new Date(t)); if (h > min) { od ??= new Date(t); do_ = new Date(t) } if (h > vrh[0]) vrh = [h, az, new Date(t)] } return od && {od, do_, vrh, odP: +od === +a, doK: +b - +do_ < 6e5} }
 const kadSe = w => (w.odP ? (w.doK ? 'cele noći' : 'do ' + hm(w.do_)) : 'od ' + hm(w.od) + (w.doK ? ' do zore' : ' do ' + hm(w.do_))) + `. Najbolje oko ${hm(w.vrh[2])}, ${gdeJe(w.vrh[1], w.vrh[0])}`;
+async function oblaci() { // prognoza oblačnosti po satu za okolinu mesta; važi sat vremena
+  const mesto = `latitude=${S.mesto.la.toFixed(1)}&longitude=${S.mesto.lo.toFixed(1)}`, c = mem.get('oblaci');
+  if (c?.mesto === mesto && Math.abs(Date.now() - c.kad) < 36e5) return c;
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?${mesto}&hourly=cloud_cover&forecast_days=3&timeformat=unixtime`); if (!r.ok) throw 0;
+  const {time, cloud_cover} = (await r.json()).hourly, n = {mesto, kad: Date.now(), sati: time.map((t, i) => [t * 1e3, cloud_cover[i]])};
+  mem.set('oblaci', n); return n;
+}
+function oNebu(sati, a, b) { // rečenica o oblacima između a i b, ili ništa ako prognoza ne pokriva celu noć
+  a = +a; b = +b; const l = sati.filter(([t]) => t + 36e5 > a && t < b), n = l.length;
+  if (!n || l[0][0] > a || l[n - 1][0] + 36e5 < b || l.some(x => !Number.isFinite(x[1]))) return '';
+  const od = i => Math.max(a, l[i][0]), do_ = j => Math.min(b, l[j][0] + 36e5), sr = (i, j) => l.slice(i, j + 1).reduce((s, x) => s + x[1], 0) / (j - i + 1), p = sr(0, n - 1), rec = p <= 30 ? 'Vedro' : p <= 70 ? 'Promenljivo' : 'Oblačno';
+  let naj = null; for (let i = 0; i < n; i++) { let j = i; while (j < n && do_(j) - od(i) < 72e5) j++; if (j < n && (!naj || sr(i, j) < naj[2])) naj = [i, j, sr(i, j)] }
+  if (!naj) return rec + '.';
+  let [i, j, m] = naj; while (i > 0 && l[i - 1][1] <= m + 10) i--; while (j < n - 1 && l[j + 1][1] <= m + 10) j++; // period se širi dok je nebo skoro isto toliko vedro
+  return i === 0 && j === n - 1 ? rec + ' cele noći.' : `${rec}, najvedrije od ${hm(new Date(od(i)))} do ${hm(new Date(do_(j)))}.`;
+}
 function veceras() {
   const el = $('veceras'), nn = noc(); if (!nn) { el.innerHTML = '<p>Sa ove lokacije noć trenutno nije dovoljno tamna.</p>'; return }
   const [a, b] = nn, sad = vreme(), mm = a > sad ? `Dovoljno mračno od ${hm(a)} do ${hm(b)}` : `Mračno je do ${hm(b)}`;
-  let h = `<p class="tih">${esc(S.mesto.ime)}, ${esc(dat(a))}. ${mm}.</p>`;
+  let h = `<p id="oblaci" hidden></p><p class="tih">${esc(S.mesto.ime)}, ${esc(dat(a))}. ${mm}.</p><div class="redd"><button class="dug" data-prop>Šta propuštam</button></div>`;
   const M = prozor(telo.Moon, a, b, 2), os = A.Illumination('Moon', a).phase_fraction;
   h += '<h3>Mesec i planete</h3>' + (M ? stavka('Moon', 'Mesec', `${faza(a)}, osvetljeno ${Math.round(os * 100)}%. ${cap(kadSe(M))}`) : `<p class="tih">Mesec se noćas ne vidi, pa je nebo tamnije.</p>`);
   let ima = 0; for (const k of ['Venus', 'Jupiter', 'Mars', 'Saturn', 'Mercury', 'Uranus', 'Neptune']) {
@@ -489,9 +539,11 @@ function veceras() {
     const SJ = ['Ori', 'UMa', 'Cas', 'Tau', 'Gem', 'Leo', 'Cyg', 'Lyr', 'Sco', 'Peg', 'Boo', 'Per', 'Aur', 'Aql', 'Vir', 'Her', 'And', 'UMi'];
     h += '<h3>Sazvežđa</h3>' + SJ.map(k => poId['s.' + k]).map(o => [o, ...altU(o, sr)]).filter(x => x[1] > 28).slice(0, 5).map(red).join('');
     h += '<h3>Najsjajnije zvezde</h3>' + nadj(o => o.vrsta === 'zvezda' && o.mag < 1.4, 12, 4).map(red).join('');
-    const d = nadj(o => o.vrsta === 'duboko', 28, 4); if (d.length) h += '<h3>Za dvogled</h3>' + d.map(red).join('');
+    const d = nadj(o => o.vrsta === 'duboko', 28), moze = d.filter(x => x[0].tamno <= S.gust).slice(0, 4), tamnije = d.filter(x => x[0].tamno > S.gust);
+    if (d.length) h += '<h3>Za dvogled</h3>' + moze.map(red).join('') + (tamnije.length ? `<p class="tih">Za tamnije nebo: ${esc(tamnije.map(x => x[0].ime).join(', '))}.</p>` : '');
   }
-  el.innerHTML = h; vezi(el);
+  el.innerHTML = h; vezi(el); const pn = $('oblaci'); oblaci().then(c => { pn.textContent = oNebu(c.sati, a, b); pn.hidden = !pn.textContent }).catch(() => {}); // bez interneta red ostaje sakriven
+  el.querySelector('[data-prop]').onclick = propusteno;
 }
 
 // ---------- podešavanja ----------
@@ -647,5 +699,5 @@ fetch('zvezde.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(j =
 document.fonts?.ready.then(() => prljavo = true);
 if (!mem.get('mesto')) poruka(`Ovo je nebo iznad grada ${S.mesto.ime}. Gde si ti?`, [['Moja lokacija', gps], ['Drugi grad', () => { otvori('lJos'); pisiPod(); $('grad').focus() }]], true);
 osveziTle();
-window.__nebo = {poruka, get N() { return N }, mem, esc, mirno, iskljuciPracenje, zatvori, osvezi: () => prljavo = true, S, poId, telo, mss, prelazi, vreme, postaviVreme, izaberi};
+window.__nebo = {poruka, get N() { return N }, mem, esc, mirno, iskljuciPracenje, zatvori, osvezi: () => prljavo = true, S, poId, telo, mss, prelazi, vreme, postaviVreme, izaberi, oNebu};
 }

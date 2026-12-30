@@ -85,7 +85,11 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 :root:not([data-crveno]) #bDeca svg{color:#ffcf33}
 #linije{color:var(--mute)}
 #linije[aria-pressed=true]{background:var(--raise);color:var(--ink)}
-#vreme,#kartica,#traka{background:var(--panel);border-radius:22px;padding:14px 16px}
+#vreme,#propust,#kartica,#traka{background:var(--panel);border-radius:22px;padding:14px 16px}
+#propust{position:relative}
+#propTekst{margin:0;padding-right:40px;min-height:2.9em}
+#propust .kraj{display:flex;justify-content:space-between;color:var(--mute);font-size:15px;margin-top:-6px}
+#oblaci{font-weight:700;font-size:19px}
 #vreme .red{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:center}
 .dug{background:var(--raise);border-radius:22px;padding:0 18px;font-weight:700}
 .dug.g{background:var(--accent);color:var(--on)}
@@ -115,6 +119,13 @@ dt{color:var(--mute)}dd{margin:0}
     <div class="red"><button class="dug" id="danM" aria-label="Dan ranije">−1 dan</button><b id="datum"></b><button class="dug" id="danP" aria-label="Dan kasnije">+1 dan</button></div>
     <input id="minut" type="range" min="0" max="1439" step="5" aria-label="Doba dana">
     <button class="dug g" id="sada" style="width:100%">Vrati na sada</button>
+  </section>
+  <section id="propust" aria-label="Šta propuštam" hidden>
+    <button class="x" aria-label="Zatvori"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <p id="propTekst" role="status"></p>
+    <input id="propG" type="range" min="2.5" max="6.5" step="0.1" aria-label="Koliko je nebo tamno, od centra grada do planine">
+    <div class="kraj" aria-hidden="true"><span>Centar grada</span><span>Planina</span></div>
+    <div class="redd"><button id="propN" class="dug" hidden></button><button id="propMoje" class="dug g">Ovo je moje nebo</button></div>
   </section>
   <nav id="dok" aria-label="Glavne radnje">
     <button id="bTrazi"><svg class="i" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>Traži</button>
@@ -165,8 +176,9 @@ a{color:var(--accent)}
     <p><input id="grad" name="search-mesto" class="polje" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Mesto, ili širina i dužina" aria-label="Pretraga mesta"></p>
     <div id="gradovi"></div>
     <h3>Koliko zvezda</h3>
-    <input id="gust" type="range" min="3.5" max="6.5" step="0.5" aria-label="Najslabije zvezde koje se crtaju">
+    <input id="gust" type="range" min="2.5" max="6.5" step="0.1" aria-label="Najslabije zvezde koje se crtaju">
     <p id="gustT" class="tih"></p>
+    <div class="redd"><button id="gustProp" class="dug">Šta propuštam</button></div>
     <h3>Praćenje telefona</h3>
     <p>Kompas u telefonu ume da pogreši nekoliko stepeni. Uključi <b>Prati</b>, pa poravnaj mapu po objektu koji sigurno prepoznaješ.</p>
     <div class="redd"><button id="porav" class="dug">Poravnaj po zvezdi</button><button id="kam" class="dug" aria-pressed="false">Uključi kameru</button></div>
@@ -181,8 +193,8 @@ a{color:var(--accent)}
       <div class="redd"><button id="tleOk" class="dug">Sačuvaj</button></div>
     </details>
     <h3>O podacima</h3>
-    <p class="tih">Zvezde: HYG baza (David Nash, CC BY-SA 4.0). Linije sazvežđa i Mlečni put: d3-celestial (Olaf Frohn, BSD). Položaji planeta: Astronomy Engine (Don Cross, MIT). Putanja stanice: satellite.js (MIT). Magnetno odstupanje: model WMM, preko paketa geomagnetism. Slike planeta: Solar System Scope (CC BY 4.0), na osnovu NASA podataka. Kopno na Zemlji: Natural Earth.</p>
-    <p class="tih">Verzija 1.11</p>
+    <p class="tih">Zvezde: HYG baza (David Nash, CC BY-SA 4.0). Linije sazvežđa i Mlečni put: d3-celestial (Olaf Frohn, BSD). Položaji planeta: Astronomy Engine (Don Cross, MIT). Putanja stanice: satellite.js (MIT). Vremenska prognoza: Open-Meteo.com (CC BY 4.0). Magnetno odstupanje: model WMM, preko paketa geomagnetism. Slike planeta: Solar System Scope (CC BY 4.0), na osnovu NASA podataka. Kopno na Zemlji: Natural Earth.</p>
+    <p class="tih">Verzija 1.12</p>
   </div>
 </section>
 

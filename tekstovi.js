@@ -118,15 +118,15 @@ Uranus:['Uran','Planeta koja se kotrlja „na boku“. Za nju treba dvogled i ta
 Neptune:['Neptun','Najdalja planeta. Vidi se samo kroz dvogled ili teleskop.','planeta']
 };
 
-// [oznaka, ime, RA u stepenima, deklinacija, magnituda, opis, udaljenost u sg]
+// [oznaka, ime, RA u stepenima, deklinacija, magnituda, opis, udaljenost u sg, najmanji S.gust za dvogled (procena)]
 const DUBOKO = [
-['M31','Andromedina galaksija',10.685,41.269,3.4,'Najbliža velika galaksija. Svetlost koju vidiš krenula je pre oko 2,5 miliona godina.',2500000],
-['M45','Vlašići (Plejade)',56.75,24.117,1.6,'Jato mladih, plavih zvezda. Golim okom većina ljudi vidi šest, a kroz dvogled desetine.',440],
-['M42','Orionova maglina',83.822,-5.391,4.0,'Oblak gasa ispod Orionovog pojasa u kome se upravo rađaju nove zvezde.',1340],
-['M44','Jaslice (Košnica)',130.1,19.667,3.7,'Zvezdano jato u Raku. Golim okom je mutna mrlja, a kroz dvogled roj zvezda.',600],
-['M13','Herkulovo jato',250.423,36.461,5.8,'Zbijena lopta od nekoliko stotina hiljada zvezda.',22000],
-['HChi','Dvojno jato u Perseju',34.75,57.13,4.3,'Dva zvezdana jata jedno pored drugog. Jedan od najlepših prizora za dvogled.',7500],
-['M8','Laguna',270.92,-24.38,6.0,'Maglina u Strelcu, letnji cilj za dvogled na tamnom nebu.',4100]
+['M31','Andromedina galaksija',10.685,41.269,3.4,'Najbliža velika galaksija. Svetlost koju vidiš krenula je pre oko 2,5 miliona godina.',2500000,4],
+['M45','Vlašići (Plejade)',56.75,24.117,1.6,'Jato mladih, plavih zvezda. Golim okom većina ljudi vidi šest, a kroz dvogled desetine.',440,2.5],
+['M42','Orionova maglina',83.822,-5.391,4.0,'Oblak gasa ispod Orionovog pojasa u kome se upravo rađaju nove zvezde.',1340,3.5],
+['M44','Jaslice (Košnica)',130.1,19.667,3.7,'Zvezdano jato u Raku. Golim okom je mutna mrlja, a kroz dvogled roj zvezda.',600,4],
+['M13','Herkulovo jato',250.423,36.461,5.8,'Zbijena lopta od nekoliko stotina hiljada zvezda.',22000,4.5],
+['HChi','Dvojno jato u Perseju',34.75,57.13,4.3,'Dva zvezdana jata jedno pored drugog. Jedan od najlepših prizora za dvogled.',7500,4.5],
+['M8','Laguna',270.92,-24.38,6.0,'Maglina u Strelcu, letnji cilj za dvogled na tamnom nebu.',4100,5.5]
 ];
 
 const STANICA = ['Međunarodna svemirska stanica','Najveći objekat koji su ljudi sklopili u svemiru. Leti oko 400 km iznad nas i obiđe Zemlju za oko 90 minuta. Sija jer je obasjava Sunce, zato se vidi posle zalaska i pre izlaska.'];
