@@ -433,7 +433,7 @@ function pisiKarticu() {
 // ---------- vreme ----------
 function pisiSat() {
   const d = vreme(), z = Math.abs(S.pomak) < 3e4; $('satV').textContent = (z ? 'Sada, ' : dat(d) + ', ') + hm(d); $('satG').textContent = S.mesto.ime + (sunAlt > -4 ? (sunAlt > 0 ? ', dan' : ', sumrak') : '');
-  $('datum').textContent = dat(d); if (document.activeElement !== $('minut')) $('minut').value = d.getHours() * 60 + d.getMinutes(); $('sada').hidden = z;
+  $('datum').textContent = dat(d); $('minut').setAttribute('aria-valuetext', hm(d)); if (document.activeElement !== $('minut')) $('minut').value = d.getHours() * 60 + d.getMinutes(); $('sada').hidden = z;
   if (!$('propust').hidden) pisiPropust();
 }
 function postaviVreme(d) { S.pomak = d ? d.getTime() - Date.now() : 0; racunaj.t = racunaj.m = 0; rot = null; racunaj(vreme()); prljavo = true; pisiSat(); if (S.cilj && !$('kartica').hidden) pisiKarticu(); if (d && S.kam) { kamera(false); poruka('Kamera je isključena, jer pokazuje samo sadašnje nebo.') } }
@@ -486,7 +486,7 @@ function prebroj(gust) { // zvezde iznad horizonta: [vidljive, sve]
 }
 function mrakVeceras() { const t = vreme(); t.setHours(22, 0, 0, 0); return visinaSunca(t) < -6 ? t : noc()?.[0] }
 function pisiPropust() {
-  const b = $('propN'); let t, n = '', f = null;
+  const b = $('propN'); let t, n = '', f = null; $('propG').setAttribute('aria-valuetext', opisGustine(S.proba ?? S.gust));
   if (S.kam) { t = 'Dok radi kamera, razlika se ne vidi.'; n = 'Isključi kameru'; f = () => { kamera(false); pisiPropust() } }
   else if (sunAlt > -5) {
     const d = mrakVeceras(); t = d ? 'Sada je previše svetlo za zvezde.' : 'Ovde noćas ne pada mrak, pa se zvezde ne vide.';
@@ -578,7 +578,8 @@ function veceras() {
 // ---------- podešavanja ----------
 function pisiTle() { const s = sat ? starost(Date.now()) : 99; $('tleSad').textContent = `Podaci o putanji su stari ${s < 1 ? 'manje od jednog dana' : br(Math.round(s)) + ' dana'}. ${s > 10 ? 'Vreme prelaza može da odstupi, osveži ih.' : 'Dovoljno su sveži.'}` }
 function pisiPod() { $('lokSad').textContent = `${S.mesto.ime} (${br(Math.abs(S.mesto.la), 2)}° ${S.mesto.la < 0 ? 'j' : 's'}. š., ${br(Math.abs(S.mesto.lo), 2)}° ${S.mesto.lo < 0 ? 'z' : 'i'}. d.). Sva vremena su po satu telefona.`; $('gust').value = S.gust; gustina(); pisiTle(); gradovi() }
-function gustina() { $('gustT').textContent = S.gust < 4.5 ? 'Kao iz grada, samo sjajnije zvezde.' : S.gust < 6 ? 'Kao iz predgrađa ili sela.' : 'Kao sa planine, sve što oko može da vidi.' }
+const opisGustine = g => g < 4.5 ? 'Kao iz grada, samo sjajnije zvezde.' : g < 6 ? 'Kao iz predgrađa ili sela.' : 'Kao sa planine, sve što oko može da vidi.';
+function gustina() { const t = $('gustT').textContent = opisGustine(S.gust); $('gust').setAttribute('aria-valuetext', t) }
 $('gust').oninput = e => { S.gust = +e.target.value; mem.set('gust', S.gust); gustina(); prljavo = true };
 function mesto(ime, la, lo) { S.mesto = {ime, la, lo}; mem.set('mesto', S.mesto); novoMesto(); prelaziK = ''; postaviVreme(S.pomak ? vreme() : null); if (!$('lJos').hidden) pisiPod() }
 function gradovi() {

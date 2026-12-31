@@ -1,7 +1,7 @@
 // 3D crtanje planeta (WebGL2): osvetljenje, atmosfera, oblaci, noćna svetla, reljef, prstenovi i živo Sunce.
 // Teksture: Solar System Scope, CC BY 4.0, na osnovu NASA podataka.
 // Pravi se tek kad prvi put zatreba, da ne usporava otvaranje mape.
-Object.defineProperty(window, 'P3', {configurable: true, get() { const v = napravi(); Object.defineProperty(window, 'P3', {value: v, writable: true}); return v }});
+const kadZatreba = () => Object.defineProperty(window, 'P3', {configurable: true, get() { const v = napravi(); Object.defineProperty(window, 'P3', {value: v, writable: true}); return v }}); kadZatreba();
 function napravi() {
   const c = document.createElement('canvas'); c.width = c.height = 300; const gl = c.getContext('webgl2', {alpha: true, premultipliedAlpha: true, antialias: false}); if (!gl) return null;
   const VS = `#version 300 es
@@ -66,7 +66,7 @@ void main(){
   try { pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)) } catch (e) { console.warn('3D planete:', e.message); return null }
   gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(gl.getAttribLocation(pr, 'a'), 2, gl.FLOAT, false, 0, 0);
   for (const k of ['T', 'U', 'S', 'rot', 'vr', 'rel', 'atmJ', 'px', 'zas', 'atm', 'L', 'vrsta', 'M']) u[k] = gl.getUniformLocation(pr, k); gl.uniform1i(u.T, 0); gl.uniform1i(u.U, 1);
-  let zivo = true, naj = 300; c.addEventListener('webglcontextlost', () => { zivo = false; window.P3 = napravi() }); // telefon ume da oduzme 3D dok je aplikacija u pozadini
+  let zivo = true, naj = 300; c.addEventListener('webglcontextlost', () => { zivo = false; kadZatreba() }); // telefon ume da oduzme 3D dok je aplikacija u pozadini; tada nov možda ne može odmah da se napravi
   // [vrsta, nagib ose, nagib ka nama, reljef, boja atmosfere, jačina, druga tekstura, početni okret, zasićenost]; bez atmosfere je boja atmosfere nijansa tla
   const D = 1 / 256, P = {sunce: [2, 7, 0, 0, [1, .6, .2], 0], merkur: [0, 0, 4, 1.7, [1.35, 1.25, 1.14], 0], venera: [0, 3, 4, .5, [1, .86, .55], .75], zemlja: [1, 23, 12, 0, [.32, .62, 1], 1.15, 't-oblaci.webp', 130], mesec: [0, 6, 0, 2.2, [1, .985, .96], 0, null, 0], mars: [0, 25, 8, 1.5, [1, .56, .36], .42], jupiter: [4, 3, 3, 0, [1, .86, .7], .34, null, 0, 1.4], saturn: [3, 20, 17, 0, [1, .9, .66], .28, 't-prsten.png'], uran: [5, -98, 15, 0, [.62, .97, 1], .6], neptun: [4, 28, 8, 0, [.4, .62, 1], .8]};
   const tek = {}, SVETLO = [-.55, .42, .72].map(v => v / Math.hypot(-.55, .42, .72));

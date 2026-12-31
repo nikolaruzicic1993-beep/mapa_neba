@@ -78,16 +78,16 @@ const svod = b => `background:${zvezdano()} 0 0/320px,radial-gradient(120% 70% a
 // ---------- okvir ----------
 const stop = () => { cancelAnimationFrame(anim); clearInterval(retko); anim = null; zvuk?.pause(); zvuk = null };
 // Uz „Smanji kretanje“ se crta retko i bez pomeranja. Android to uključi i sam, npr. uz štednju baterije, zato se planete okreću i tada (uvek).
-const petlja = (f, uvek) => { stop(); if (X.mirno && !uvek) { retko = setInterval(() => f(0, 0), 300); return f(0, 0) } let z = 0; const k = t => { anim = requestAnimationFrame(k); const d = z ? Math.min(60, t - z) : 16; z = t; f(t, d) }; anim = requestAnimationFrame(k) };
+const petlja = (f, uvek) => { stop(); if (X.mirno && !uvek) { retko = setInterval(() => document.hidden || f(0, 0), 300); return f(0, 0) } let z = 0; const k = t => { anim = requestAnimationFrame(k); const d = z ? Math.min(60, t - z) : 16; z = t; f(t, d) }; anim = requestAnimationFrame(k) };
 function okvir(html, nazad) {
   stop(); el.innerHTML = `<div class="dnav">${nazad ? `<button data-n aria-label="Nazad">${NAZAD}</button>` : '<span></span>'}<button data-x aria-label="Izađi iz dečjeg dela">${ZATV}</button></div>${html}`;
   if (nazad) q('[data-n]').onclick = nazad; q('[data-x]').onclick = izadji;
 }
-function udji() { X.iskljuciPracenje(); X.zatvori(); window.P3?.ucitajSve(); slikaU('g-put'); slikaU('g-andromeda'); slikaU('g-svemir'); document.getElementById('kartica').hidden = true; document.getElementById('traka').hidden = true; X.S.cilj = null; X.S.pauza = true; el.hidden = false; pocetna() }
+function udji() { X.iskljuciPracenje(); X.zatvori(); slikaU('g-put'); slikaU('g-andromeda'); slikaU('g-svemir'); document.getElementById('kartica').hidden = true; document.getElementById('traka').hidden = true; X.S.cilj = null; X.S.pauza = true; el.hidden = false; pocetna() }
 function izadji() { stop(); el.hidden = true; el.innerHTML = ''; X.S.pauza = false; X.osvezi() }
 function naNebo(id) { izadji(); const o = X.poId[id]; if (o) X.izaberi(o) }
 document.getElementById('bDeca').onclick = udji;
-addEventListener('keydown', e => { if (el.hidden) return; if (e.target.id === 'dklizac' && e.key !== 'Escape') return; if (e.key === 'Escape') izadji(); else if (e.key === 'ArrowRight') q('[data-d]')?.click(); else if (e.key === 'ArrowLeft') q('[data-l]')?.click() });
+addEventListener('keydown', e => { if (el.hidden) return; if (e.target.id === 'dklizac' && /^Arrow(Left|Right)$/.test(e.key)) e.preventDefault(); if (e.key === 'Escape') izadji(); else if (e.key === 'ArrowRight') q('[data-d]')?.click(); else if (e.key === 'ArrowLeft') q('[data-l]')?.click() });
 const slusaj = k => SNIMCI[k] ? `<button class="db b" data-z="${esc(k)}">Slušaj</button>` : '';
 function vezZvuk(r = el) { r.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { if (zvuk && !zvuk.paused) { zvuk.pause(); b.textContent = 'Slušaj'; return } zvuk = new Audio(SNIMCI[b.dataset.z]); b.textContent = 'Stani'; zvuk.onended = zvuk.onerror = () => b.textContent = 'Slušaj'; zvuk.play().catch(() => b.textContent = 'Slušaj') }) }
 
@@ -238,6 +238,7 @@ const superjata = () => jednom('superjata', 1100, (g, R) => { const s = lanijake
 const sitneZvezde = () => jednom('sitne', 800, (g, R) => { for (let k = 0; k < 900; k++) { const z = 2 * hes(k, 1) - 1, r = R * .98 * Math.cbrt(hes(k, 3)) * Math.sqrt(1 - z * z), v = hes(k, 2) * 6.283; g.globalAlpha = .25 + .55 * hes(k, 4); odsjaj(g, Math.cos(v) * r, Math.sin(v) * r, 2 + 3 * hes(k, 5), ['205,220,255', '255,244,225', '255,205,165'][k % 3]) } });
 const SVG_GOD = 9.461e15, POZNATE = ['Sirius', 'Vega', 'Arcturus', 'Aldebaran', 'Regulus', 'Spica', 'Polaris', 'Antares', 'Betelgeuse', 'Rigel'], CRVENE = ['z.Betelgeuse', 'z.Antares', 'z.Aldebaran', 'z.Arcturus', 'z.Gacrux'];
 function velicine() {
+  window.P3?.ucitajSve(); // sve odmah, da učitavanje ne zapne usred prelaza
   const L = D_VELICINA, n = L.length, KY = .62, [MES, ZEM, SUN, KOM, ZVE, GAL, GRU, LAN, SVE] = ['mesec', 'zemlja', 'sunce', 'komsija', 'zvezde', 'galaksija', 'grupa', 'lanijakea', 'svemir'].map(k => L.findIndex(l => l[0] === k)), G = L[GAL][2]; let C;
   const mesta = t => { // gde je šta; Mlečni put se okreće, pa se Sunce kreće oko njegovog središta
     C = [[0, 0]]; for (let i = 0; i < MES; i++) { const [e, d, v] = TLO[L[i][0]], x = i ? C[i - 1][0] + (L[i - 1][2] + L[i][2]) * .56 : 0; C[i] = [x, -(d - .5) * e - v] }
@@ -247,7 +248,7 @@ function velicine() {
   };
   okvir(`<div class="dvs"><canvas aria-hidden="true"></canvas><div class="dcin"><h2></h2><b></b><p aria-live="polite"></p><span data-s></span><div class="dvr"><button data-l aria-label="Manje">${NAZAD}</button><input id="dklizac" type="range" min="0" max="${(n - 1) * 100}" value="0" aria-label="Od deteta do celog svemira"><button data-d aria-label="Veće">${DALJE}</button></div></div></div>`, pocetna);
   const c = q('canvas'), kl = q('#dklizac'); let u = 0, cilj = null, sad = -1, brz = 0, uPre = 0, tr = 0; // brz: koraka u ms pri prelazu; uPre, tr: za crtice zvezda
-  const pisi = () => { const i = Math.round(u); q('[data-l]').disabled = u < .01; q('[data-d]').disabled = u > n - 1.01; if (i === sad) return; const prvi = sad < 0; sad = i; zvuk?.pause(); q('.dvs h2').textContent = L[i][1]; q('.dvs b').textContent = L[i][5]; q('.dvs p').textContent = L[i][6]; q('[data-s]').innerHTML = slusaj('velicina-' + (i + 1)); vezZvuk(q('[data-s]'));
+  const pisi = () => { const i = Math.round(u); q('[data-l]').disabled = u < .01; q('[data-d]').disabled = u > n - 1.01; if (i === sad) return; const prvi = sad < 0; sad = i; zvuk?.pause(); q('.dvs h2').textContent = L[i][1]; kl.setAttribute('aria-valuetext', L[i][1]); q('.dvs b').textContent = L[i][3]; q('.dvs p').textContent = L[i][4]; q('[data-s]').innerHTML = slusaj('velicina-' + (i + 1)); vezZvuk(q('[data-s]'));
     if (!prvi && !X.mirno) for (const e of el.querySelectorAll('.dvs h2,.dvs b,.dvs p')) e.animate?.([{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 320, easing: 'ease-out'}) };
   // Planete u Sunčevom sistemu su male: svaka ima svoju sličicu, a u jednom kadru se sa 3D platna obnovi samo jedna. Devet prebacivanja po kadru je na telefonu seckalo.
   const sl3 = {}, SL = 160, RS = k => k === 'saturn' ? 34 : k === 'uran' ? 38 : k === 'sunce' ? 45 : 60; let red = 0, kadar = 0;
@@ -264,7 +265,7 @@ function velicine() {
     const natpis = (tx, x, y, al = 1, v = 16) => { if (al <= .01) return; g.save(); g.globalAlpha = al; g.font = `700 ${v * D}px "Baloo 2",sans-serif`; g.textAlign = 'center'; g.shadowColor = '#000'; g.shadowBlur = 6 * D; g.fillStyle = '#fff'; g.fillText(tx, x, y); g.restore() };
     const oznaka = (tx, x, y, al) => { if (al <= .01) return; const pu = (t / 1800) % 1; g.strokeStyle = g.fillStyle = '#ffcf33'; g.lineWidth = 2.5 * D; g.globalAlpha = al * (1 - pu); g.beginPath(); g.arc(x, y, (5 + pu * 20) * D, 0, 7); g.stroke(); g.globalAlpha = al; g.beginPath(); g.arc(x, y, 4 * D, 0, 7); g.fill(); natpis(tx, x, y - 19 * D, al); g.globalAlpha = 1 }; // „ovde smo“
     // pozadina: dnevno nebo, pa svemir
-    const sv = glad(2.9, 3.6, u), alS = sv * (1 - glad(SVE - .9, SVE - .2, u) * .85), dol = H * .75 * glad(3.05, 3.65, u) ** 1.5; if (kadar++ % 6 === 0 || (sv > 0 && sv < 1)) pozadina(W, H, sv, alS, t); g.globalAlpha = 1; g.drawImage(poz, 0, 0, W, H);
+    const sv = glad(2.9, 3.6, u), alS = sv * (1 - glad(SVE - .9, SVE - .2, u) * .85), dol = H * .75 * glad(3.05, 3.65, u) ** 1.5; if (X.mirno || kadar++ % 6 === 0 || (sv > 0 && sv < 1)) pozadina(W, H, sv, alS, t); g.globalAlpha = 1; g.drawImage(poz, 0, 0, W, H);
     const ob = 1 - glad(2.95, 3.4, u); if (ob > 0) { g.globalAlpha = ob; odsjaj(g, W * .2, H * .2, W * .5, '255,246,200', .95); g.fillStyle = '#fffbe0'; g.beginPath(); g.arc(W * .2, H * .2, W * .055, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.75)';
       for (let k = 0; k < 6; k++) { const z = .6 + hes(k, 5) * .7, x = ((hes(k, 3) + t / (90000 + k * 14000)) % 1) * W * 1.5 - W * .25, y = H * (.08 + hes(k, 4) * .42) + u * H * .1 + dol * .7; g.beginPath(); for (const [dx, dy, r] of [[-.11, .012, .034], [-.055, -.012, .05], [.01, -.026, .062], [.075, -.004, .046], [.12, .014, .03]]) { g.moveTo(x + dx * W * z + r * W * z, y + dy * W * z); g.arc(x + dx * W * z, y + dy * W * z, r * W * z, 0, 7) } g.fill() } }
     if (sv > 0) { // zvezde idu ka sredini dok se udaljavamo, a u brzom prelazu se izduže u crtice

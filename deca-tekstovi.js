@@ -67,20 +67,20 @@ const D_KOPNO = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 // Koliko je svemir velik? [oznaka, ime, širina u metrima, pomeraj u odnosu na sledeći, boja neba, veličina rečima, tekst]
 // Snimci glasa: 'velicina-1', 'velicina-2' ... (redni broj koraka)
 const D_VELICINA = [
-['dete','Ti',1.2,null,'#8fd3f5','oko 1 metar','Ovo si ti! Odavde krećemo na najduže putovanje na svetu.'],
-['kit','Plavi kit',30,null,'#8fd3f5','oko 30 metara','Najveća životinja koja je ikada živela. Da bi bila duga kao kit, 25 dece mora da legne u red.'],
-['toranj','Avalski toranj',204,null,'#8fd3f5','oko 200 metara','Sedam plavih kitova, jedan na drugom, i eto te na vrhu tornja.'],
-['planina','Mont Everest',8849,null,'#6fbbe8','skoro 9 kilometara','Najviša planina na svetu. Avalski toranj bi stao u nju više od četrdeset puta.'],
-['mesec','Mesec',3.474e6,null,'#101a45','oko 3.500 kilometara','Pravo u svemir! Oko celog Meseca bi autom vozio nekoliko dana, bez spavanja.'],
-['zemlja','Zemlja',1.2742e7,null,'#101a45','oko 12.700 kilometara','Naša kuća. Tu su svi ljudi, sve životinje i sva mora.'],
-['jupiter','Jupiter',1.3982e8,null,'#101a45','oko 140.000 kilometara','Najveća planeta. Jedanaest Zemalja bi stalo u red preko njega.'],
-['sunce','Sunce',1.3927e9,[0,0],'#101a45','oko 1,4 miliona kilometara','Preko Sunca bi stalo 109 Zemalja u jednom redu.'],
-['staza','Zemljin put oko Sunca',2.992e11,[0,0],'#0c1436','oko 300 miliona kilometara','Kad bi autom krenuo do Sunca, vozio bi oko 170 godina. A Zemlja ceo ovaj krug obiđe za godinu dana.'],
-['sistem','Sunčev sistem',9.0e12,[0,0],'#0a1130','oko 9 milijardi kilometara','Osam planeta i jedno Sunce. Svetlost, najbrža stvar u svemiru, ovo prelazi za oko osam sati.'],
-['komsija','Najbliža druga zvezda',8.03e16,[.26,.06],'#080e28','oko 4 svetlosne godine od nas','Zove se Proksima. Svetlost do nje putuje četiri godine, a naše letelice bi putovale desetinama hiljada godina.'],
-['zvezde','Zvezde sa našeg neba',1.9e19,null,'#080e28','oko 2.000 svetlosnih godina','Skoro sve zvezde koje vidiš golim okom su ovde. Svetlost sa Rigela krenula je ka nama još u doba vitezova.'],
-['galaksija','Mlečni put',9.5e20,[-.2,.1],'#070b20','oko 100.000 svetlosnih godina','Naša galaksija. U njoj je više od sto milijardi zvezda, a Sunce je samo jedna od njih.'],
-['grupa','Galaksije u komšiluku',9.5e22,[0,0],'#050818','oko 10 miliona svetlosnih godina','Ovde je i Andromedina galaksija. Nju možeš da vidiš golim okom, kad je nebo baš mračno.'],
-['lanijakea','Lanijakea',4.9e24,null,'#050818','oko 500 miliona svetlosnih godina','Naš ogromni grad od sto hiljada galaksija. Ime je havajsko i znači beskrajno nebo.'],
-['svemir','Ceo svemir koji vidimo',8.8e26,null,'#03050f','oko 93 milijarde svetlosnih godina','Svaka tačkica je gomila galaksija. A negde unutra, na jednoj maloj plavoj planeti, sediš ti.']
+['dete','Ti',1.2,'oko 1 metar','Ovo si ti! Odavde krećemo na najduže putovanje na svetu.'],
+['kit','Plavi kit',30,'oko 30 metara','Najveća životinja koja je ikada živela. Da bi bila duga kao kit, 25 dece mora da legne u red.'],
+['toranj','Avalski toranj',204,'oko 200 metara','Sedam plavih kitova, jedan na drugom, i eto te na vrhu tornja.'],
+['planina','Mont Everest',8849,'skoro 9 kilometara','Najviša planina na svetu. Avalski toranj bi stao u nju više od četrdeset puta.'],
+['mesec','Mesec',3.474e6,'oko 3.500 kilometara','Pravo u svemir! Oko celog Meseca bi autom vozio nekoliko dana, bez spavanja.'],
+['zemlja','Zemlja',1.2742e7,'oko 12.700 kilometara','Naša kuća. Tu su svi ljudi, sve životinje i sva mora.'],
+['jupiter','Jupiter',1.3982e8,'oko 140.000 kilometara','Najveća planeta. Jedanaest Zemalja bi stalo u red preko njega.'],
+['sunce','Sunce',1.3927e9,'oko 1,4 miliona kilometara','Preko Sunca bi stalo 109 Zemalja u jednom redu.'],
+['staza','Zemljin put oko Sunca',2.992e11,'oko 300 miliona kilometara','Kad bi autom krenuo do Sunca, vozio bi oko 170 godina. A Zemlja ceo ovaj krug obiđe za godinu dana.'],
+['sistem','Sunčev sistem',9.0e12,'oko 9 milijardi kilometara','Osam planeta i jedno Sunce. Svetlost, najbrža stvar u svemiru, ovo prelazi za oko osam sati.'],
+['komsija','Najbliža druga zvezda',8.03e16,'oko 4 svetlosne godine od nas','Zove se Proksima. Svetlost do nje putuje četiri godine, a naše letelice bi putovale desetinama hiljada godina.'],
+['zvezde','Zvezde sa našeg neba',1.9e19,'oko 2.000 svetlosnih godina','Skoro sve zvezde koje vidiš golim okom su ovde. Svetlost sa Rigela krenula je ka nama još u doba vitezova.'],
+['galaksija','Mlečni put',9.5e20,'oko 100.000 svetlosnih godina','Naša galaksija. U njoj je više od sto milijardi zvezda, a Sunce je samo jedna od njih.'],
+['grupa','Galaksije u komšiluku',9.5e22,'oko 10 miliona svetlosnih godina','Ovde je i Andromedina galaksija. Nju možeš da vidiš golim okom, kad je nebo baš mračno.'],
+['lanijakea','Lanijakea',4.9e24,'oko 500 miliona svetlosnih godina','Naš ogromni grad od sto hiljada galaksija. Ime je havajsko i znači beskrajno nebo.'],
+['svemir','Ceo svemir koji vidimo',8.8e26,'oko 93 milijarde svetlosnih godina','Svaka tačkica je gomila galaksija. A negde unutra, na jednoj maloj plavoj planeti, sediš ti.']
 ];
