@@ -667,12 +667,6 @@
     )}<span>`;
   };
 
-  // uvek za ovaj trenutak, i kad je na mapi izabrano drugo vreme
-  const daleko = id => {
-    const d = X.daljina(X.telo[id], new Date());
-    return `<p class="ddalj">Sada je daleko <b>${d.tekst.replace(/km$/, 'kilometara')}</b> i ${d.smer}.</p>`;
-  };
-
   function planete(i0) {
     okvir(
       `<div class="dplan tam" tabindex="-1">${D_PLANETE.map(
@@ -681,7 +675,7 @@
         )}" aria-label="${ime}"><div><h2>${ime}</h2><button class="lop" aria-label="Zavrti: ${ime}"><canvas></canvas></button>
     <div class="dcin"><p aria-live="polite"></p><div class="dred"><button class="db" data-j>Reci mi još</button><span data-s></span></div></div>
     ${r === 1 ? '' : velicina(k, r) + ime + '</span></div>'}
-    ${id ? `${daleko(id)}<button class="db o" data-g="${id}">Gde je na nebu?</button>` : ''}</div></article>`
+    ${id ? `<button class="db o" data-g="${id}">Gde je na nebu?</button>` : ''}</div></article>`
       ).join('')}</div>
     <div class="dstre"><button data-l aria-label="Prethodna">${NAZAD}</button><span></span><button data-d aria-label="Sledeća">${DALJE}</button></div>`,
       pocetna
