@@ -17,7 +17,10 @@
     duz = a => Math.hypot(a[0], a[1], a[2]),
     norm = a => mnozi(a, 1 / duz(a)),
     ogr = (x, a, b) => Math.max(a, Math.min(b, x)),
-    glatko = x => x * x * (3 - 2 * x);
+    glatko = x => x * x * (3 - 2 * x),
+    // v okrenut oko jedinične ose p za ugao u
+    okreni = (v, p, u) =>
+      zbir(zbir(mnozi(v, Math.cos(u)), puta(p, v), Math.sin(u)), p, dot(p, v) * (1 - Math.cos(u)));
   const br = (x, n = 0) => x.toLocaleString('sr-Latn-RS', { maximumFractionDigits: n });
 
   // ---------- putanje ----------
@@ -130,8 +133,10 @@
         return r.json();
       })
       .then(j => {
-        for (const [k, s] of Object.entries(j.sateliti))
-          T[k].o = { ...putanja({ ...s, a: s.a / AJ }), m: s.m * R, n: s.n * R };
+        for (const [k, s] of Object.entries(j.sateliti)) {
+          const o = putanja({ ...s, a: s.a / AJ });
+          T[k].o = { ...o, m: s.m * R, n: s.n * R, P0: o.P, Q0: o.Q, osa: s.osa, brzOse: s.brzOse * R };
+        }
         for (const [k, s] of Object.entries(j.tela)) {
           T[k].putanje = [{ od: -Infinity, ...s }, ...(s.kasnije || [])].map(s => {
             const o = putanja(s);
@@ -186,6 +191,11 @@
     for (const t of SVA) {
       if (t.putanje) t.o = t.putanje.findLast(o => dan >= o.od);
       const o = t.o;
+      if (o?.osa) {
+        // ravan putanje se polako zaokreće oko ose planete
+        o.P = okreni(o.P0, o.osa, o.brzOse * dan);
+        o.Q = okreni(o.Q0, o.osa, o.brzOse * dan);
+      }
       if (o?.n) {
         o.E = anomalija(o.e, t.oko ? o.m + o.n * dan : o.n * (dan - o.tp));
         t[t.oko ? 'rel' : 'p'] = naPutanji(o, o.E);

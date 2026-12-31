@@ -88,6 +88,18 @@
     m[0][2] * v[0] + m[1][2] * v[1] + m[2][2] * v[2],
   ];
 
+  // Vazduh savija svetlost, pa se sve vidi malo više nego što jeste: pri horizontu oko 0,5°, na 10° visine 0,1°.
+  // Tablica po sinusu visine daje koliko vektor treba pomeriti ka zenitu.
+  const PRELOM = Float32Array.from({ length: 4096 }, (_, i) => {
+    const h = Math.asin((i + 0.5) / 2048 - 1) / R;
+    return (A.Refraction('normal', h) * R) / Math.max(0.01, Math.cos(h * R));
+  });
+  const prelom = z => PRELOM[Math.max(0, Math.min(4095, ((z + 1) * 2048) | 0))];
+  const vidljivo = ([x, y, z]) => {
+    const k = prelom(z);
+    return norm([x * (1 - z * k), y * (1 - z * k), z + k * (1 - z * z)]);
+  };
+
   const cap = s => s.replace(/^./, c => c.toUpperCase());
   const dva = n => String(n).padStart(2, '0');
   const hm = d => dva(d.getHours()) + ':' + dva(d.getMinutes());
@@ -235,7 +247,7 @@
       dodaj({ id, ime, opis, vrsta: 'duboko', drugo: [id], e: eqV(ra, de), ra, de, mag, ly, tamno });
   }
 
-  const horOd = o => (o.e ? obrt(rot, o.e) : o.h);
+  const horOd = o => (o.e ? vidljivo(obrt(rot, o.e)) : o.h);
 
   function racunaj(sad) {
     const t = sad.getTime();
@@ -258,8 +270,8 @@
         }
       }
     }
-    for (const o of Object.values(telo)) o.h = obrt(rot, o.eq);
-    sunAlt = altOd(telo.Sun.h);
+    for (const o of Object.values(telo)) o.h = vidljivo(obrt(rot, o.eq));
+    sunAlt = altOd(obrt(rot, telo.Sun.eq)); // prava visina, od nje zavise sumrak i mrak
     const p = stanicaU(sad);
     if (p) {
       mss.h = horV(p.az, p.alt);
@@ -399,7 +411,8 @@
         { latitude: posm.latitude * R, longitude: posm.longitude * R, height: 0.15 },
         satellite.eciToEcf(poz, gm)
       );
-    const o = { az: (l.azimuth / R + 360) % 360, alt: l.elevation / R, km: l.rangeSat };
+    const alt = l.elevation / R,
+      o = { az: (l.azimuth / R + 360) % 360, alt: alt + A.Refraction('normal', alt), km: l.rangeSat };
     if (!bezSunca) {
       const s = A.RotateVector(A.Rotation_EQJ_EQD(d), A.GeoVector('Sun', d, false)),
         u = norm([s.x, s.y, s.z]),
@@ -674,14 +687,20 @@
       const kol = i => [rot[i][0], rot[i][1], rot[i][2]],
         K = [0, 1, 2].map(kol),
         m = [P.r, P.u, P.f].map(o => K.map(k => dot(o, k)));
+      // zenit u ekvatorskom sistemu i na ekranu, za prelamanje kao u vidljivo()
       const [a, b, c] = m,
+        [z0, z1, z2] = K.map(k => k[2]),
+        [za, zb, zc] = [P.r[2], P.u[2], P.f[2]],
         pe = v => {
-          const z = c[0] * v[0] + c[1] * v[1] + c[2] * v[2];
+          const vis = z0 * v[0] + z1 * v[1] + z2 * v[2],
+            d = prelom(vis),
+            f = 1 - vis * d,
+            z = (c[0] * v[0] + c[1] * v[1] + c[2] * v[2]) * f + zc * d;
           if (z < -0.35) return null;
           const k = (2 * F) / (1 + z);
           return [
-            cx + (a[0] * v[0] + a[1] * v[1] + a[2] * v[2]) * k,
-            cy - (b[0] * v[0] + b[1] * v[1] + b[2] * v[2]) * k,
+            cx + ((a[0] * v[0] + a[1] * v[1] + a[2] * v[2]) * f + za * d) * k,
+            cy - ((b[0] * v[0] + b[1] * v[1] + b[2] * v[2]) * f + zb * d) * k,
             z,
           ];
         };
@@ -735,11 +754,14 @@
         const x = v[j],
           y = v[j + 1],
           z = v[j + 2],
-          w = c0 * x + c1 * y + c2 * z;
+          vis = z0 * x + z1 * y + z2 * z,
+          d = prelom(vis),
+          f = 1 - vis * d,
+          w = (c0 * x + c1 * y + c2 * z) * f + zc * d;
         if (w < -0.2) continue;
         const k = (2 * F) / (1 + w),
-          X = cx + (a0 * x + a1 * y + a2 * z) * k,
-          Y = cy - (b0 * x + b1 * y + b2 * z) * k;
+          X = cx + ((a0 * x + a1 * y + a2 * z) * f + za * d) * k,
+          Y = cy - ((b0 * x + b1 * y + b2 * z) * f + zb * d) * k;
         if (X < -9 || X > W + 9 || Y < -9 || Y > H + 9) continue;
         const r = Math.max(0.55, 0.55 + (5 - M) * 0.44) * uv,
           boja = pal.zv[bj[i]];
@@ -1455,6 +1477,15 @@
     return r && r.date;
   };
 
+  // Da li je iznad horizonta. Uz sam horizont odlučuje šta je pre, zalazak ili izlazak, da se kartica slaže sa satima koje piše.
+  function gore(o) {
+    const a = altOd(horOd(o));
+    if (o === mss || Math.abs(a) > 1) return a > 0;
+    const iz = izlaz(o, 1),
+      za = izlaz(o, -1);
+    return iz || za ? !!za && (!iz || za < iz) : a > 0;
+  }
+
   const najvise = (o, t = vreme()) => {
     let b = o.body;
     if (o.e) {
@@ -1493,7 +1524,7 @@
   function gdeTekst(o) {
     const h = horOd(o),
       a = altOd(h);
-    if (a > 0) return cap(`${gdeJe(azOd(h), a)}, ${Math.round(a)}° iznad horizonta`);
+    if (gore(o)) return cap(`${gdeJe(azOd(h), a)}, ${Math.max(0, Math.round(a))}° iznad horizonta`);
     if (o === mss)
       return bezPutanje() ? 'Položaj za ovo vreme nije poznat.' : 'Trenutno nije iznad horizonta.';
     const t = izlaz(o, 1);
@@ -1576,19 +1607,18 @@
   function pisiKarticu() {
     const o = S.cilj;
     if (!o) return;
-    const h = horOd(o),
-      gore = h[2] > 0,
+    const iznad = gore(o),
       red = [],
       dug = [];
     if (o !== mss) {
       const iz = izlaz(o, 1),
         za = izlaz(o, -1),
         v = najvise(o);
-      if (gore && za) red.push(['Zalazi', kad(za)]);
-      else if (gore && !iz && !za) red.push(['Zalazi', 'nikad, vidi se cele noći']);
+      if (iznad && za) red.push(['Zalazi', kad(za)]);
+      else if (iznad && !iz && !za) red.push(['Zalazi', 'nikad, vidi se cele noći']);
       if (v.alt > 0) {
         red.push(['Najviše', `${kad(v.t)}, ${Math.round(v.alt)}°`]);
-        if (!gore) dug.push(['v', 'Pokaži tada', v.t]);
+        if (!iznad) dug.push(['v', 'Pokaži tada', v.t]);
       }
       if (o.body) {
         const d = daljina(o, vreme());
@@ -1605,7 +1635,7 @@
         const z = O.find(x => x.vrsta === 'zvezda' && x.k === o.k);
         if (z) red.push(['Najsjajnija zvezda', z.ime]);
       }
-    } else if (gore)
+    } else if (iznad)
       red.push(
         ['Udaljenost', br(Math.round(mss.km)) + ' km'],
         [
@@ -1639,7 +1669,7 @@
             ? '<p class="pod">Podaci o putanji su stariji od deset dana, pa vreme može da odstupi.</p>'
             : '');
     }
-    if (S.prati && gore && o !== mss && o.vrsta !== 'sunce' && o.vrsta !== 'sazvezdje')
+    if (S.prati && iznad && o !== mss && o.vrsta !== 'sunce' && o.vrsta !== 'sazvezdje')
       dug.push(['p', 'Poravnaj po ovome']);
     $(
       'kartica'
@@ -1744,7 +1774,7 @@
     const d = vreme(),
       z = Math.abs(S.pomak) < 3e4;
     $('satV').textContent = (z ? 'Sada, ' : dat(d) + ', ') + hm(d);
-    $('satG').textContent = S.mesto.ime + (sunAlt > -4 ? (sunAlt > 0 ? ', dan' : ', sumrak') : '');
+    $('satG').textContent = S.mesto.ime + (sunAlt > -4 ? (sunAlt > -0.83 ? ', dan' : ', sumrak') : '');
     $('datum').textContent = dat(d);
     $('minut').setAttribute('aria-valuetext', hm(d));
     if (document.activeElement !== $('minut')) $('minut').value = d.getHours() * 60 + d.getMinutes();
@@ -1899,7 +1929,7 @@
   const kratko = o => {
     const h = horOd(o),
       a = altOd(h);
-    return a > 0 ? gdeJe(azOd(h), a) : o === mss ? 'pogledaj kad prelazi' : 'sada ispod horizonta';
+    return gore(o) ? gdeJe(azOd(h), a) : o === mss ? 'pogledaj kad prelazi' : 'sada ispod horizonta';
   };
 
   const VR = {
@@ -2246,8 +2276,24 @@
     }
 
     for (const k of ['Mars', 'Jupiter', 'Saturn']) {
-      const op = A.SearchRelativeLongitude(k, 0, od).date,
-        t = A.SearchHourAngle(k, posm, 0, new Date(+op - 432e5)).time.date;
+      // Najbliži je do deset dana pre ili posle dana kad je naspram Sunca, jer putanje nisu krugovi.
+      const au = x => {
+        const v = A.GeoVector(k, new Date(x), true);
+        return Math.hypot(v.x, v.y, v.z);
+      };
+      let naj = 0;
+      for (let x = +od - 15 * 864e5; naj < +od; x = naj + 30 * 864e5) {
+        const op = +A.SearchRelativeLongitude(k, 0, new Date(x)).date;
+        let a = op - 15 * 864e5,
+          b = op + 15 * 864e5;
+        while (b - a > 6e4) {
+          const d = (b - a) / 3;
+          if (au(a + d) < au(b - d)) b -= d;
+          else a += d;
+        }
+        naj = a;
+      }
+      const t = A.SearchHourAngle(k, posm, 0, new Date(naj - 432e5)).time.date;
       if (+t < do_)
         l.push({
           t,
@@ -2277,7 +2323,7 @@
       });
     }
 
-    // Bliski susreti: na svakih 6 h se traže parovi koji su blizu, pa se po satu gleda kad su oba na tamnom nebu.
+    // Bliski susreti: na svakih 6 h se traže parovi koji su blizu, pa se na 15 minuta gleda kad su oba na tamnom nebu.
     const tela = ['Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'],
       susreti = {};
     for (let x = Math.floor(+od / 36e5) * 36e5; x < do_; x += 216e5) {
@@ -2286,8 +2332,8 @@
         for (let j = i + 1; j < tela.length; j++) {
           const [granica, rezerva] = i ? [2, 0.6] : [4, 5]; // Mesec se za 6 h pomeri 3 do 4 stepena, a mesto promeni još do 1
           if (A.AngleBetween(v[i], v[j]) > granica + rezerva) continue;
-          for (let h = 0; h < 6; h++) {
-            const t = new Date(x + h * 36e5);
+          for (let h = 0; h < 24; h++) {
+            const t = new Date(x + h * 9e5);
             if (visinaSunca(t) > -6) continue;
             const par = [telo[tela[i]], telo[tela[j]]],
               [visina, az] = altU(par[1], t);
