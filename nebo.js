@@ -1541,10 +1541,14 @@
   }
 
   function naSpisak() {
-    const { p, skrol, pomak } = spisak;
+    const { p, skrol, pomak, izDogadjaja } = spisak;
     otvori(p.id);
     racunaj(vreme());
-    if (S.pomak !== pomak) p.id === 'lVece' ? veceras() : trazi(); // „Pokaži tada“ menja i ono što piše na spisku
+    if (S.pomak !== pomak) {
+      // vreme promenjeno na kartici („Pokaži tada“) menja i ono što piše na spisku, a događaj vraća ranije vreme
+      if (izDogadjaja) postaviVreme(pomak ? new Date(Date.now() + pomak) : null);
+      else p.id === 'lVece' ? veceras() : trazi();
+    }
     p.querySelector('.telo').scrollTop = skrol;
   }
 
@@ -1819,8 +1823,16 @@
     $(id).hidden = false;
   }
 
+  // vraća true ako je i dalje otvoren neki spisak
   function nazad() {
-    if (spisak && !$('kartica').hidden) return naSpisak();
+    if (spisak && !$('kartica').hidden) {
+      naSpisak();
+      return true;
+    }
+    if (!$('lDog').hidden) {
+      $('bVece').click();
+      return true;
+    }
     zatvori();
     izaberi(null);
     prikaziVreme(false);
@@ -1829,8 +1841,7 @@
   document.querySelectorAll('.list .x').forEach(b => (b.onclick = () => spusti(b.closest('.list'))));
   addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      if (spisak && !$('kartica').hidden) e.preventDefault(); // inače bi isti pritisak zatvorio i spisak, vidi CloseWatcher
-      nazad();
+      if (nazad()) e.preventDefault(); // inače bi isti pritisak zatvorio i spisak, vidi CloseWatcher
     }
   });
 
@@ -2047,9 +2058,8 @@
   $('gustProp').onclick = propusteno;
 
   // ---------- šta se vidi večeras ----------
-  function noc() {
-    const t = vreme(),
-      s = visinaSunca(t);
+  function noc(t = vreme()) {
+    const s = visinaSunca(t);
     let a = t;
     if (s > -6) a = A.SearchAltitude('Sun', posm, -1, t, 1.2, -6)?.date;
     if (!a) return null;
@@ -2165,6 +2175,210 @@
     }
   }
 
+  // ---------- događaji ----------
+  // Događaji narednih godinu dana za izabrano mesto. Računa se u delovima, da mapa za to vreme ne stane.
+  // t je trenutak koji mapa pokaže, a posle kraja se događaj više ne nudi.
+  async function izracunajDogadjaje(sad) {
+    const od = new Date(+sad - 864e5), // i ono što još traje
+      do_ = +sad + 366 * 864e5,
+      l = [];
+    let p = performance.now();
+    const predah = async () => {
+      if (performance.now() - p < 12) return;
+      await new Promise(r => setTimeout(r));
+      p = performance.now();
+    };
+    // trenutak najbliži vrhuncu u kom je telo iznad horizonta
+    const vidi = (o, a, b, vrh) => {
+      let naj = null;
+      for (const t of [+vrh, ...Array.from({ length: 60 }, (_, i) => +a + ((b - a) * i) / 59)])
+        if ((!naj || Math.abs(t - vrh) < Math.abs(naj - vrh)) && altU(o, new Date(t))[0] > 1)
+          naj = new Date(t);
+      return naj;
+    };
+
+    for (let e = A.SearchLocalSolarEclipse(od, posm); +e.peak.time.date < do_; ) {
+      const a = e.partial_begin.time.date,
+        b = e.partial_end.time.date,
+        vrh = e.peak.time.date,
+        t = vidi(telo.Sun, a, b, vrh);
+      if (t)
+        l.push({
+          t,
+          kraj: b,
+          id: 'Sun',
+          ime: 'Pomračenje Sunca',
+          tekst: `Traje od ${hm(a)} do ${hm(b)}. ${
+            +t === +vrh
+              ? `Najviše u ${hm(vrh)}, kad Mesec zaklanja ${Math.round(e.obscuration * 100)}% Sunca.`
+              : `Odavde se vidi samo deo, najbolje u ${hm(t)}.`
+          } Gledaj samo kroz zaštitne naočare za pomračenje!`,
+        });
+      e = A.NextLocalSolarEclipse(e.peak.time, posm);
+      await predah();
+    }
+
+    for (let e = A.SearchLunarEclipse(od); +e.peak.date < do_; e = A.NextLunarEclipse(e.peak)) {
+      const vrh = e.peak.date,
+        pola = (e.sd_partial || e.sd_penum) * 6e4,
+        a = new Date(+vrh - pola),
+        b = new Date(+vrh + pola),
+        t = vidi(telo.Moon, a, b, vrh);
+      await predah();
+      if (!t) continue;
+      const deo =
+        e.kind === 'penumbral'
+          ? 'Mesec prolazi samo kroz polusenku i jedva primetno potamni.'
+          : e.kind === 'total'
+          ? `Ceo je u Zemljinoj senci od ${hm(new Date(+vrh - e.sd_total * 6e4))} do ${hm(
+              new Date(+vrh + e.sd_total * 6e4)
+            )}, pa ume da bude crvenkast.`
+          : `Zemljina senka pokriva najviše ${Math.round(e.obscuration * 100)}% Meseca.`;
+      l.push({
+        t,
+        kraj: b,
+        id: 'Moon',
+        ime: e.kind === 'penumbral' ? 'Pomračenje Meseca u polusenci' : 'Pomračenje Meseca',
+        tekst: `Traje od ${hm(a)} do ${hm(b)}. ${deo}${+t === +vrh ? '' : ' Odavde se vidi samo deo.'}`,
+      });
+    }
+
+    for (const k of ['Mars', 'Jupiter', 'Saturn']) {
+      const op = A.SearchRelativeLongitude(k, 0, od).date,
+        t = A.SearchHourAngle(k, posm, 0, new Date(+op - 432e5)).time.date;
+      if (+t < do_)
+        l.push({
+          t,
+          kraj: new Date(+t + 432e5),
+          id: k,
+          ime: telo[k].ime + ' najbliži Zemlji',
+          tekst: `Ovih dana je na ${daljina(telo[k], t).tekst}, sija najjače i vidi se cele noći.`,
+        });
+      await predah();
+    }
+
+    for (const [ime, duz, , , , , k] of METEORI) {
+      const vrh = A.SearchSunLongitude((duz + (sad.getFullYear() - 2000) * 0.01397) % 360, od, 370)?.date;
+      if (!vrh || +vrh > do_) continue;
+      const podne = new Date(+vrh - 432e5);
+      podne.setHours(12, 0, 0, 0); // iza ovog podneva je noć najbliža maksimumu
+      const nn = noc(podne),
+        m = nn && meteori(...nn);
+      await predah();
+      if (m?.ime !== ime || !(m.broj >= 1)) continue;
+      l.push({
+        t: new Date((+m.od + +m.do_) / 2),
+        kraj: m.do_,
+        id: 's.' + k,
+        ime: 'Meteori: ' + ime,
+        tekst: `Kod tebe do oko ${Math.round(m.broj)} na sat, najbolje od ${hm(m.od)} do ${hm(m.do_)}.`,
+      });
+    }
+
+    // Bliski susreti: na svakih 6 h se traže parovi koji su blizu, pa se po satu gleda kad su oba na tamnom nebu.
+    const tela = ['Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'],
+      susreti = {};
+    for (let x = Math.floor(+od / 36e5) * 36e5; x < do_; x += 216e5) {
+      const v = tela.map(k => A.GeoVector(k, new Date(x), false));
+      for (let i = 0; i < tela.length; i++)
+        for (let j = i + 1; j < tela.length; j++) {
+          const [granica, rezerva] = i ? [2, 0.6] : [4, 5]; // Mesec se za 6 h pomeri 3 do 4 stepena, a mesto promeni još do 1
+          if (A.AngleBetween(v[i], v[j]) > granica + rezerva) continue;
+          for (let h = 0; h < 6; h++) {
+            const t = new Date(x + h * 36e5);
+            if (visinaSunca(t) > -6) continue;
+            const par = [telo[tela[i]], telo[tela[j]]],
+              [visina, az] = altU(par[1], t);
+            if (Math.min(visina, altU(par[0], t)[0]) < 8) continue;
+            const [q, w] = par.map(o => A.Equator(o.body, t, posm, true, true).vec),
+              ugao = A.AngleBetween(q, w);
+            if (ugao > granica) continue;
+            const grupa = (susreti[i + '-' + j] ??= []),
+              s = grupa[grupa.length - 1],
+              nov = { t, ugao, visina, az, par, zadnji: +t };
+            if (!s || +t - s.zadnji > 10 * 864e5) grupa.push(nov);
+            else if (ugao < s.ugao) grupa[grupa.length - 1] = nov;
+            else s.zadnji = +t;
+          }
+          await predah();
+        }
+      await predah();
+    }
+    for (const s of Object.values(susreti).flat())
+      l.push({
+        t: s.t,
+        kraj: new Date(+s.t + 36e5),
+        id: s.par[1].id,
+        ime: `${s.par[0].ime} i ${s.par[1].ime} blizu`,
+        tekst: `Razmak je samo ${br(s.ugao, 1)}°, ${gdeJe(s.az, s.visina)}.`,
+      });
+    return l.sort((a, b) => a.t - b.t);
+  }
+
+  let dogK = '',
+    dogP = null;
+  async function dogadjaji() {
+    const sad = new Date(),
+      k = [S.mesto.la, S.mesto.lo, S.gust, sad.toDateString()].join();
+    if (k !== dogK) {
+      dogK = k;
+      dogP = izracunajDogadjaje(sad);
+    }
+    return (await dogP).filter(e => e.kraj > new Date());
+  }
+
+  // uvek u odnosu na pravi današnji dan, i kad mapa pokazuje drugo vreme
+  function kadDogadjaj(t) {
+    const dan = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5,
+      n = dan(t) - dan(new Date());
+    if (n === 0) return (t.getHours() >= 17 ? 'Večeras u ' : 'Danas u ') + hm(t);
+    if (n === 1) return 'Sutra u ' + hm(t);
+    const za = new Intl.RelativeTimeFormat('sr-Latn', { numeric: 'always' });
+    return `${cap(dat(t))} u ${hm(t)}, ${
+      n < 45 ? za.format(n, 'day') : za.format(Math.round(n / 30.4), 'month')
+    }`;
+  }
+
+  const redDogadjaja = (e, i) =>
+    `<button class="stav${e.t - Date.now() < 864e5 ? ' uskoro' : ''}" data-dog="${i}"><b>${esc(
+      e.ime
+    )}</b><span>${esc(kadDogadjaj(e.t))}. ${esc(e.tekst)}</span></button>`;
+
+  function veziDogadjaje(el, l) {
+    el.querySelectorAll('[data-dog]').forEach(
+      b =>
+        (b.onclick = () => {
+          const e = l[+b.dataset.dog],
+            pomak = S.pomak;
+          postaviVreme(e.t);
+          izaberi(poId[e.id], true, el.closest('.list'));
+          Object.assign(spisak, { pomak, izDogadjaja: true }); // strelica vraća i vreme koje je bilo pre događaja
+        })
+    );
+  }
+
+  async function sviDogadjaji() {
+    otvori('lDog');
+    const el = $('dogadjaji');
+    el.innerHTML = '<p class="tih">Računam događaje...</p>';
+    el.scrollTop = 0;
+    const l = await dogadjaji();
+    let mesec = '',
+      h = `<p class="tih">Narednih godinu dana, za mesto: ${esc(
+        S.mesto.ime
+      )}. Dodirni događaj da vidiš nebo u tom trenutku.</p>`;
+    l.forEach((e, i) => {
+      const m = e.t.toLocaleDateString('sr-Latn-RS', { month: 'long', year: 'numeric' });
+      if (m !== mesec) h += `<h3>${esc(cap(m))}</h3>`;
+      mesec = m;
+      h += redDogadjaja(e, i);
+    });
+    el.innerHTML = h;
+    veziDogadjaje(el, l);
+  }
+
+  $('dogNazad').onclick = () => $('bVece').click();
+
   function veceras() {
     const el = $('veceras'),
       nn = noc();
@@ -2177,7 +2391,7 @@
       mm = a > sad ? `Dovoljno mračno od ${hm(a)} do ${hm(b)}` : `Mračno je do ${hm(b)}`;
     let h = `<p id="oblaci" hidden></p><p class="tih">${esc(S.mesto.ime)}, ${esc(
       dat(a)
-    )}. ${mm}.</p><div class="redd"><button class="dug" data-prop>Šta propuštam</button></div>`;
+    )}. ${mm}.</p><div class="redd"><button class="dug" data-prop>Šta propuštam</button></div><h3>Sledeći događaj</h3><div id="sledeci"><p class="tih">Računam događaje...</p></div><div class="redd"><button class="dug" data-svi>Svi događaji</button></div>`;
     const M = prozor(telo.Moon, a, b, 2),
       os = A.Illumination('Moon', a).phase_fraction;
     h +=
@@ -2291,6 +2505,14 @@
       })
       .catch(() => {}); // bez interneta red ostaje sakriven
     el.querySelector('[data-prop]').onclick = propusteno;
+    el.querySelector('[data-svi]').onclick = sviDogadjaji;
+    const redS = $('sledeci');
+    dogadjaji().then(l => {
+      redS.innerHTML = l.length
+        ? redDogadjaja(l[0], 0)
+        : '<p class="tih">Narednih godinu dana nema većih događaja.</p>';
+      veziDogadjaje(redS, l);
+    });
   }
 
   // ---------- podešavanja ----------
@@ -3005,5 +3227,6 @@
     izaberi,
     oNebu,
     meteori,
+    izracunajDogadjaje,
   };
 }

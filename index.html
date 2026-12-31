@@ -739,6 +739,22 @@
         overscroll-behavior: contain;
         padding: 0 20px calc(var(--b) + 28px);
       }
+      #lDog h2 {
+        margin-right: auto;
+      }
+      #dogNazad {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        margin-left: -10px;
+      }
+      #sledeci {
+        min-height: 72px; /* mesto se čuva dok se događaji računaju, da spisak ne poskoči */
+        margin-top: 8px;
+      }
+      .stav.uskoro b {
+        color: var(--accent);
+      }
       .list h3 {
         font-size: 22px;
         margin: 24px 0 6px;
@@ -864,6 +880,18 @@
       </header>
       <div class="telo" id="veceras"></div>
     </section>
+    <section id="lDog" class="list" aria-label="Događaji na nebu" hidden>
+      <header>
+        <button id="dogNazad" class="krug" aria-label="Nazad na: Šta se vidi večeras">
+          <svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <h2>Događaji na nebu</h2>
+        <button class="x" aria-label="Zatvori">
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <div class="telo" id="dogadjaji"></div>
+    </section>
     <section id="lJos" class="list" aria-label="Podešavanja" hidden>
       <header>
         <h2>Podešavanja</h2>
@@ -963,7 +991,7 @@
           <a href="s-licenca.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Muzika je
           napravljena programom za ovu aplikaciju.
         </p>
-        <p class="tih">Verzija 1.30</p>
+        <p class="tih">Verzija 1.31</p>
       </div>
     </section>
 
