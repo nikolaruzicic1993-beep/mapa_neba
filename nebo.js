@@ -648,9 +648,10 @@ function glatko() {
   $('mere').textContent = `alpha ${b(m.alpha)}  beta ${b(m.beta)}  gamma ${b(m.gamma)}\nkompas ${b(m.webkitCompassHeading)}  tačnost ${b(m.webkitCompassAccuracy)}\nyaw ${b(yaw)}  dAlt ${b(dAlt)}\nazimut ${b(S.az)}  visina ${b(S.alt)}\n${poravnato ? 'poravnato' : cekaj ? 'čeka kompas' : 'spremno'}`;
 }
 const NEMA = 'Praćenje telefona ovde nije dostupno. Otvori stranicu na telefonu, u Safariju ili Chrome-u. Nebo i dalje možeš da pomeraš prstom.';
+// iPhone pamti odgovor dok se aplikacija ne zatvori, a stranica ne može da ga poništi ni osvežavanjem.
 // Android ne pita za dozvolu, samo vrati „odbijeno“; Brave tako radi uvek.
 function bezDozvole() {
-  if (!/Android/.test(navigator.userAgent)) return poruka('Bez dozvole za pokret mapa ne može da prati telefon. Dodirni Prati i izaberi Dozvoli.');
+  if (!/Android/.test(navigator.userAgent)) return poruka(`Bez dozvole za pokret mapa ne može da prati telefon, a iPhone ne pita ponovo dok ne zatvoriš ${navigator.standalone ? 'ovu aplikaciju' : 'pregledač'}. U spisku otvorenih aplikacija prevuci ${navigator.standalone ? 'je' : 'ga'} nagore, otvori ponovo, pa dodirni Prati i Dozvoli.`, [['U redu', () => {}]], true);
   poruka(`${navigator.brave ? 'Brave' : 'Ovaj pregledač'} blokira senzore pokreta, pa mapa ne može da prati telefon. ${navigator.brave ? 'Otvori je u Chrome-u.' : 'Dozvoli ih u podešavanjima sajta, levo od adrese, pa osveži stranicu.'} Nebo i dalje možeš da pomeraš prstom.`, [['U redu', () => {}]], true);
 }
 async function ukljuciPracenje() {
