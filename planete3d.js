@@ -1,6 +1,8 @@
 // 3D crtanje planeta (WebGL2): osvetljenje, atmosfera, oblaci, noćna svetla, reljef, prstenovi i živo Sunce.
 // Teksture: Solar System Scope, CC BY 4.0, na osnovu NASA podataka.
-window.P3 = (function napravi() {
+// Pravi se tek kad prvi put zatreba, da ne usporava otvaranje mape.
+Object.defineProperty(window, 'P3', {configurable: true, get() { const v = napravi(); Object.defineProperty(window, 'P3', {value: v, writable: true}); return v }});
+function napravi() {
   const c = document.createElement('canvas'); c.width = c.height = 300; const gl = c.getContext('webgl2', {alpha: true, premultipliedAlpha: true, antialias: false}); if (!gl) return null;
   const VS = `#version 300 es
 in vec2 a; out vec2 v; void main(){ v = a; gl_Position = vec4(a, 0., 1.); }`;
@@ -84,4 +86,4 @@ void main(){
     g.drawImage(c, 0, c.height - W, W, W, x - R * S, y - R * S, R * S * 2, R * S * 2); return 1;
   }
   return {crtaj, puta, ucitajSve: () => Object.keys(P).forEach(par)};
-})();
+}

@@ -168,7 +168,7 @@ function bojaNeba() {
 const brdo = az => .9 + .55 * Math.sin(az * R * 3 + 1) + .35 * Math.sin(az * R * 8 + 2) + .15 * Math.sin(az * R * 23);
 const JELE = Array.from({length: 46}, (_, i) => [(i * 137.508 + (i % 3) * 2.1) % 360, 1.3 + (i * 7 % 5) * .28]);
 
-let zauzeto = [];
+let zauzeto = [], dugmad = [], dugmadT = -1e9;
 function natpis(t, x, y, boja, font, pri = 'left', obavezno) {
   g.font = font; const w = g.measureText(t).width; if (pri === 'center') x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, x)); // da ga ivica ekrana ne preseče
   const x0 = pri === 'center' ? x - w / 2 : x, b = [x0 - 3, y - 11, x0 + w + 3, y + 7];
@@ -177,13 +177,14 @@ function natpis(t, x, y, boja, font, pri = 'left', obavezno) {
 }
 let pogoci = [];
 
-function crtaj(sad) {
+function crtaj(sad, izmena) {
   racunaj(sad);
   if (!S.prati) P = pogledIz(S.az, S.alt);
   F = Math.min(W, H) / 2 / (2 * Math.tan(S.fov * R / 4));
   const gran = Math.min(6.5, gustP + Math.max(0, Math.log2(75 / S.fov)) * .8), altF = altOd(P.f), nagib = Math.atan2(P.r[2], P.u[2]);
   g.clearRect(0, 0, W, H); pogoci = [];
-  zauzeto = [...document.querySelectorAll('#gore button,#dole>*,.list')].map(b => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }); // natpisi ne idu ispod dugmadi, kartice i spiskova
+  if (izmena || performance.now() - dugmadT > 250) { dugmadT = performance.now(); dugmad = [...document.querySelectorAll('#gore button,#dole>*,.list')].map(b => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }) }
+  zauzeto = [...dugmad]; // natpisi ne idu ispod dugmadi, kartice i spiskova
   const dan = meko(-9, 1, sunAlt), cx = W / 2, cy = H / 2, dij = Math.hypot(W, H);
   // nebo
   if (!S.kam) {
@@ -203,7 +204,10 @@ function crtaj(sad) {
     const mlecni = meko(5, 6.5, gustP) * (1 - dan);
     if (dan < .75 && mlecni > 0) {
       const d = 15 * R * F; g.globalCompositeOperation = 'lighter';
-      for (const w of N.mw) { const p = pe(w); if (!naEkranu(p, d)) continue; g.globalAlpha = (.016 + .02 * w[3]) * mlecni; g.drawImage(sprMW, p[0] - d / 2, p[1] - d / 2, d, d) }
+      for (const w of N.mw) {
+        if (rot[0][2] * w[0] + rot[1][2] * w[1] + rot[2][2] * w[2] < -.14) continue; // cela mrlja je ispod horizonta, iza tla
+        const p = pe(w); if (!naEkranu(p, d)) continue; g.globalAlpha = (.016 + .02 * w[3]) * mlecni; g.drawImage(sprMW, p[0] - d / 2, p[1] - d / 2, d, d);
+      }
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     }
     // linije
@@ -325,17 +329,17 @@ function znak() {
 }
 
 // ---------- petlja ----------
-let let_ = null, inA = 0, inH = 0, zadnji = 0;
+let let_ = null, inA = 0, inH = 0, zadnji = 0, proslo = 0;
 const granica = () => { S.alt = Math.max(-45, Math.min(90, S.alt)); S.az = (S.az + 360) % 360 };
 function petlja(t) {
   requestAnimationFrame(petlja);
   if (S.pauza) return;
   if (let_) { const k = Math.min(1, (t - let_.t) / 800), e = k * k * (3 - 2 * k); S.az = let_.az + let_.daz * e; S.alt = let_.alt + let_.dalt * e; granica(); if (k === 1) let_ = null; prljavo = true }
   if (Math.abs(inA) + Math.abs(inH) > .02 && !prsti.size) { S.az += inA; S.alt += inH; inA *= .92; inH *= .92; granica(); prljavo = true }
-  if (S.prati) glatko();
+  if (S.prati) glatko(Math.min(100, t - proslo)); proslo = t;
   const gc = S.proba ?? S.gust; if (gustP !== gc) { gustP = mirno || Math.abs(gc - gustP) < .01 ? gc : gustP + (gc - gustP) * .15; prljavo = true }
   const zivo = S.cilj && !mirno;
-  if (prljavo || S.prati || t - zadnji > (zivo ? 60 : mss.h[2] > 0 ? 200 : 1000)) { prljavo = false; zadnji = t; crtaj(vreme()) }
+  if (prljavo || S.prati || t - zadnji > (zivo ? 60 : mss.h[2] > 0 ? 200 : 1000)) { const izmena = prljavo; prljavo = false; zadnji = t; crtaj(vreme(), izmena) }
 }
 function leti(h) {
   inA = inH = 0; const az = azOd(h), alt = Math.max(-20, Math.min(88, altOd(h)));
@@ -637,10 +641,10 @@ function senzor(e) {
   if (spreman) { cekaj = null; return poruka('Spremno. Podigni telefon ka nebu.') }
   const t = tacan ? cekaj : OSMICA; if (tr.hidden || tr.querySelector('p').textContent !== t) poruka(t, [], true);
 }
-function glatko() {
+function glatko(dt) {
   if (!sirovo) return; let f = uHor(sirovo.f, yaw || 0), r = uHor(sirovo.r, yaw || 0), u = uHor(sirovo.u, yaw || 0);
   if (dAlt) { const os = norm(cross(f, [0, 0, 1])), k = dAlt * R, c = Math.cos(k), s = Math.sin(k), o = v => { const x = cross(os, v), d = dot(os, v) * (1 - c); return v.map((q, i) => q * c + x[i] * s + os[i] * d) }; if (Math.hypot(f[0], f[1]) > .05) { f = o(f); r = o(r); u = o(u) } }
-  const k = .35, nf = norm(P.f.map((x, i) => x + (f[i] - x) * k)); let nr = P.r.map((x, i) => x + (r[i] - x) * k); const d = dot(nr, nf); nr = norm(nr.map((x, i) => x - nf[i] * d));
+  const k = 1 - Math.exp(-dt / 38.7), nf = norm(P.f.map((x, i) => x + (f[i] - x) * k)); let nr = P.r.map((x, i) => x + (r[i] - x) * k); const d = dot(nr, nf); nr = norm(nr.map((x, i) => x - nf[i] * d));
   P = {f: nf, r: nr, u: cross(nr, nf)}; S.az = azOd(nf); S.alt = altOd(nf);
   // sirove vrednosti senzora, uključuju se u podešavanjima
   $('mere').hidden = !S.mere; if (!S.mere) return;
