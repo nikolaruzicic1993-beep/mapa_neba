@@ -1237,9 +1237,150 @@
         n = o;
       }
     }
-    if ($('vreme').hidden === false) prikaziVreme(false);
-    if (!$('propust').hidden) zatvori();
-    n ? izaberi(n, false) : izaberi(null);
+    if (n) return izaberi(n, false);
+    if ($('kartica').hidden) izaberi(null);
+    for (const id of ['kartica', 'vreme', 'propust']) if (!$(id).hidden) spusti($(id));
+  }
+
+  // ---------- paneli ----------
+  // Spisak ili kartica ide za prstom, a posle puštanja nastavlja njegovom brzinom i opruga ga otvori ili zatvori.
+  // Nov dodir ga hvata usred pokreta. Panel je „hidden“ tek kad izađe sa ekrana.
+  const paneli = new Map(
+    [...document.querySelectorAll('.list,#propust,#vreme,#kartica')].map(p => [
+      p,
+      { y: 0, v: 0, kadar: 0, dole: false, otvoren: false },
+    ])
+  );
+
+  const pomeri = (p, y) => {
+    paneli.get(p).y = y;
+    p.style.translate = y ? `0 ${y}px` : '';
+  };
+
+  const stani = p => {
+    const s = paneli.get(p);
+    cancelAnimationFrame(s.kadar);
+    s.kadar = 0;
+  };
+
+  // koliko panel treba da se spusti da izađe sa ekrana
+  const doIvice = p => innerHeight - p.getBoundingClientRect().top + paneli.get(p).y;
+
+  const zatvoriPanel = p =>
+    p.id === 'kartica' ? izaberi(null) : p.id === 'vreme' ? prikaziVreme(false) : zatvori();
+
+  function opruga(p, dole) {
+    const s = paneli.get(p),
+      kraj = doIvice(p),
+      cilj = dole ? kraj + 80 : 0, // cilj je malo ispod ivice, da panel ne uspori pre nego što izađe
+      W0 = 0.018,
+      Z = 0.85;
+    stani(p);
+    s.dole = dole;
+    let pre = performance.now();
+    const korak = t => {
+      s.kadar = requestAnimationFrame(korak);
+      for (let d = Math.min(48, t - pre); d > 0; d -= 4) {
+        const h = Math.min(4, d);
+        s.v += (W0 * W0 * (cilj - s.y) - 2 * Z * W0 * s.v) * h;
+        s.y += s.v * h;
+      }
+      pre = Math.max(pre, t);
+      if (mirno || (dole ? s.y >= kraj : Math.abs(s.y) < 0.4 && Math.abs(s.v) < 0.02)) {
+        smiri(p);
+        if (dole) zatvoriPanel(p);
+        prljavo = true;
+      } else pomeri(p, s.y);
+    };
+    mirno ? korak(pre) : (s.kadar = requestAnimationFrame(korak));
+  }
+
+  function smiri(p) {
+    const s = paneli.get(p);
+    stani(p);
+    pomeri(p, 0);
+    s.v = 0;
+    s.dole = false;
+  }
+
+  const spusti = p => opruga(p, true);
+  // panel koji se upravo zatvara opet je zatražen
+  const vrati = p => paneli.get(p).dole && opruga(p, false);
+
+  const otvaranje = new MutationObserver(l => {
+    for (const p of new Set(l.map(m => m.target))) {
+      const s = paneli.get(p);
+      if (p.hidden) {
+        smiri(p);
+        s.otvoren = false;
+      } else if (!s.otvoren) {
+        s.otvoren = true;
+        if (!mirno) pomeri(p, doIvice(p));
+        opruga(p, false);
+      } else vrati(p);
+    }
+  });
+  for (const p of paneli.keys()) otvaranje.observe(p, { attributeFilter: ['hidden'] });
+
+  // otpor preko ivice: što se dalje vuče, panel sve manje popušta
+  const OTPOR = 120,
+    guma = x => (x * OTPOR) / (OTPOR - x),
+    izGume = y => (y * OTPOR) / (OTPOR + y);
+  let hvat = null;
+  for (const [p, s] of paneli) {
+    p.addEventListener(
+      'touchstart',
+      e => {
+        if (e.touches.length > 1 || e.target.closest('input,textarea')) return;
+        const t = e.touches[0];
+        hvat = {
+          x: t.clientX,
+          y: t.clientY,
+          t: e.timeStamp,
+          od: s.y < 0 ? izGume(s.y) : s.y,
+          vuce: !!s.kadar,
+        };
+        if (!s.kadar) return;
+        stani(p); // uhvaćen u pokretu
+        s.v = 0;
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+    p.addEventListener(
+      'touchmove',
+      e => {
+        if (!hvat || p.hidden) return;
+        const t = e.touches[0],
+          dx = t.clientX - hvat.x,
+          dy = t.clientY - hvat.y;
+        if (!hvat.vuce) {
+          if (Math.hypot(dx, dy) < 4) return;
+          const sadrzaj = p.id === 'kartica' ? p : e.target.closest('.telo'),
+            slobodan =
+              !sadrzaj ||
+              (dy > 0 ? sadrzaj.scrollTop <= 0 : sadrzaj.scrollHeight <= sadrzaj.clientHeight + 1);
+          if (Math.abs(dx) > Math.abs(dy) || !slobodan) return (hvat = null); // običan skrol
+          hvat.vuce = true;
+        }
+        if (e.cancelable) e.preventDefault();
+        const x = hvat.od + dy,
+          y = x < 0 ? guma(x) : x;
+        s.v = s.v * 0.4 + ((y - s.y) / Math.max(4, e.timeStamp - hvat.t)) * 0.6;
+        hvat.t = e.timeStamp;
+        pomeri(p, y);
+      },
+      { passive: false }
+    );
+    const pusti = e => {
+      if (hvat?.vuce && !p.hidden) {
+        if (e.timeStamp - hvat.t > 80) s.v = 0; // prst je stao pre puštanja
+        opruga(p, e.type === 'touchend' && s.y + s.v * 400 > doIvice(p) / 2);
+      }
+      hvat = null;
+    };
+    p.addEventListener('touchend', pusti);
+    p.addEventListener('touchcancel', pusti);
   }
 
   // ---------- kartica ----------
@@ -1329,6 +1470,7 @@
     racunaj(vreme());
     pisiKarticu();
     k.hidden = false;
+    vrati(k);
     k.scrollTop = 0;
     if (idi && !S.prati) {
       const p = o === mss && o.h[2] <= 0 && prelazi()[0];
@@ -1436,7 +1578,7 @@
         : ''
     }`;
     const k = $('kartica');
-    k.querySelector('.x').onclick = () => izaberi(null);
+    k.querySelector('.x').onclick = () => spusti(k);
     const lik = {
       Sun: 'sunce',
       Moon: 'mesec',
@@ -1548,7 +1690,9 @@
 
   $('sat').onclick = () => {
     zatvori();
-    prikaziVreme($('vreme').hidden);
+    const v = $('vreme');
+    if (v.hidden) prikaziVreme(true);
+    else paneli.get(v).dole ? vrati(v) : spusti(v);
   };
 
   $('minut').oninput = e => {
@@ -1592,7 +1736,7 @@
     $(id).hidden = false;
   }
 
-  document.querySelectorAll('.list .x').forEach(b => (b.onclick = zatvori));
+  document.querySelectorAll('.list .x').forEach(b => (b.onclick = () => spusti(b.closest('.list'))));
   addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       zatvori();
@@ -1811,7 +1955,7 @@
     poruka('Sačuvano. Mapa sada pokazuje nebo kakvo imaš.');
   };
 
-  $('propust').querySelector('.x').onclick = zatvori;
+  $('propust').querySelector('.x').onclick = () => spusti($('propust'));
   $('gustProp').onclick = propusteno;
 
   // ---------- šta se vidi večeras ----------

@@ -1,5 +1,5 @@
 // Čuva aplikaciju u telefonu da radi bez interneta. Pri svakoj izmeni fajlova povećaj broj verzije.
-const V = 'mapa-neba-25',
+const V = 'mapa-neba-26',
   F = [
     './',
     'index.html',

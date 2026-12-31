@@ -149,10 +149,12 @@
         padding: 0;
         min-height: 44px;
         cursor: pointer;
-        transition: opacity 0.15s;
+        transition: opacity 0.15s, scale 0.4s cubic-bezier(0.34, 1.8, 0.64, 1); /* povratak malo prebaci, kao opruga */
       }
       button:active {
         opacity: 0.65;
+        scale: 0.95;
+        transition-duration: 0.1s;
       }
       @media (hover: hover) {
         button:hover {
@@ -193,6 +195,9 @@
         *::after {
           animation: none !important;
           transition: none !important;
+        }
+        button:active {
+          scale: none;
         }
       }
     </style>
@@ -330,6 +335,8 @@
         max-width: 480px;
       }
       #dok {
+        position: relative;
+        z-index: 1; /* kartica pri zatvaranju klizi iza dugmadi */
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
         background: var(--panel);
@@ -369,8 +376,31 @@
         border-radius: 22px;
         padding: 14px 16px;
       }
+      #vreme,
       #propust {
         position: relative;
+      }
+      /* paneli koji prate prst, vidi „paneli“ u nebo.js */
+      .list,
+      #vreme,
+      #propust,
+      #kartica {
+        will-change: translate;
+      }
+      @media (pointer: coarse) {
+        .list::before,
+        #vreme::before,
+        #propust::before,
+        #kartica::before {
+          content: '';
+          position: absolute;
+          top: 5px;
+          left: calc(50% - 18px);
+          width: 36px;
+          height: 4px;
+          border-radius: 2px;
+          background: var(--line);
+        }
       }
       #propTekst {
         margin: 0;
@@ -581,6 +611,7 @@
         max-width: 560px;
         background: var(--panel);
         border-radius: 26px 26px 0 0;
+        box-shadow: 0 50vh 0 var(--panel); /* da se nebo ne vidi ispod kad se panel povuče naviše */
         display: flex;
         flex-direction: column;
       }
@@ -681,6 +712,7 @@
           top: calc(var(--t) + 72px);
           bottom: 20px;
           border-radius: 26px;
+          box-shadow: none;
         }
         #dole {
           justify-items: end;
@@ -822,7 +854,7 @@
           <a href="s-licenca.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Muzika je
           napravljena programom za ovu aplikaciju.
         </p>
-        <p class="tih">Verzija 1.24</p>
+        <p class="tih">Verzija 1.25</p>
       </div>
     </section>
 

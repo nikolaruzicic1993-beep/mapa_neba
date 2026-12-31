@@ -148,6 +148,9 @@
   opacity: 1;
   filter: none;
 } /* opšti stil dugmeta bi izbledeo planetu */
+.dpl .lop:active {
+  scale: none;
+} /* planeta prati prst, pa ne sme da menja veličinu */
 .dpl .lop {
   touch-action: none;
   cursor: grab;

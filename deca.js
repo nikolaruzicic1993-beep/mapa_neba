@@ -2043,20 +2043,31 @@
       pisi();
       if (X.mirno) crt();
     };
-    let pd = null;
+    let pd = null,
+      v = 0; // brzina prsta, u koracima po milisekundi
     c.onpointerdown = e => {
-      pd = [e.clientX, u];
+      pd = [e.clientX, u, e.timeStamp];
+      v = 0;
       stani();
       c.setPointerCapture(e.pointerId);
     };
     c.onpointermove = e => {
       if (!pd) return;
+      const pre = u;
       u = Math.max(0, Math.min(n - 1, pd[1] - (e.clientX - pd[0]) / 170));
+      v = v * 0.4 + ((u - pre) / Math.max(4, e.timeStamp - pd[2])) * 0.6;
+      pd[2] = e.timeStamp;
       kl.value = u * 100;
       pisi();
       if (X.mirno) crt();
     };
-    c.onpointerup = c.onpointercancel = () => (pd = null);
+    c.onpointerup = c.onpointercancel = e => {
+      if (!pd) return;
+      if (e.timeStamp - pd[2] > 80) v = 0; // prst je stao pre puštanja
+      pd = null;
+      idi(Math.round(u + v * 200));
+      if (cilj !== null) brz = v;
+    };
     pisi();
     petlja((t, d) => {
       if (cilj !== null)
