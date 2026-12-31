@@ -218,7 +218,7 @@
         ime: SAZVEZDJA[k][0],
         opis: SAZVEZDJA[k][1],
         vrsta: 'sazvezdje',
-        drugo: [la],
+        drugo: [la, ...SAZVEZDJA[k].slice(2)],
         lat: la,
         e: eqV(lo, d),
         ra: lo,
@@ -381,7 +381,7 @@
       ],
     ]) {
       try {
-        const r = await fetch(u);
+        const r = await fetch(u, { signal: AbortSignal.timeout?.(8000) }); // sajt koji ćuti ne sme da zadrži sledeći
         if (r.ok && f(await r.text())) {
           mem.set('tleT', Date.now());
           pisiTle();

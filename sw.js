@@ -1,5 +1,6 @@
 // Čuva aplikaciju u telefonu da radi bez interneta. Pri svakoj izmeni fajlova povećaj broj verzije.
-const V = 'mapa-neba-38',
+// Slike i slova se uzimaju iz prethodne verzije u telefonu, zato izmenjena slika mora da dobije novo ime.
+const V = 'mapa-neba-39',
   F = [
     './',
     'index.html',
@@ -58,10 +59,13 @@ const V = 'mapa-neba-38',
   ];
 self.addEventListener('install', e =>
   e.waitUntil(
-    caches
-      .open(V)
-      .then(c => c.addAll(F.map(f => new Request(f, { cache: 'reload' }))))
-      .then(() => self.skipWaiting())
+    (async () => {
+      const c = await caches.open(V),
+        ima = await Promise.all(F.map(f => /^[gmst]-.*\.(webp|png|woff2)$/.test(f) && caches.match(f)));
+      await c.addAll(F.filter((_, i) => !ima[i]).map(f => new Request(f, { cache: 'reload' })));
+      await Promise.all(ima.map((r, i) => r && c.put(F[i], r)));
+      await self.skipWaiting();
+    })()
   )
 );
 self.addEventListener('activate', e =>
