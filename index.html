@@ -28,8 +28,14 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Baloo+2:wght@500;700;800&family=Alegreya:ital,wght@0,600;1,500&display=swap">
 <style>
+/* slova sadrže samo latinicu i znakove koje aplikacija ispisuje */
+@font-face{font-family:"Alegreya";font-style:normal;font-weight:600;font-display:swap;src:url(s-alegreya.woff2) format("woff2")}
+@font-face{font-family:"Alegreya";font-style:italic;font-weight:500;font-display:swap;src:url(s-alegreya-kosa.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-style:normal;font-weight:400;font-display:swap;src:url(s-alegreya-sans-400.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-style:normal;font-weight:500;font-display:swap;src:url(s-alegreya-sans-500.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-style:normal;font-weight:700;font-display:swap;src:url(s-alegreya-sans-700.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-style:normal;font-weight:500 800;font-display:swap;src:url(s-baloo-2.woff2) format("woff2")}
 :root{color-scheme:dark;--bg:#0a1026;--panel:#141c3c;--raise:#212c58;--ink:#f0f2ff;--mute:#b2bbde;--accent:#ffb093;--on:#2a0f06;--line:#33406f;
 --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:max(16px,env(safe-area-inset-left,0px));--r:max(16px,env(safe-area-inset-right,0px))}
 :root[data-crveno]{--bg:#080000;--panel:#190303;--raise:#350806;--ink:#ff6a58;--mute:#dd5546;--accent:#ff4a36;--on:#140000;--line:#4d0f0b}
@@ -196,8 +202,8 @@ a{color:var(--accent)}
       <div class="redd"><button id="tleOk" class="dug">Sačuvaj</button></div>
     </details>
     <h3>O podacima</h3>
-    <p class="tih">Zvezde: HYG baza (David Nash, CC BY-SA 4.0). Linije sazvežđa i Mlečni put: d3-celestial (Olaf Frohn, BSD). Položaji planeta: Astronomy Engine (Don Cross, MIT). Putanja stanice: satellite.js (MIT). Vremenska prognoza: Open-Meteo.com (CC BY 4.0). Meteorski rojevi: kalendar Međunarodne meteorske organizacije (IMO). Magnetno odstupanje: model WMM, preko paketa geomagnetism. Slike planeta: Solar System Scope (CC BY 4.0), na osnovu NASA podataka. Kopno na Zemlji: Natural Earth. Muzika je napravljena programom za ovu aplikaciju.</p>
-    <p class="tih">Verzija 1.19</p>
+    <p class="tih">Zvezde: HYG baza (David Nash, CC BY-SA 4.0). Linije sazvežđa i Mlečni put: d3-celestial (Olaf Frohn, BSD). Položaji planeta: Astronomy Engine (Don Cross, MIT). Putanja stanice: satellite.js (MIT). Vremenska prognoza: Open-Meteo.com (CC BY 4.0). Meteorski rojevi: kalendar Međunarodne meteorske organizacije (IMO). Magnetno odstupanje: model WMM, preko paketa geomagnetism. Slike planeta: Solar System Scope (CC BY 4.0), na osnovu NASA podataka. Kopno na Zemlji: Natural Earth. Slova: Alegreya i Alegreya Sans (Juan Pablo del Peral, Huerta Tipográfica), Baloo 2 (Ek Type), <a href="s-licenca.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Muzika je napravljena programom za ovu aplikaciju.</p>
+    <p class="tih">Verzija 1.20</p>
   </div>
 </section>
 

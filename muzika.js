@@ -48,5 +48,4 @@ dug.onclick = () => { hoce = !hoce; X.mem.set('muzika', hoce); pisi(); hoce ? sv
 // pregledač dozvoljava zvuk tek posle dodira; isti dodir nastavlja muziku i posle poziva
 for (const d of ['pointerup', 'keydown']) addEventListener(d, e => { if (!dug.contains(e.target) && (!tajmer || c.state !== 'running')) sviraj() });
 document.addEventListener('visibilitychange', () => document.hidden ? stani(.05) : c && sviraj());
-window.__muzika = {sklop, akord, TRAJE, stanje: () => ({hoce, svira: !!tajmer, ctx: c?.state, jacina: s?.glavni.gain.value})};
 }
