@@ -134,7 +134,14 @@
          pa ispod menija ostane prazna traka. Ovo je poznat način da je WebKit produži. */
       @media (display-mode: standalone) {
         html {
-          min-height: calc(100% + var(--t));
+          min-height: calc(100% + env(safe-area-inset-top, 0px));
+        }
+        /* iOS od verzije 26 preko vrha aplikacije sa ikonice crta svoj zamućen pojas, do oko 34 tačke ispod gornje
+           trake (izmereno na snimku). Stranica ne može da ga ugasi, pa sve što je pri vrhu počinje ispod njega. */
+        @supports (-webkit-touch-callout: none) {
+          :root {
+            --t: calc(env(safe-area-inset-top, 0px) + min(24px, env(safe-area-inset-top, 0px)));
+          }
         }
       }
       button,
@@ -532,6 +539,19 @@
       #kartica h2 {
         font-size: 30px;
         padding-right: 44px;
+      }
+      #kartica .nazad {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+      }
+      #kartica .nazad ~ h2 {
+        padding: 2px 44px 4px 48px;
       }
       #kartica .lik {
         float: right;
@@ -943,7 +963,7 @@
           <a href="s-licenca.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Muzika je
           napravljena programom za ovu aplikaciju.
         </p>
-        <p class="tih">Verzija 1.29</p>
+        <p class="tih">Verzija 1.30</p>
       </div>
     </section>
 

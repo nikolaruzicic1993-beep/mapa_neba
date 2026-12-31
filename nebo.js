@@ -1515,8 +1515,11 @@
       ? 'Planeta'
       : 'Veštački satelit';
 
-  function izaberi(o, idi = true) {
+  let spisak = null; // spisak iz kog je kartica otvorena, za povratak
+
+  function izaberi(o, idi = true, iz = null) {
     S.cilj = o;
+    spisak = iz && { p: iz, skrol: iz.querySelector('.telo').scrollTop, pomak: S.pomak };
     prljavo = true;
     const k = $('kartica');
     if (!o) {
@@ -1535,6 +1538,14 @@
       const p = o === mss && o.h[2] <= 0 && prelazi()[0];
       leti(p ? horV(p.vrh.az, p.vrh.alt) : horOd(o));
     }
+  }
+
+  function naSpisak() {
+    const { p, skrol, pomak } = spisak;
+    otvori(p.id);
+    racunaj(vreme());
+    if (S.pomak !== pomak) p.id === 'lVece' ? veceras() : trazi(); // „Pokaži tada“ menja i ono što piše na spisku
+    p.querySelector('.telo').scrollTop = skrol;
   }
 
   // Mesec na kartici: 4 s prava današnja mena, pa za 14 s ceo mesec dana. Strana je uvek ista, uz pravo ljuljanje (libraciju).
@@ -1626,11 +1637,15 @@
       dug.push(['p', 'Poravnaj po ovome']);
     $(
       'kartica'
-    ).innerHTML = `<button class="x" aria-label="Zatvori karticu"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2>${esc(
-      o.ime
-    )}</h2><p class="pod">${esc(podnaslov(o))}</p><p class="gde">${esc(gdeTekst(o))}</p>${pre}${
-      o.opis ? `<p class="opis">${esc(o.opis)}</p>` : ''
-    }<dl>${red
+    ).innerHTML = `<button class="x" aria-label="Zatvori karticu"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>${
+      spisak
+        ? `<button class="nazad" aria-label="Nazad na spisak: ${spisak.p.getAttribute(
+            'aria-label'
+          )}"><svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>`
+        : ''
+    }<h2>${esc(o.ime)}</h2><p class="pod">${esc(podnaslov(o))}</p><p class="gde">${esc(
+      gdeTekst(o)
+    )}</p>${pre}${o.opis ? `<p class="opis">${esc(o.opis)}</p>` : ''}<dl>${red
       .map(
         ([a, b, deo]) =>
           `<dt>${esc(a)}</dt><dd>${esc(b)}${
@@ -1646,6 +1661,7 @@
     }`;
     const k = $('kartica');
     k.querySelector('.x').onclick = () => spusti(k);
+    if (spisak) k.querySelector('.nazad').onclick = naSpisak;
     const lik = {
       Sun: 'sunce',
       Moon: 'mesec',
@@ -1803,16 +1819,22 @@
     $(id).hidden = false;
   }
 
+  function nazad() {
+    if (spisak && !$('kartica').hidden) return naSpisak();
+    zatvori();
+    izaberi(null);
+    prikaziVreme(false);
+  }
+
   document.querySelectorAll('.list .x').forEach(b => (b.onclick = () => spusti(b.closest('.list'))));
   addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      zatvori();
-      izaberi(null);
-      prikaziVreme(false);
+      if (spisak && !$('kartica').hidden) e.preventDefault(); // inače bi isti pritisak zatvorio i spisak, vidi CloseWatcher
+      nazad();
     }
   });
 
-  // Android: „nazad“ zatvara otvoren ekran umesto da napusti aplikaciju. Safari nema CloseWatcher, a ni to dugme.
+  // Android: „nazad“ zatvara otvoren ekran umesto da napusti aplikaciju, a sa kartice vraća na spisak. Safari nema CloseWatcher, a ni to dugme.
   // Istorija pregledača se namerno ne koristi: na iPhone-u bi prevlačenje od ivice tada vraćalo ekran.
   if (window.CloseWatcher) {
     let cw = null;
@@ -1828,11 +1850,8 @@
         cw = new CloseWatcher();
         cw.onclose = () => {
           cw = null;
-          if (deca.hidden) {
-            zatvori();
-            izaberi(null);
-            prikaziVreme(false);
-          } else (deca.querySelector('[data-n]') || deca.querySelector('[data-x]')).click();
+          if (deca.hidden) nazad();
+          else (deca.querySelector('[data-n]') || deca.querySelector('[data-x]')).click();
           paziNazad();
         };
       }
@@ -1861,7 +1880,9 @@
   const stavka = (id, ime, tekst) =>
     `<button class="stav" data-id="${esc(id)}"><b>${esc(ime)}</b><span>${esc(cap(tekst))}</span></button>`;
   const vezi = el =>
-    el.querySelectorAll('[data-id]').forEach(b => (b.onclick = () => izaberi(poId[b.dataset.id])));
+    el
+      .querySelectorAll('[data-id]')
+      .forEach(b => (b.onclick = () => izaberi(poId[b.dataset.id], true, el.closest('.list'))));
   const kratko = o => {
     const h = horOd(o),
       a = altOd(h);
