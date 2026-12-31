@@ -18,6 +18,7 @@ vec2 uvOd(vec3 q){ return vec2(atan(q.x, q.z) / (2. * PI) + .5, .5 - asin(clamp(
 vec4 prsten(float r){ float u = (r - 1.235) / 1.04; if (u < 0. || u > 1.) return vec4(0.); vec4 k = texture(U, vec2(u, .5)); k.a *= smoothstep(0., .02, u) * smoothstep(1., .985, u); return vec4(k.rgb * vec3(1.55, 1.42, 1.2), k.a); }
 float ln(float r, float c, float w, float f){ return clamp((w - abs(r - c)) / f + .5, 0., 1.) * min(1., 2. * w / f); }
 vec4 tanki(float r, float f){ return vec4(.74, .84, .9, ln(r, 2., .02, f) * .6 + (ln(r, 1.87, .009, f) + ln(r, 1.79, .009, f) + ln(r, 1.7, .009, f) + ln(r, 1.64, .009, f)) * .4); } // Uranovi prstenovi
+float mrlja(vec2 w, vec2 c, vec2 r){ return smoothstep(1., 0., length((vec2(fract(w.x), w.y) - c) / r)); }
 void main(){
   vec2 p = v * S; float r = length(p); vec4 b = vec4(0.);
   if (vrsta == 2) {
@@ -42,6 +43,8 @@ void main(){
     k = mix(vec3(dot(k, vec3(.3, .59, .11))), k, zas);
     if (vrsta == 4 && zas > 1.) k = mix(k, k * vec3(1.02, .58, .4), smoothstep(1., .5, length((vec2(fract(w.x), w.y) - vec2(.3643, .611)) / vec2(.027, .028))) * .75); // Crvena pega
     if (vrsta == 5) k *= mix(vec3(.94, .97, 1.), vec3(1.14, 1.1, 1.06), smoothstep(.2, .9, q.y)) * (1. + .025 * sin(q.y * 20.)); // svetliji pol
+    // oblaci i pege, jači nego u stvarnosti: bez njih se na skoro jednobojnim planetama okretanje ne vidi
+    if (vrsta == 3 || vrsta == 5 || (vrsta == 4 && zas <= 1.)) { float m = mrlja(w, vec2(.2, .36), vec2(.11, .035)) + mrlja(w, vec2(.47, .62), vec2(.13, .04)) + mrlja(w, vec2(.78, .42), vec2(.12, .035)); k = vrsta == 4 ? k + m * .2 : k * (1. - m * .32); }
     float d = dot(Q, L), g = dot(N, L), dn = smoothstep(-.12, .22, g), sv = max(d, 0.) * dn;
     vec3 col;
     if (vrsta == 1) {
@@ -63,7 +66,7 @@ void main(){
   try { pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)) } catch (e) { console.warn('3D planete:', e.message); return null }
   gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(gl.getAttribLocation(pr, 'a'), 2, gl.FLOAT, false, 0, 0);
   for (const k of ['T', 'U', 'S', 'rot', 'vr', 'rel', 'atmJ', 'px', 'zas', 'atm', 'L', 'vrsta', 'M']) u[k] = gl.getUniformLocation(pr, k); gl.uniform1i(u.T, 0); gl.uniform1i(u.U, 1);
-  let zivo = true; c.addEventListener('webglcontextlost', () => { zivo = false; window.P3 = napravi() }); // telefon ume da oduzme 3D dok je aplikacija u pozadini
+  let zivo = true, naj = 300; c.addEventListener('webglcontextlost', () => { zivo = false; window.P3 = napravi() }); // telefon ume da oduzme 3D dok je aplikacija u pozadini
   // [vrsta, nagib ose, nagib ka nama, reljef, boja atmosfere, jačina, druga tekstura, početni okret, zasićenost]; bez atmosfere je boja atmosfere nijansa tla
   const D = 1 / 256, P = {sunce: [2, 7, 0, 0, [1, .6, .2], 0], merkur: [0, 0, 4, 1.7, [1.35, 1.25, 1.14], 0], venera: [0, 3, 4, .5, [1, .86, .55], .75], zemlja: [1, 23, 12, 0, [.32, .62, 1], 1.15, 't-oblaci.webp', 130], mesec: [0, 6, 0, 2.2, [1, .985, .96], 0, null, 0], mars: [0, 25, 8, 1.5, [1, .56, .36], .42], jupiter: [4, 3, 3, 0, [1, .86, .7], .34, null, 0, 1.4], saturn: [3, 20, 17, 0, [1, .9, .66], .28, 't-prsten.png'], uran: [5, -98, 15, 0, [.62, .97, 1], .6], neptun: [4, 28, 8, 0, [.4, .62, 1], .8]};
   const tek = {}, SVETLO = [-.55, .42, .72].map(v => v / Math.hypot(-.55, .42, .72));
@@ -77,7 +80,8 @@ void main(){
   // Vraća 1 ako je nacrtano, 0 ako se slika još učitava, -1 ako ovde ne može.
   function crtaj(g, k, x, y, R, ugao, t = 0, okret, svetlo = SVETLO) { // središte i poluprečnik u tačkama platna; okret: matrica okretanja prstom; svetlo: jedinični pravac ka Suncu
     const p = P[k]; if (!zivo) return -1; const [a, b] = par(k); if (a.pao || b?.pao) return -1; if (!a.spreman || (b && !b.spreman)) return 0;
-    const S = k === 'sunce' ? 1.75 : k === 'saturn' ? 2.32 : k === 'uran' ? 2.08 : p[5] ? 1.16 : 1.02, W = Math.max(2, Math.min(1500, Math.ceil(R * S * 2))); if (c.width < W) c.width = c.height = Math.min(1500, Math.ceil(W / 100) * 100);
+    const S = k === 'sunce' ? 1.75 : k === 'saturn' ? 2.32 : k === 'uran' ? 2.08 : p[5] ? 1.16 : 1.02, W = Math.max(2, Math.min(1100, Math.ceil(R * S * 2)));
+    naj = Math.max(W, naj * .97); if (c.width < W || c.width > naj * 2 + 200) c.width = c.height = Math.ceil(naj / 100) * 100; // posle velike planete platno se smanji, jer se pri svakom prebacivanju kopira celo
     const cz = Math.cos(p[1] * Math.PI / 180), sz = Math.sin(p[1] * Math.PI / 180), cx = Math.cos(p[2] * Math.PI / 180), sx = Math.sin(p[2] * Math.PI / 180);
     gl.viewport(0, 0, W, W); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.t); if (b) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b.t) }
     gl.uniform1f(u.S, S); gl.uniform1f(u.rot, -(((ugao * (k === 'venera' ? -1 : 1) + (p[7] || 0)) * D) % 1)); gl.uniform1f(u.vr, t % 1e7); gl.uniform1f(u.rel, p[3]); gl.uniform1f(u.atmJ, p[5]); gl.uniform1f(u.zas, p[8] || 1); gl.uniform1f(u.px, S * 1.6 / W); gl.uniform3fv(u.atm, p[4]); gl.uniform3fv(u.L, svetlo); gl.uniform1i(u.vrsta, p[0]);

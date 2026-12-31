@@ -78,7 +78,9 @@ const D_VELICINA = [
 ['staza','Zemljin put oko Sunca',2.992e11,[0,0],'#0c1436','oko 300 miliona kilometara','Kad bi autom krenuo do Sunca, vozio bi oko 170 godina. A Zemlja ceo ovaj krug obiđe za godinu dana.'],
 ['sistem','Sunčev sistem',9.0e12,[0,0],'#0a1130','oko 9 milijardi kilometara','Osam planeta i jedno Sunce. Svetlost, najbrža stvar u svemiru, ovo prelazi za oko osam sati.'],
 ['komsija','Najbliža druga zvezda',8.03e16,[.26,.06],'#080e28','oko 4 svetlosne godine od nas','Zove se Proksima. Svetlost do nje putuje četiri godine, a naše letelice bi putovale desetinama hiljada godina.'],
+['zvezde','Zvezde sa našeg neba',1.9e19,null,'#080e28','oko 2.000 svetlosnih godina','Skoro sve zvezde koje vidiš golim okom su ovde. Svetlost sa Rigela krenula je ka nama još u doba vitezova.'],
 ['galaksija','Mlečni put',9.5e20,[-.2,.1],'#070b20','oko 100.000 svetlosnih godina','Naša galaksija. U njoj je više od sto milijardi zvezda, a Sunce je samo jedna od njih.'],
 ['grupa','Galaksije u komšiluku',9.5e22,[0,0],'#050818','oko 10 miliona svetlosnih godina','Ovde je i Andromedina galaksija. Nju možeš da vidiš golim okom, kad je nebo baš mračno.'],
+['lanijakea','Lanijakea',4.9e24,null,'#050818','oko 500 miliona svetlosnih godina','Naš ogromni grad od sto hiljada galaksija. Ime je havajsko i znači beskrajno nebo.'],
 ['svemir','Ceo svemir koji vidimo',8.8e26,null,'#03050f','oko 93 milijarde svetlosnih godina','Svaka tačkica je gomila galaksija. A negde unutra, na jednoj maloj plavoj planeti, sediš ti.']
 ];

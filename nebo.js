@@ -422,8 +422,8 @@ function pisiKarticu() {
   const k = $('kartica'); k.querySelector('.x').onclick = () => izaberi(null);
   const lik = {Sun: 'sunce', Moon: 'mesec', Mercury: 'merkur', Venus: 'venera', Mars: 'mars', Jupiter: 'jupiter', Saturn: 'saturn', Uranus: 'uran', Neptune: 'neptun'}[o.id];
   if (lik && window.P3 && !S.crveno) { // mala 3D slika na kartici
-    const c = document.createElement('canvas'), n = c.width = c.height = 300, x = c.getContext('2d'); c.className = 'lik'; c.setAttribute('aria-hidden', 'true'); k.querySelector('h2').before(c); const t0 = vreme().getTime(), p0 = performance.now(); let ug = 0, gotovo = false;
-    const i = setInterval(() => { if (!c.isConnected) return clearInterval(i); if (k.hidden || (mirno && gotovo)) return; ug += .35; const m = lik === 'mesec' ? mesecNaKartici(t0, mirno ? 0 : performance.now() - p0) : {ug}; x.clearRect(0, 0, n, n); gotovo = window.P3?.crtaj(x, lik, n / 2, n / 2, n * (lik === 'saturn' ? .215 : lik === 'uran' ? .24 : lik === 'sunce' ? .3 : .42), m.ug, performance.now(), m.okret, m.svetlo) === 1 }, 40);
+    const c = document.createElement('canvas'), n = c.width = c.height = 300, x = c.getContext('2d'); c.className = 'lik'; c.setAttribute('aria-hidden', 'true'); k.querySelector('h2').before(c); const t0 = vreme().getTime(), p0 = performance.now(); let ug = 0, gotovo = false, pre = p0;
+    const slika = t => { if (!c.isConnected) return; requestAnimationFrame(slika); const d = Math.max(0, Math.min(60, t - pre)); pre = t; if (k.hidden || (mirno && gotovo && lik === 'mesec')) return; ug += .018 * d; const m = lik === 'mesec' ? mesecNaKartici(t0, mirno ? 0 : performance.now() - p0) : {ug}; x.clearRect(0, 0, n, n); gotovo = window.P3?.crtaj(x, lik, n / 2, n / 2, n * (lik === 'saturn' ? .215 : lik === 'uran' ? .24 : lik === 'sunce' ? .3 : .42), m.ug, performance.now(), m.okret, m.svetlo) === 1 }; requestAnimationFrame(slika);
   }
   const bv = k.querySelector('[data-k=v]'); if (bv) bv.onclick = () => { postaviVreme(dug.find(d => d[0] === 'v')[2]); k.scrollTop = 0; if (!S.prati) leti(horOd(o)) };
   const bp = k.querySelector('[data-k=p]'); if (bp) bp.onclick = () => poravnaj(o);
