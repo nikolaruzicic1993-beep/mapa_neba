@@ -524,6 +524,21 @@ function oNebu(sati, a, b) { // rečenica o oblacima između a i b, ili ništa a
   let [i, j, m] = naj; while (i > 0 && l[i - 1][1] <= m + 10) i--; while (j < n - 1 && l[j + 1][1] <= m + 10) j++; // period se širi dok je nebo skoro isto toliko vedro
   return i === 0 && j === n - 1 ? rec + ' cele noći.' : `${rec}, najvedrije od ${hm(new Date(od(i)))} do ${hm(new Date(do_(j)))}.`;
 }
+// Roj čiji je maksimum najviše 3,5 dana od ove noći. Broj na sat = ZHR · sin(visina radijanta) / r^(6,5 - S.gust), samo u noći maksimuma.
+// shortcut: ne računa pad van maksimuma ni mesečinu; ako budu trebale i susedne noći, dodati ih
+function meteori(a, b) {
+  const sr = (+a + +b) / 2, duz = d => A.SunPosition(d).elon - (d.getFullYear() - 2000) * .01397; // dužina Sunca svedena na J2000
+  for (const [ime, l, zhr, r, ra, de, k] of METEORI) {
+    let t = sr; if (Math.abs(raz(l, duz(new Date(t)))) > 5) continue;
+    for (let i = 0; i < 4; i++) t += raz(l, duz(new Date(t))) / .9856 * 864e5;
+    if (Math.abs(t - sr) > 3.5 * 864e5) continue;
+    const o = {e: eqV(ra, de)}, tacke = [], m = {ime, k, zhr, max: new Date(t), noc: Math.abs(t - sr) < 432e5, broj: 0};
+    if (m.noc) for (let x = +a; x <= +b; x += 6e5) { const d = new Date(x); if (visinaSunca(d) < -12) tacke.push([d, zhr * Math.sin(Math.max(0, altU(o, d)[0]) * R) / r ** (6.5 - Math.min(6.5, S.gust))]) }
+    for (const [d, n] of tacke) m.broj = Math.max(m.broj, n);
+    for (const [d, n] of tacke) if (n >= m.broj * .75) { m.od ??= d; m.do_ = d }
+    return m;
+  }
+}
 function veceras() {
   const el = $('veceras'), nn = noc(); if (!nn) { el.innerHTML = '<p>Sa ove lokacije noć trenutno nije dovoljno tamna.</p>'; return }
   const [a, b] = nn, sad = vreme(), mm = a > sad ? `Dovoljno mračno od ${hm(a)} do ${hm(b)}` : `Mračno je do ${hm(b)}`;
@@ -537,8 +552,8 @@ function veceras() {
   if (!ima) h += '<p class="tih">Noćas nema planeta dovoljno visoko.</p>';
   const pl = prelazi().filter(p => p.od.t < +b), sl = prelazi()[0];
   h += '<h3>Svemirska stanica</h3>' + (pl.length ? pl.map(p => stavka('mss', 'Prelazi ' + kad(new Date(p.od.t)), opisPrelaza(p))).join('') : sl ? stavka('mss', 'Noćas ne prelazi', 'sledeći put ' + kad(new Date(sl.od.t))) : '<p class="tih">Narednih dana nema prelaza koji se lepo vide.</p>');
-  const mt = METEORI.map(m => { const d = new Date(a); d.setMonth(m[1] - 1, m[2]); if (dalekoDana(d, a) < -180) d.setFullYear(d.getFullYear() + 1); return [m, dalekoDana(d, a)] }).find(x => Math.abs(x[1]) <= 3);
-  if (mt) h += '<h3>Meteori</h3>' + stavka('s.' + mt[0][4], mt[0][0], `najviše ih je oko ${mt[0][2]}. ${MES[mt[0][1] - 1]}, ${mt[0][3]} na sat pod tamnim nebom${os > .5 && M ? ', ali ove noći smeta Mesec' : ''}`);
+  const mt = meteori(a, b);
+  if (mt) h += '<h3>Meteori</h3>' + stavka('s.' + mt.k, mt.ime, `najviše ih je ${mt.max.getDate()}. ${MES[mt.max.getMonth()]} oko ${hm(mt.max)}, ${!mt.noc ? `do ${mt.zhr} na sat pod savršenim nebom` : mt.broj < 1 ? 'ali kod tebe ih se skoro ne vidi' : `kod tebe do oko ${mt.broj < 20 ? Math.round(mt.broj) : Math.round(mt.broj / 5) * 5} na sat. Najbolje od ${hm(mt.od)} do ${hm(mt.do_)}`}${os > .5 && M ? '. Ove noći smeta Mesec, pa ih je manje' : ''}`);
   if (N) {
     const sr = new Date(Math.min(+a + 81e5, (+a + +b) / 2)), nadj = (f, min, n) => O.filter(f).map(o => [o, ...altU(o, sr)]).filter(x => x[1] > min).slice(0, n);
     const red = x => stavka(x[0].id, x[0].ime, `oko ${hm(sr)} ${gdeJe(x[2], x[1])}`);
@@ -710,5 +725,5 @@ fetch('zvezde.json').then(r => { if (!r.ok) throw 0; return r.json() }).then(j =
 document.fonts?.ready.then(() => prljavo = true);
 if (!mem.get('mesto')) poruka(`Ovo je nebo iznad grada ${S.mesto.ime}. Gde si ti?`, [['Moja lokacija', gps], ['Drugi grad', () => { otvori('lJos'); pisiPod(); $('grad').focus() }]], true);
 osveziTle();
-window.__nebo = {poruka, get N() { return N }, mem, esc, mirno, iskljuciPracenje, zatvori, osvezi: () => prljavo = true, S, poId, telo, mss, prelazi, vreme, postaviVreme, izaberi, oNebu};
+window.__nebo = {poruka, get N() { return N }, mem, esc, mirno, iskljuciPracenje, zatvori, osvezi: () => prljavo = true, S, poId, telo, mss, prelazi, vreme, postaviVreme, izaberi, oNebu, meteori};
 }

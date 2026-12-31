@@ -131,11 +131,11 @@ const DUBOKO = [
 
 const STANICA = ['Međunarodna svemirska stanica','Najveći objekat koji su ljudi sklopili u svemiru. Leti oko 400 km iznad nas i obiđe Zemlju za oko 90 minuta. Sija jer je obasjava Sunce, zato se vidi posle zalaska i pre izlaska.'];
 
-// [ime, mesec, dan maksimuma, meteora na sat u idealnim uslovima, sazvežđe]
+// Izvor: IMO Meteor Shower Calendar 2027. [ime, dužina Sunca na maksimumu (J2000), meteora na sat u idealnim uslovima, udeo slabih meteora r, rektascenzija i deklinacija radijanta, sazvežđe]
 const METEORI = [
-['Kvadrantidi',1,3,'do oko 100','Boo'],['Liridi',4,22,'do oko 18','Lyr'],['Eta Akvaridi',5,6,'do oko 50, a kod nas znatno manje','Aqr'],
-['Južni delta Akvaridi',7,30,'do oko 25','Aqr'],['Perseidi',8,12,'do oko 100','Per'],['Orionidi',10,21,'do oko 20','Ori'],
-['Leonidi',11,17,'do oko 15','Leo'],['Geminidi',12,14,'do oko 150','Gem'],['Ursidi',12,22,'do oko 10','UMi']
+['Kvadrantidi',283.15,80,2.1,230,49,'Boo'],['Liridi',32.32,18,2.1,271,34,'Lyr'],['Eta Akvaridi',45.5,50,2.4,338,-1,'Aqr'],
+['Južni delta Akvaridi',128,25,2.5,340,-16,'Aqr'],['Perseidi',140,110,2.2,48,58,'Per'],['Orionidi',208,20,2.5,95,16,'Ori'],
+['Leonidi',235.27,15,2.5,152,22,'Leo'],['Geminidi',262.2,150,2.6,112,33,'Gem'],['Ursidi',270.7,10,2.8,217,76,'UMi']
 ];
 
 const GRADOVI = [
