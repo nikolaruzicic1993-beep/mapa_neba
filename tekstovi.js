@@ -5,7 +5,7 @@ const SAZVEZDJA = {
     'Andromeda',
     'Princeza iz grčkog mita, prikovana za stenu i spasena od morskog čudovišta. U njoj se golim okom, daleko od gradskih svetala, vidi susedna galaksija M31.',
   ],
-  Ant: ['Vazdušna pumpa'],
+  Ant: ['Pumpa'],
   Aps: ['Rajska ptica'],
   Aqr: [
     'Vodolija',
@@ -38,13 +38,13 @@ const SAZVEZDJA = {
   CMa: ['Veliki pas', 'Orionov lovački pas. Nosi Sirijus, najsjajniju zvezdu na noćnom nebu.'],
   CMi: ['Mali pas', 'Drugi Orionov pas. Praktično ga čine dve zvezde, a sjajnija je Procion.'],
   Cap: ['Jarac', 'Morski jarac, pola koza a pola riba. Liči na veliki, slab trougao nisko na letnjem nebu.'],
-  Car: ['Kobilica'],
+  Car: ['Pramac'],
   Cas: [
     'Kasiopeja',
     'Sujetna kraljica na prestolu. Pet zvezda pravi slovo W ili M i iz Srbije nikad ne zalazi.',
   ],
   Cen: ['Kentaur'],
-  Cep: ['Kefej', 'Kralj, Kasiopejin muž i Andromedin otac. Liči na kućicu sa šiljatim krovom.'],
+  Cep: ['Cefej', 'Kralj, Kasiopejin muž i Andromedin otac. Liči na kućicu sa šiljatim krovom.'],
   Cet: [
     'Kit',
     'Morsko čudovište iz priče o Andromedi. U njemu je Mira, zvezda koja mesecima bledi pa se ponovo pojavi.',
@@ -71,7 +71,7 @@ const SAZVEZDJA = {
   Del: ['Delfin', 'Malo, ali baš lepo sazvežđe: četiri zvezde u rombu i jedna za rep.'],
   Dor: ['Zlatna riba'],
   Dra: ['Zmaj', 'Dugačak zmaj koji se uvija oko Malog medveda. Iz Srbije se vidi cele godine.'],
-  Equ: ['Mali konj'],
+  Equ: ['Ždrebe'],
   Eri: ['Eridan', 'Nebeska reka koja izvire kod Orionovog stopala i teče daleko na jug.'],
   For: ['Peć'],
   Gem: [
@@ -82,7 +82,7 @@ const SAZVEZDJA = {
   Her: ['Herkul', 'Junak od dvanaest zadataka. U njemu je M13, najlepše zbijeno jato severnog neba.'],
   Hor: ['Časovnik'],
   Hya: ['Hidra', 'Najveće sazvežđe na nebu, zmija duga više od četvrtine nebeskog kruga.'],
-  Hyi: ['Mala vodena zmija'],
+  Hyi: ['Mala hidra'],
   Ind: ['Indijanac'],
   Lac: ['Gušter'],
   Leo: [
@@ -213,6 +213,8 @@ const ZVEZDE = {
   'Denebola': ['Denebola', 'Rep Lava.'],
   'Rigil Kentaurus': ['Alfa Kentaura', 'Najbliži zvezdani sistem Suncu. Iz Srbije se ne vidi.'],
   'Achernar': ['Ahernar'],
+  'Acrux': ['Akruks'],
+  'Castor B': ['Kastor B'],
   'Elnath': ['Elnat'],
   'Alhena': ['Alhena'],
   'Hamal': ['Hamal'],

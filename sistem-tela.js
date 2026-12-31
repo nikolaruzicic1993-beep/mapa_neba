@@ -1,6 +1,6 @@
 // Tela u živom Sunčevom sistemu. Putanje su u sistem.json, a planete, Mesec i Jupiterove satelite računa Astronomy Engine.
 // [ključ, ime, vrsta, poluprečnik u km (0 ako nije poznat), boja, oko čega kruži, opis, izgled izbliza]
-// Izgled: slika podloge i nijansa. Za manja tela je približan, jer se koristi podloga Meseca ili Merkura.
+// Izgled: slika podloge i nijansa. Marsovi, Jupiterovi i Saturnovi sateliti imaju svoju sliku, a ostala tela pozajmljenu od Meseca ili Merkura.
 const SISTEM = [
   [
     'sunce',
@@ -94,9 +94,19 @@ const SISTEM = [
     11.1,
     '#b9a58f',
     'mars',
-    'Obiđe Mars tri puta dnevno i polako mu se približava.',
+    'Obiđe Mars tri puta dnevno i polako mu se približava. U stvarnosti nije okrugao.',
+    ['fobos'],
   ],
-  ['dejmos', 'Dejmos', 'satelit', 6.2, '#c4b49c', 'mars', 'Mali i nepravilan, širok je samo oko 12 km.'],
+  [
+    'dejmos',
+    'Dejmos',
+    'satelit',
+    6.2,
+    '#c4b49c',
+    'mars',
+    'Širok je samo oko 12 km. U stvarnosti je nepravilnog oblika.',
+    ['dejmos'],
+  ],
   [
     'io',
     'Io',
@@ -105,7 +115,7 @@ const SISTEM = [
     '#f5de7a',
     'jupiter',
     'Ima najaktivnije vulkane u Sunčevom sistemu.',
-    ['merkur', [1.5, 1.28, 0.55]],
+    ['io'],
   ],
   [
     'evropa',
@@ -115,7 +125,7 @@ const SISTEM = [
     '#efe3cf',
     'jupiter',
     'Ispod ledene kore verovatno ima okean.',
-    ['mesec', [1.22, 1.13, 0.98]],
+    ['evropa'],
   ],
   [
     'ganimed',
@@ -125,7 +135,7 @@ const SISTEM = [
     '#c8b9a6',
     'jupiter',
     'Najveći satelit u Sunčevom sistemu, veći i od Merkura.',
-    ['merkur', [1.12, 1.05, 0.95]],
+    ['ganimed'],
   ],
   [
     'kalisto',
@@ -135,7 +145,7 @@ const SISTEM = [
     '#9d8f80',
     'jupiter',
     'Površina joj je među najstarijima i puna je kratera.',
-    ['merkur', [0.82, 0.75, 0.66]],
+    ['kalisto'],
   ],
   [
     'mimas',
@@ -145,7 +155,7 @@ const SISTEM = [
     '#d9d9de',
     'saturn',
     'Ima krater širok kao trećina celog satelita.',
-    ['mesec', [1.25, 1.25, 1.28]],
+    ['mimas'],
   ],
   [
     'enkelad',
@@ -155,18 +165,9 @@ const SISTEM = [
     '#ffffff',
     'saturn',
     'Iz pukotina u ledu izbacuje mlazeve vode.',
-    ['mesec', [1.28, 1.32, 1.38]],
+    ['enkelad'],
   ],
-  [
-    'tetida',
-    'Tetida',
-    'satelit',
-    531.1,
-    '#e9e9ef',
-    'saturn',
-    'Skoro cela je od leda.',
-    ['mesec', [1.18, 1.18, 1.2]],
-  ],
+  ['tetida', 'Tetis', 'satelit', 531.1, '#e9e9ef', 'saturn', 'Skoro cela je od leda.', ['tetida']],
   [
     'diona',
     'Diona',
@@ -175,7 +176,7 @@ const SISTEM = [
     '#dededf',
     'saturn',
     'Po njoj se vide visoke ledene litice.',
-    ['mesec', [1.35, 1.35, 1.36]],
+    ['diona'],
   ],
   [
     'reja',
@@ -185,7 +186,7 @@ const SISTEM = [
     '#d2d0cc',
     'saturn',
     'Drugi je po veličini među Saturnovim satelitima.',
-    ['mesec', [1.25, 1.23, 1.18]],
+    ['reja'],
   ],
   [
     'titan',
@@ -194,8 +195,8 @@ const SISTEM = [
     2574.7,
     '#f0b45e',
     'saturn',
-    'Ima gustu atmosferu i jezera tečnog metana.',
-    ['venera', [1, 0.72, 0.34], 0.9],
+    'Ima gustu maglu i jezera tečnog metana. Ovde vidiš tlo ispod magle.',
+    ['titan', [1, 0.72, 0.34], 0.9],
   ],
   [
     'japet',
@@ -205,7 +206,7 @@ const SISTEM = [
     '#b8a78e',
     'saturn',
     'Jedna strana mu je tamna, a druga svetla.',
-    ['mesec', [1.1, 0.98, 0.8]],
+    ['japet'],
   ],
   [
     'miranda',
@@ -310,7 +311,7 @@ const SISTEM = [
   ],
   [
     'ceres',
-    'Ceres',
+    'Cerera',
     'patuljasta',
     469.7,
     '#a9a6a1',
@@ -381,7 +382,7 @@ const SISTEM = [
   ],
   [
     'hejlbop',
-    'Hejl-Bop',
+    'Hejl-Bopova kometa',
     'kometa',
     30,
     '#bfeaff',
@@ -437,7 +438,7 @@ const SISTEM = [
   ],
   [
     'palada',
-    'Palada',
+    'Palas',
     'asteroid',
     256,
     '#aeb0b5',
@@ -495,7 +496,15 @@ const SISTEM = [
     'Prvi je prošao kroz asteroidni pojas i stigao do Jupitera.',
   ],
   ['pionir11', 'Pionir 11', 'letelica', 0, '#ffe08a', '', 'Prvi je prošao pored Saturna.'],
-  ['njuhorajzons', 'Nju horajzons', 'letelica', 0, '#ffe08a', '', 'Prošao je pored Plutona 2015. godine.'],
+  [
+    'njuhorajzons',
+    'Novi horizonti',
+    'letelica',
+    0,
+    '#ffe08a',
+    '',
+    'Letelica je prošla pored Plutona 2015. godine.',
+  ],
 ];
 
 const SISTEM_VRSTE = {

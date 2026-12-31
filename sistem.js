@@ -469,7 +469,7 @@
         .join('');
       const p = info.querySelector('[data-p]');
       if (!p) return;
-      p.hidden = prebrzo(telo) || blizu(telo) === daleko(telo); // Fobos i Dejmos: isti pogled
+      p.hidden = prebrzo(telo);
       const prilazi = Rv > Math.sqrt(blizu(telo) * daleko(telo));
       p.textContent = prilazi ? 'Priđi bliže' : 'Vidi putanju';
       p.onclick = () => leti(telo, prilazi ? blizu(telo) : daleko(telo));
@@ -775,8 +775,8 @@
       if (pravi > 2.4 * Dp && lopta(o) && window.P3) {
         g.globalAlpha = 1;
         if (o.izgled) {
-          const [slika, nijansa, atm = 0] = o.izgled;
-          P3.dodaj(o.k, [0, 0, 0, atm ? 0 : 1.7, nijansa, atm, null, 0, 1, slika]);
+          const [slika, nijansa = [1, 1, 1], atm = 0] = o.izgled;
+          P3.dodaj(o.k, [0, 0, 0, slika === o.k ? 0 : 1.7, nijansa, atm, null, 0, 1, slika]);
         }
         const s = P3.crtaj(
           g,
