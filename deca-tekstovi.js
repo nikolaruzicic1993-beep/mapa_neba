@@ -1,4 +1,4 @@
-// Tekstovi za deo „Svemir za decu“.
+// Tekstovi za deo „Svemir“.
 //
 // SNIMCI GLASA: kad snimiš tekst, stavi audio fajl pored ovog fajla i upiši ga ovde.
 // Ključ je oznaka teksta, a vrednost ime fajla. Dugme „Slušaj“ se tada samo pojavi.

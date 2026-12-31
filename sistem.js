@@ -1,0 +1,1086 @@
+// Živi Sunčev sistem (od 1.32): pravi položaji, daljine i veličine, od Vojadžera do satelita planeta.
+// Dužine su u AJ, u ekliptičkom sistemu J2000 (z ka severu). Projekcija je paralelna, pa razmera važi na celom ekranu.
+{
+  const A = Astronomy,
+    X = window.__nebo,
+    D = window.__deca,
+    pi = Math.PI,
+    R = pi / 180,
+    AJ = 149597870.7,
+    GM = 0.01720209895 ** 2, // Sunce, AJ³ po danu na kvadrat
+    GMP = { zemlja: 403503.2, jupiter: 126712764 }, // km³ po sekundi na kvadrat, sa satelitima
+    BRZ = AJ / 86400; // AJ po danu u km/s
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    puta = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    zbir = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
+    mnozi = (a, k) => [a[0] * k, a[1] * k, a[2] * k],
+    duz = a => Math.hypot(a[0], a[1], a[2]),
+    norm = a => mnozi(a, 1 / duz(a)),
+    ogr = (x, a, b) => Math.max(a, Math.min(b, x)),
+    glatko = x => x * x * (3 - 2 * x);
+  const br = (x, n = 0) => x.toLocaleString('sr-Latn-RS', { maximumFractionDigits: n });
+
+  // ---------- putanje ----------
+  const CE = Math.cos(23.4392911 * R),
+    SE = Math.sin(23.4392911 * R),
+    ekl = (x, y, z) => [x, y * CE + z * SE, z * CE - y * SE]; // iz ekvatorskog u ekliptički sistem
+
+  // P ka najbližoj tački, Q napred po putanji
+  function putanja({ a, q, e, i, om, w }) {
+    const [ci, si, co, so, cw, sw] = [i, om, w].flatMap(x => [Math.cos(x * R), Math.sin(x * R)]);
+    return {
+      a: a ?? q / (1 - e),
+      e,
+      P: [co * cw - so * sw * ci, so * cw + co * sw * ci, sw * si],
+      Q: [-co * sw - so * cw * ci, -so * sw + co * cw * ci, cw * si],
+    };
+  }
+
+  // trenutna putanja iz položaja i brzine
+  function putanjaIz(r, v, gm) {
+    const h = puta(r, v),
+      d = duz(r),
+      z = zbir(mnozi(puta(v, h), 1 / gm), r, -1 / d),
+      e = duz(z),
+      a = 1 / (2 / d - dot(v, v) / gm),
+      P = e > 1e-7 ? mnozi(z, 1 / e) : mnozi(r, 1 / d),
+      Q = puta(norm(h), P);
+    return { a, e, P, Q, E: Math.atan2(dot(r, Q) / Math.sqrt(1 - e * e), dot(r, P) + a * e) };
+  }
+
+  // Keplerova jednačina; kod hiperbole je E hiperbolička anomalija
+  function anomalija(e, M) {
+    if (e < 1) {
+      M = M - 2 * pi * Math.round(M / (2 * pi));
+      let E = e > 0.8 ? pi * Math.sign(M) : M + e * Math.sin(M);
+      for (let i = 0; i < 30; i++) {
+        const d = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+        E -= d;
+        if (Math.abs(d) < 1e-12) break;
+      }
+      return E;
+    }
+    let E = Math.asinh(M / e);
+    for (let i = 0; i < 60; i++) {
+      const d = (e * Math.sinh(E) - E - M) / (e * Math.cosh(E) - 1);
+      E -= ogr(d, -1, 1);
+      if (Math.abs(d) < 1e-12) break;
+    }
+    return E;
+  }
+
+  function naPutanji({ a, e, P, Q }, E) {
+    const x = e < 1 ? a * (Math.cos(E) - e) : a * (Math.cosh(E) - e),
+      y = e < 1 ? a * Math.sqrt(1 - e * e) * Math.sin(E) : -a * Math.sqrt(e * e - 1) * Math.sinh(E);
+    return [P[0] * x + Q[0] * y, P[1] * x + Q[1] * y, P[2] * x + Q[2] * y];
+  }
+
+  // Tačke putanje su gušće što su bliže telu, pa linija prolazi tačno kroz njega i pri najvećem zumu.
+  const TAC = 170;
+  function tackePutanje(o) {
+    const l = [],
+      kraj = o.e < 1 ? 0 : Math.acosh((450 / -o.a + 1) / o.e),
+      pre = o.e < 1 ? pi : Math.max(0, kraj + o.E),
+      posle = o.e < 1 ? pi : Math.max(0, kraj - o.E);
+    for (let j = -TAC; j <= TAC; j++)
+      l.push(naPutanji(o, o.E + (j < 0 ? -pre : posle) * Math.abs(j / TAC) ** 3.5));
+    return l;
+  }
+
+  // ---------- tela ----------
+  const T = {};
+  for (const [k, ime, vrsta, km, boja, oko, opis, izgled] of SISTEM)
+    T[k] = {
+      k,
+      ime,
+      vrsta,
+      km,
+      r: km / AJ,
+      boja,
+      oko: T[oko] || null,
+      okoK: oko,
+      opis,
+      izgled,
+      p: [0, 0, 0],
+    };
+  for (const t of Object.values(T)) if (t.okoK) t.oko = T[t.okoK];
+  const SVA = Object.values(T),
+    TELO = {
+      sunce: 'Sun',
+      merkur: 'Mercury',
+      venera: 'Venus',
+      zemlja: 'Earth',
+      mars: 'Mars',
+      jupiter: 'Jupiter',
+      saturn: 'Saturn',
+      uran: 'Uranus',
+      neptun: 'Neptune',
+      pluton: 'Pluto',
+      mesec: 'Moon',
+    },
+    PLANETE = Object.keys(TELO).slice(1, 10),
+    GALILEJ = { io: 'io', evropa: 'europa', ganimed: 'ganymede', kalisto: 'callisto' },
+    lopta = t => t.k in TELO || !!t.izgled; // da li izbliza ima izgled, inače ostaje tačka
+  let B = null, // sistem.json
+    rojevi = [];
+
+  const ucitaj = () =>
+    fetch('sistem.json')
+      .then(r => {
+        if (!r.ok) throw Error(r.status);
+        return r.json();
+      })
+      .then(j => {
+        for (const [k, s] of Object.entries(j.sateliti))
+          T[k].o = { ...putanja({ ...s, a: s.a / AJ }), m: s.m * R, n: s.n * R };
+        for (const [k, s] of Object.entries(j.tela)) {
+          T[k].putanje = [{ od: -Infinity, ...s }, ...(s.kasnije || [])].map(s => {
+            const o = putanja(s);
+            return { ...o, od: s.od, tp: s.tp, n: Math.sqrt(GM / Math.abs(o.a) ** 3) };
+          });
+        }
+        rojevi = [
+          ['#b9ab98', j.pojas],
+          ['#c79a78', j.trojanci],
+          ['#8fa6c9', j.kajper],
+        ].map(([boja, l]) => {
+          const n = l.length / 6,
+            put = [];
+          for (let i = 0; i < n; i++) {
+            const [a, e, ...u] = l.slice(i * 6, i * 6 + 6),
+              o = putanja({ a: a / 1e3, e: e / 1e3, i: u[0] / 10, om: u[1] / 10, w: u[2] / 10 });
+            put.push({ ...o, m: (u[3] / 10) * R, n: Math.sqrt(GM / o.a ** 3) });
+          }
+          return { boja, put, p: new Float32Array(n * 3) };
+        });
+        B = j;
+      });
+
+  // položaji svih tela za trenutak t (ms)
+  function izracunaj(t) {
+    const datum = new Date(t),
+      dan = t / 864e5 + 2440587.5 + 69.2 / 86400 - B.epoha;
+    for (const k of PLANETE) {
+      const s = A.HelioState(TELO[k], datum),
+        v = ekl(s.vx, s.vy, s.vz);
+      T[k].p = ekl(s.x, s.y, s.z);
+      T[k].o = putanjaIz(T[k].p, v, GM);
+    }
+    const uKm = 86400 ** 2 / AJ ** 3,
+      oko = (k, s, gm) => {
+        T[k].rel = ekl(s.x, s.y, s.z);
+        const o = (T[k].o = putanjaIz(T[k].rel, ekl(s.vx, s.vy, s.vz), gm * uKm));
+        o.ug = Math.sqrt((gm * uKm) / o.a ** 3);
+      };
+    oko('mesec', A.GeoMoonState(datum), GMP.zemlja);
+    const jm = A.JupiterMoons(datum);
+    for (const k in GALILEJ) oko(k, jm[GALILEJ[k]], GMP.jupiter);
+    const st = X.stanicaKm(datum);
+    T.stanica.rel = null;
+    if (st) {
+      const v = A.RotateVector(
+        A.Rotation_EQD_EQJ(datum),
+        new A.Vector(st.x / AJ, st.y / AJ, st.z / AJ, A.MakeTime(datum))
+      );
+      T.stanica.rel = ekl(v.x, v.y, v.z);
+    }
+    for (const t of SVA) {
+      if (t.putanje) t.o = t.putanje.findLast(o => dan >= o.od);
+      const o = t.o;
+      if (o?.n) {
+        o.E = anomalija(o.e, t.oko ? o.m + o.n * dan : o.n * (dan - o.tp));
+        t[t.oko ? 'rel' : 'p'] = naPutanji(o, o.E);
+      }
+    }
+    for (const t of SVA) if (t.oko) t.p = t.rel ? zbir(t.oko.p, t.rel) : t.oko.p;
+    if (Math.abs(dan - (izracunaj.roj ?? 1e9)) > 0.05) {
+      izracunaj.roj = dan;
+      for (const r of rojevi)
+        r.put.forEach((o, i) => {
+          const M = o.m + o.n * dan;
+          let E = M + o.e * Math.sin(M);
+          for (let j = 0; j < 3; j++) E -= (E - o.e * Math.sin(E) - M) / (1 - o.e * Math.cos(E));
+          r.p.set(naPutanji(o, E), i * 3);
+        });
+    }
+  }
+
+  // ---------- tekst ----------
+  const kilometri = d => {
+    const km = d * AJ;
+    if (km < 1e6) return br(km < 1e4 ? Math.round(km) : Math.round(km / 100) * 100) + ' km';
+    if (km < 1e9) return br(km / 1e6, km < 1e7 ? 1 : 0) + ' mil. km';
+    return br(km / 1e9, 2) + ' mlrd. km';
+  };
+  const svetlost = d => {
+    const s = d * 499.004784;
+    if (s < 1) return br(s * 1000) + ' ms';
+    if (s < 60) return br(s, 1) + ' s';
+    if (s < 3600) return br(s / 60) + ' min';
+    return Math.floor(s / 3600) + ' h ' + Math.round((s % 3600) / 60) + ' min';
+  };
+  const trajanje = dana => {
+    if (dana < 2) return br(dana * 24, 1) + ' h';
+    if (dana < 1000) return br(dana, dana < 100 ? 1 : 0) + ' dana';
+    const g = dana / 365.25;
+    return (g > 1000 ? 'oko ' + br(Math.round(g / 100) * 100) : br(g, g < 100 ? 1 : 0)) + ' god.';
+  };
+
+  // srednje trajanje kruga u danima; trenutna putanja planete ili Meseca daje malo drugačiji broj
+  const KRUG = { mesec: 27.3217, io: 1.7691, evropa: 3.5512, ganimed: 7.1546, kalisto: 16.689 },
+    krug = t => KRUG[t.k] || (PLANETE.includes(t.k) && A.PlanetOrbitalPeriod(TELO[t.k]));
+
+  function podaci(t) {
+    if (t.oko && !t.rel) return [['Položaj', 'poznat samo mesec dana unapred']]; // stanica
+    const l = [],
+      z = T.zemlja.p,
+      doNas = duz(zbir(t.p, z, -1));
+    if (t.oko)
+      l.push([
+        'Od ' +
+          {
+            zemlja: 'Zemlje',
+            mars: 'Marsa',
+            jupiter: 'Jupitera',
+            saturn: 'Saturna',
+            uran: 'Urana',
+            neptun: 'Neptuna',
+            pluton: 'Plutona',
+          }[t.oko.k],
+        kilometri(duz(t.rel)),
+      ]);
+    else if (t !== T.sunce) l.push(['Od Sunca', br(duz(t.p), 2) + ' AJ']);
+    if (t !== T.zemlja && t.oko !== T.zemlja) l.push(['Od nas', kilometri(doNas)]);
+    if (t !== T.zemlja) l.push(['Svetlost do nas', svetlost(doNas)]);
+    if (t.o) {
+      const { a } = t.o,
+        gm = t.o.n ? t.o.n ** 2 * Math.abs(a) ** 3 : t.oko ? (GMP[t.oko.k] * 86400 ** 2) / AJ ** 3 : GM;
+      l.push(['Brzina', br(Math.sqrt(gm * (2 / duz(t.oko ? t.rel : t.p) - 1 / a)) * BRZ, 1) + ' km/s']);
+      if (a > 0 && a < 2000) l.push(['Jedan krug', trajanje(krug(t) || (2 * pi) / Math.sqrt(gm / a ** 3))]);
+    }
+    if (t.km)
+      l.push(['Prečnik', (t.vrsta === 'kometa' ? 'oko ' : '') + br(2 * t.km, t.km < 1 ? 2 : 0) + ' km']);
+    return l;
+  }
+
+  // ---------- prikaz ----------
+  const POZ = { psi: -0.6, nagib: 0.8 }; // ostaje zapamćeno dok je aplikacija otvorena
+  const BRZINE = [
+    ['Uživo', 0],
+    ['1 dan/s', 86400],
+    ['1 mesec/s', 86400 * 30.44],
+    ['1 god./s', 86400 * 365.25],
+  ];
+  const KRAJ = Date.UTC(2100, 0, 1);
+
+  function otvori() {
+    D.okvir(
+      `<div class="dsis tam"><canvas tabindex="0" role="application" aria-label="Sunčev sistem. Prevuci da okreneš, raširi prste ili pritisni plus i minus da približiš. Tela su i na spisku."></canvas>
+      <div class="svreme" aria-live="off"><b></b><span></span></div>
+      <div class="srazm" aria-hidden="true"><span></span><i></i></div>
+      <div class="szum"><button data-plus aria-label="Približi">${D.ik(
+        'M12 5v14M5 12h14'
+      )}</button><button data-minus aria-label="Udalji">${D.ik('M5 12h14')}</button></div>
+      <div class="sdole">
+        <div class="sinfo"></div>
+        <div class="sbrz" role="group" aria-label="Brzina vremena">${BRZINE.map(
+          ([ime], i) => `<button data-b="${i}" aria-pressed="${!i}">${ime}</button>`
+        ).join('')}</div>
+        <div class="scip"></div>
+      </div>
+      <div class="ssve" hidden></div></div>`,
+      () => {
+        if (sve.hidden) D.pocetna();
+        else sve.hidden = true;
+      }
+    );
+    const q = s => document.querySelector('#deca ' + s),
+      c = q('canvas'),
+      g = c.getContext('2d'),
+      sve = q('.ssve'),
+      info = q('.sinfo'),
+      cip = q('.scip');
+    let telo = null, // izabrano telo; null je ceo sistem
+      sredina = T.sunce, // oko čega se okreće pogled
+      Rv = 0.04, // pola vidljive širine, u AJ
+      put = null, // let do drugog tela
+      zamah = [0, 0],
+      pomak = 0, // razlika od pravog vremena, ms
+      brzina = 0,
+      povratak = null,
+      prljavo = true,
+      zadnjiCrtez = 0,
+      zadnjiRacun = 0,
+      zadnjiTekst = 0,
+      Dp = 1,
+      polje = [0, 0, 1], // sredina slobodnog dela platna i pola njegove manje strane
+      pogoci = [],
+      zaklonjeno = [], // mesta pod dugmadi, gde natpisi ne idu
+      ucitava = false;
+    const sada = () => Date.now() + pomak;
+
+    // Kad se dovoljno udaljiš, pogled sam klizne sa satelita na planetu, a sa planete na Sunce.
+    function teziste(t, r) {
+      if (t === T.sunce) return [0, 0, 0];
+      const x = glatko(
+        ogr(Math.log(r / (1.4 * duz(t.oko ? t.rel || [1e-4, 0, 0] : t.p))) / Math.log(4), 0, 1)
+      );
+      if (!x) return t.p;
+      const u = teziste(t.oko || T.sunce, r);
+      return zbir(mnozi(t.p, 1 - x), u, x);
+    }
+
+    const blizu = t => {
+        if (t === T.stanica) return 14000 / AJ;
+        if (!lopta(t)) return t.oko ? duz(t.rel) * 1.3 : 0.05;
+        return t.r * (t.k === 'saturn' ? 6 : 5);
+      },
+      daleko = t => Math.max(t.r * 60, 1.3 * duz(t.oko ? t.rel : t.p)),
+      najblize = t => {
+        if (t === T.stanica) return 2500 / AJ;
+        if (!lopta(t)) return t.oko ? 3000 / AJ : 0.001;
+        return t.r * (t.k === 'saturn' ? 2.6 : t.k === 'uran' ? 2.3 : 1.3);
+      };
+
+    // Let po putanji koja se prvo udalji pa približi (van Vejk i Nij, 2003), da se vidi kuda se ide.
+    // Pri zumiranju kreće odmah (naglo), jer prati prste.
+    function leti(t, r, naglo) {
+      // stanica je pola vremena iza Zemlje, zato se pogled usput okrene na njenu stranu
+      const s = t === T.stanica && t !== sredina && t.rel && norm(t.rel),
+        novi = s && [Math.atan2(s[0], -s[1]) - 0.3, Math.acos(s[2])];
+      if (X.mirno) {
+        if (novi) [POZ.psi, POZ.nagib] = novi;
+        sredina = t;
+        Rv = r;
+        prljavo = true;
+        return;
+      }
+      const RO = 1.42,
+        c0 = put ? put.c : teziste(sredina, Rv),
+        w0 = Rv,
+        u1 = duz(zbir(teziste(t, r), c0, -1));
+      let duzina, gde;
+      if (u1 < Math.min(w0, r) * 1e-3) {
+        const k = Math.log(r / w0);
+        duzina = Math.abs(k) / RO;
+        gde = x => [x, w0 * Math.exp(k * x)];
+      } else {
+        const b = (w, s) => (r * r - w0 * w0 + s * RO ** 4 * u1 * u1) / (2 * w * RO * RO * u1),
+          r0 = -Math.asinh(b(w0, 1)),
+          r1 = -Math.asinh(b(r, -1));
+        duzina = (r1 - r0) / RO;
+        gde = x => {
+          const s = RO * x * duzina + r0;
+          return [
+            ((w0 / RO ** 2) * (Math.cosh(r0) * Math.tanh(s) - Math.sinh(r0))) / u1,
+            (w0 * Math.cosh(r0)) / Math.cosh(s),
+          ];
+        };
+      }
+      sredina = t;
+      const okret = novi && [Math.asin(Math.sin((novi[0] - POZ.psi) / 2)) * 2, novi[1] - POZ.nagib];
+      put = {
+        okret,
+        ugao: [POZ.psi, POZ.nagib],
+        c0,
+        c: c0,
+        gde,
+        r,
+        x: 0,
+        tok: naglo ? x => 1 - (1 - x) ** 3 : glatko,
+        traje: ogr(duzina * 230, 500, naglo ? 800 : 3600),
+      };
+    }
+
+    function izaberi(t, r) {
+      telo = t;
+      leti(
+        t || T.sunce,
+        r ??
+          (t
+            ? ['patuljasta', 'letelica', 'kometa', 'asteroid'].includes(t.vrsta) && !t.oko
+              ? daleko(t)
+              : blizu(t)
+            : 33)
+      );
+      pisi();
+      pisiCipove();
+      sve.hidden = true;
+    }
+
+    function zum(k) {
+      const r = ogr((put ? put.r : Rv) * k, najblize(sredina), 450);
+      if (put) return leti(sredina, r, true); // prsti prekidaju let
+      Rv = r;
+      prljavo = true;
+    }
+
+    // ---------- tekst ispod slike ----------
+    function pisi() {
+      const nebo = telo && (TELO[telo.k] || (telo === T.stanica && 'mss')),
+        z = telo && !X.mirno;
+      info.innerHTML = telo
+        ? `<h2>${telo.ime}</h2><em>${SISTEM_VRSTE[telo.vrsta][0]}</em><p>${
+            telo.opis
+          }</p><dl></dl><div class="sdug">${telo.o ? '<button data-p></button>' : ''}${
+            nebo && X.poId[nebo] ? '<button data-g>Gde je na nebu?</button>' : ''
+          }</div>`
+        : `<h2>Sunčev sistem</h2><em>Uživo</em><p>Razdaljine i veličine su prave. Zato su planete izdaleka samo tačke, a veliki deo je prazan prostor. Dodirni telo da odeš do njega.</p>`;
+      if (z) info.animate({ opacity: [0, 1] }, 250);
+      if (nebo && X.poId[nebo]) info.querySelector('[data-g]').onclick = () => D.naNebo(nebo);
+      zadnjiTekst = 0;
+      prljavo = true;
+    }
+
+    function pisiBrojeve() {
+      const d = new Date(sada()),
+        zivo = Math.abs(pomak) < 1000;
+      q('.svreme b').textContent = zivo
+        ? 'Uživo, ' + d.toLocaleTimeString('sr-Latn-RS', { hour: '2-digit', minute: '2-digit' })
+        : d.toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' });
+      q('.svreme span').textContent = zivo
+        ? d.toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' })
+        : brzina
+        ? 'vreme ubrzano'
+        : 'pauza';
+      if (!telo) return;
+      info.querySelector('dl').innerHTML = podaci(telo)
+        .map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`)
+        .join('');
+      const p = info.querySelector('[data-p]');
+      if (!p) return;
+      const prilazi = Rv > Math.sqrt(blizu(telo) * daleko(telo));
+      p.textContent = prilazi ? 'Priđi bliže' : 'Vidi putanju';
+      p.onclick = () => leti(telo, prilazi ? blizu(telo) : daleko(telo));
+    }
+
+    function pisiCipove() {
+      const uz = telo && (telo.oko || telo),
+        l = [];
+      for (const k of ['sunce', ...PLANETE]) {
+        l.push(T[k]);
+        if (uz === T[k]) l.push(...SVA.filter(t => t.oko === uz && t.rel));
+      }
+      if (telo && !l.includes(telo)) l.push(telo);
+      cip.innerHTML =
+        `<button data-sve>${D.ik(
+          'M4 6h16M4 12h16M4 18h16'
+        )}Spisak</button><button data-t="" aria-pressed="${!telo}">Ceo sistem</button>` +
+        l
+          .map(
+            t =>
+              `<button data-t="${t.k}" aria-pressed="${t === telo}"${
+                t.oko ? ' class="mali"' : ''
+              }><i style="background:${t.boja}"></i>${t.ime}</button>`
+          )
+          .join('');
+      vezi(cip);
+      cip.querySelector('[data-sve]').onclick = pisiSve;
+      const s = cip.querySelector('[aria-pressed=true]');
+      cip.scrollTo({
+        left: s.offsetLeft - cip.clientWidth / 2 + s.offsetWidth / 2,
+        behavior: X.mirno ? 'auto' : 'smooth',
+      });
+    }
+
+    const vezi = r =>
+      r.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => izaberi(T[b.dataset.t] || null)));
+
+    function pisiSve() {
+      sve.innerHTML =
+        '<h2>Šta je na mapi</h2>' +
+        Object.keys(SISTEM_VRSTE)
+          .map(v => {
+            const l = SVA.filter(t => t.vrsta === v && (!t.oko || t.rel));
+            return `<h3>${SISTEM_VRSTE[v][1]}</h3><div>${l
+              .map(
+                t =>
+                  `<button data-t="${t.k}"><i style="background:${t.boja}"></i><b>${t.ime}</b><span>${
+                    t.oko ? t.oko.ime : t === T.sunce ? 'u sredini' : br(duz(t.p), 1) + ' AJ od Sunca'
+                  }</span></button>`
+              )
+              .join('')}</div>`;
+          })
+          .join('') +
+        '<p>Tačke u pojasu između Marsa i Jupitera, uz Jupiterovu putanju i iza Neptuna su pravi asteroidi. Komete imaju rep samo dok su blizu Sunca, a dužina repa je približna. AJ je prosečna daljina od Zemlje do Sunca, oko 150 miliona km.</p>';
+      vezi(sve);
+      sve.hidden = false;
+      sve.scrollTop = 0;
+    }
+
+    // ---------- vreme ----------
+    el_brzine().forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          if (!i) {
+            povratak = pomak && !X.mirno ? { od: pomak, x: 0 } : null;
+            if (!povratak) pomak = 0;
+            brzina = 0;
+          } else {
+            povratak = null;
+            brzina = brzina === BRZINE[i][1] ? 0 : BRZINE[i][1]; // drugi dodir je pauza
+          }
+          oznaciBrzinu();
+          prljavo = true;
+        })
+    );
+    function el_brzine() {
+      return document.querySelectorAll('#deca [data-b]');
+    }
+    function oznaciBrzinu() {
+      el_brzine().forEach((b, i) =>
+        b.setAttribute('aria-pressed', i ? brzina === BRZINE[i][1] : !brzina && (!pomak || !!povratak))
+      );
+      zadnjiTekst = 0;
+    }
+
+    // ---------- prsti, točkić i tastatura ----------
+    const prsti = new Map();
+    let pocetak = null,
+      pomeren = 0; // kad je prst poslednji put pomeren
+    const okreni = (dx, dy) => {
+      POZ.psi -= dx * 0.0065;
+      POZ.nagib = ogr(POZ.nagib - dy * 0.0065, 0, pi);
+      prljavo = true;
+    };
+    c.onpointerdown = e => {
+      c.setPointerCapture(e.pointerId);
+      prsti.set(e.pointerId, [e.clientX, e.clientY]);
+      zamah = [0, 0];
+      pocetak = prsti.size === 1 ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+    };
+    c.onpointermove = e => {
+      const p = prsti.get(e.pointerId);
+      if (!p) return;
+      const n = [e.clientX, e.clientY];
+      if (prsti.size === 1) {
+        if (pocetak && Math.hypot(n[0] - pocetak.x, n[1] - pocetak.y) > 8) pocetak = null;
+        if (!pocetak) {
+          okreni(n[0] - p[0], n[1] - p[1]);
+          zamah = [n[0] - p[0], n[1] - p[1]];
+          pomeren = e.timeStamp;
+        }
+      } else {
+        const drugi = [...prsti].find(([id]) => id !== e.pointerId)[1],
+          pre = [p[0] - drugi[0], p[1] - drugi[1]],
+          posle = [n[0] - drugi[0], n[1] - drugi[1]];
+        zum(Math.hypot(...pre) / Math.max(1, Math.hypot(...posle)));
+        const ugao = Math.atan2(pre[0] * posle[1] - pre[1] * posle[0], pre[0] * posle[0] + pre[1] * posle[1]);
+        POZ.psi += POZ.nagib < pi / 2 ? ugao : -ugao; // odozdo se vidi kao u ogledalu
+      }
+      prsti.set(e.pointerId, n);
+    };
+    const pusti = e => {
+      prsti.delete(e.pointerId);
+      if (pocetak && e.type === 'pointerup' && e.timeStamp - pocetak.t < 500) dodir(e.clientX, e.clientY);
+      pocetak = null;
+      if (prsti.size || X.mirno || e.timeStamp - pomeren > 60) zamah = [0, 0];
+    };
+    c.onpointerup = c.onpointercancel = pusti;
+    c.addEventListener(
+      'wheel',
+      e => {
+        e.preventDefault();
+        zum(Math.exp(ogr(e.deltaY, -120, 120) * 0.0022));
+      },
+      { passive: false }
+    );
+    c.onkeydown = e => {
+      const s = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key];
+      if (s) okreni(...s);
+      else if (e.key === '+' || e.key === '=') zum(0.8);
+      else if (e.key === '-') zum(1.25);
+      else return;
+      e.preventDefault();
+    };
+    for (const [d, k] of [
+      ['plus', 0.4],
+      ['minus', 2.5],
+    ])
+      q(`[data-${d}]`).onclick = () =>
+        leti(sredina, ogr((put ? put.r : Rv) * k, najblize(sredina), 450), true);
+
+    function dodir(x, y) {
+      const o = c.getBoundingClientRect();
+      let naj = null,
+        m = 30;
+      for (const [t, a, b, r] of pogoci) {
+        const d = Math.hypot(a / Dp - (x - o.left), b / Dp - (y - o.top)) - Math.min(r / Dp, 60);
+        if (d < m) {
+          m = d;
+          naj = t;
+        }
+      }
+      if (naj && naj !== telo) izaberi(naj);
+    }
+
+    // ---------- crtanje ----------
+    const zvezde = Object.values(X.poId)
+      .filter(o => o.vrsta === 'zvezda' && o.e)
+      .map(o => [ekl(...o.e), o.mag]);
+    const sirine = {};
+
+    function crtaj(t) {
+      const W = c.width,
+        H = c.height,
+        centar = put ? put.c : teziste(sredina, Rv),
+        px = polje[2] / Rv,
+        [cx, cy] = polje,
+        [cp, sp, cn, sn] = [Math.cos(POZ.psi), Math.sin(POZ.psi), Math.cos(POZ.nagib), Math.sin(POZ.nagib)],
+        desno = [cp, sp, 0],
+        gore = [-sp * cn, cp * cn, sn],
+        nama = [sp * sn, -cp * sn, cn], // iz ekrana ka oku
+        uPogled = v => [dot(v, desno), dot(v, gore), dot(v, nama)],
+        ekr = p => {
+          const d = zbir(p, centar, -1);
+          return [cx + dot(d, desno) * px, cy - dot(d, gore) * px, dot(d, nama) * px];
+        };
+      g.globalAlpha = 1;
+      g.fillStyle = '#04060f';
+      g.fillRect(0, 0, W, H);
+
+      // prave zvezde, samo kao pozadina
+      const f = Math.max(W, H) * 0.7;
+      g.fillStyle = '#dfe8ff';
+      for (const [e, mag] of zvezde) {
+        const z = -dot(e, nama);
+        if (z < 0.25) continue;
+        const x = cx + (dot(e, desno) / z) * f,
+          y = cy - (dot(e, gore) / z) * f;
+        if (x < 0 || y < 0 || x > W || y > H) continue;
+        const s = Dp * ogr(1.9 - mag * 0.28, 0.7, 2.3);
+        g.globalAlpha = ogr(0.75 - mag * 0.13, 0.14, 0.8);
+        g.fillRect(x - s / 2, y - s / 2, s, s);
+      }
+
+      // rojevi pravih asteroida
+      for (const r of rojevi) {
+        const s = Dp * (Rv < 0.3 ? 1.6 : 1.15);
+        g.fillStyle = r.boja;
+        g.globalAlpha = ogr(0.2 + 1.6 / Rv, 0.32, 0.65);
+        for (let i = 0; i < r.p.length; i += 3) {
+          const [x, y] = ekr([r.p[i], r.p[i + 1], r.p[i + 2]]);
+          if (x > 0 && y > 0 && x < W && y < H) g.fillRect(x - s / 2, y - s / 2, s, s);
+        }
+      }
+
+      // putanje
+      for (const o of SVA) {
+        if (!o.o) continue;
+        const vel = Math.abs(o.o.a) * px;
+        if (
+          o.oko
+            ? vel < 9 * Dp || vel > W * 60
+            : !(PLANETE.includes(o.k) || o === telo) || (vel < 9 * Dp && o !== telo)
+        )
+          continue;
+        if (o.vrsta === 'satelit' && vel < o.oko.r * px * 1.05) continue;
+        crtajPutanju(o, ekr, W, H);
+      }
+
+      // tela, od najdaljeg ka najbližem
+      const vidljiva = [];
+      for (const o of SVA) {
+        if (o.oko) {
+          if (!o.rel) continue;
+          const vel = duz(o.rel) * px;
+          if (o === T.stanica ? T.zemlja.r * px < 14 * Dp : vel < Math.max(o.oko.r * px, 4 * Dp) + 6 * Dp)
+            continue;
+          if (o === T.stanica ? brzina : (o.o.n || o.o.ug) * brzina * 1.93e-7 > 0.45) continue; // prebrzo da bi se pratilo
+        }
+        const [x, y, dub] = ekr(o.p),
+          pravi = o.r * px,
+          r = Math.max(pravi, Dp * { zvezda: 5, planeta: 3.6, patuljasta: 2.6 }[o.vrsta] || Dp * 2.2);
+        if (x < -r * 3 || y < -r * 3 || x > W + r * 3 || y > H + r * 3) {
+          if (o.vrsta !== 'zvezda') continue;
+        }
+        vidljiva.push({ o, x, y, dub, r, pravi });
+      }
+      vidljiva.sort((a, b) => a.dub - b.dub);
+      pogoci = [];
+      ucitava = false;
+      for (const v of vidljiva) {
+        crtajTelo(v, uPogled, t);
+        pogoci.push([v.o, v.x, v.y, v.r]);
+      }
+      natpisi(vidljiva);
+      lenjir(px);
+    }
+
+    function crtajPutanju(o, ekr, W, H) {
+      const pom = o.oko ? o.oko.p : null,
+        l = tackePutanje(o.o).map(p => ekr(pom ? zbir(p, pom) : p)),
+        m = 40 * Dp,
+        jaka = o === telo && o.r * polje[2] < 14 * Dp * Rv; // izbliza bi svetla linija smetala
+      g.strokeStyle = o.boja;
+      g.lineWidth = Dp * (jaka ? 1.8 : 1.15);
+      // iza tela je trag svetliji, pa se vidi kuda ide
+      for (const [od, do_, al] of [
+        [0, TAC * 0.55, 0.2],
+        [TAC * 0.55, TAC * 0.78, 0.34],
+        [TAC * 0.78, TAC, 0.62],
+        [TAC, 2 * TAC, 0.2],
+      ]) {
+        g.globalAlpha = Math.min(1, al * (jaka ? 1.6 : o.oko ? 0.85 : 1));
+        g.beginPath();
+        let spojen = false;
+        for (let i = Math.floor(od); i < Math.floor(do_); i++) {
+          const s = seci(l[i], l[i + 1], -m, -m, W + m, H + m);
+          if (!s) {
+            spojen = false;
+            continue;
+          }
+          if (!spojen || s[4]) g.moveTo(s[0], s[1]);
+          g.lineTo(s[2], s[3]);
+          spojen = !s[5];
+        }
+        g.stroke();
+      }
+    }
+
+    function sjaj(x, y, r, boja, al) {
+      const s = g.createRadialGradient(x, y, 0, x, y, r);
+      s.addColorStop(0, boja);
+      s.addColorStop(1, 'transparent');
+      g.globalAlpha = al;
+      g.fillStyle = s;
+      g.beginPath();
+      g.arc(x, y, r, 0, 7);
+      g.fill();
+    }
+
+    function crtajTelo({ o, x, y, r, pravi }, uPogled, t) {
+      if (o === T.sunce) sjaj(x, y, Math.max(34 * Dp, r * 2.6), 'rgba(255,196,84,.75)', 0.8);
+      if (o.vrsta === 'kometa') rep(o, x, y, uPogled);
+      if (pravi > 2.4 * Dp && lopta(o) && window.P3) {
+        g.globalAlpha = 1;
+        if (o.izgled) {
+          const [slika, nijansa, atm = 0] = o.izgled;
+          P3.dodaj(o.k, [0, 0, 0, atm ? 0 : 1.7, nijansa, atm, null, 0, 1, slika]);
+        }
+        const s = P3.crtaj(
+          g,
+          o.k,
+          x,
+          y,
+          pravi,
+          o === T.zemlja ? -130 : 0,
+          t,
+          null,
+          uPogled(o === T.sunce ? [0, 0, 1] : norm(mnozi(o.p, -1))),
+          osnova(o).flatMap(uPogled)
+        );
+        if (s === 1) return;
+        if (s === 0) ucitava = true;
+      }
+      if (o !== T.sunce && o.vrsta !== 'letelica') sjaj(x, y, r * 2.6, o.boja, 0.35);
+      g.globalAlpha = 1;
+      g.fillStyle = o.boja;
+      g.beginPath();
+      if (o.vrsta === 'letelica') {
+        const s = 3.4 * Dp;
+        g.moveTo(x, y - s);
+        g.lineTo(x + s, y);
+        g.lineTo(x, y + s);
+        g.lineTo(x - s, y);
+      } else g.arc(x, y, r, 0, 7);
+      g.fill();
+    }
+
+    // Tri ose tela: 90° istočno, severni pol i početni meridijan. Okretanje je pravo, a sateliti planeti uvek pokazuju istu stranu.
+    function osnova(o) {
+      let pol, nula;
+      if (TELO[o.k]) {
+        const mir = brzina > 86400 * 5 ? Math.floor(sada() / 864e5) * 864e5 : sada(), // pri velikoj brzini bi samo treperilo
+          s = A.RotationAxis(TELO[o.k], new Date(mir)),
+          w = s.spin * R,
+          ra = s.ra * 15 * R,
+          sever = [s.north.x, s.north.y, s.north.z],
+          cvor = [-Math.sin(ra), Math.cos(ra), 0];
+        nula = ekl(...zbir(mnozi(cvor, Math.cos(w)), puta(sever, cvor), Math.sin(w)));
+        pol = ekl(...sever);
+      } else if (o.oko) {
+        pol = norm(puta(o.o.P, o.o.Q));
+        const ka = mnozi(o.rel, -1);
+        nula = norm(zbir(ka, pol, -dot(ka, pol)));
+      } else {
+        pol = [0, 0, 1];
+        nula = [1, 0, 0];
+      }
+      return [puta(pol, nula), pol, nula];
+    }
+
+    function rep(o, x, y, uPogled) {
+      const d = duz(o.p);
+      if (d > 4) return;
+      const v = uPogled(norm(o.p)),
+        l = Math.max((polje[2] / Rv) * Math.min(0.6, 0.22 / d), 30 * Dp),
+        ex = x + v[0] * l,
+        ey = y - v[1] * l,
+        n = Math.hypot(ex - x, ey - y) || 1,
+        s = Math.min(l * 0.13, 60 * Dp),
+        nx = (-(ey - y) / n) * s,
+        ny = ((ex - x) / n) * s,
+        b = g.createLinearGradient(x, y, ex, ey);
+      b.addColorStop(0, o.boja);
+      b.addColorStop(1, 'transparent');
+      g.globalAlpha = ogr(1.3 - d * 0.28, 0.15, 0.85);
+      g.fillStyle = b;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(ex + nx, ey + ny);
+      g.lineTo(ex - nx, ey - ny);
+      g.fill();
+    }
+
+    const RED = ['zvezda', 'planeta', 'patuljasta', 'satelit', 'kometa', 'letelica', 'asteroid'];
+    function natpisi(l) {
+      const zauzeto = [...zaklonjeno];
+      g.textAlign = 'center';
+      g.lineJoin = 'round';
+      l = [...l].sort(
+        (a, b) =>
+          (b.o === telo) - (a.o === telo) ||
+          RED.indexOf(a.o.vrsta) - RED.indexOf(b.o.vrsta) ||
+          duz(b.o.p) - duz(a.o.p)
+      );
+      for (const { o, x, y, r } of l) {
+        const v = (o.vrsta === 'planeta' || o.vrsta === 'zvezda' || o === telo ? 15 : 12.5) * Dp;
+        g.font = `600 ${v}px "Baloo 2",sans-serif`;
+        const w = (sirine[o.k + v] ??= g.measureText(o.ime).width) / 2 + 3 * Dp,
+          yy = y + r + v,
+          xx = ogr(x, w + 2 * Dp, c.width - w - 2 * Dp),
+          okvir = [xx - w, yy - v, xx + w, yy + 3 * Dp];
+        if (o === telo) {
+          g.globalAlpha = 0.9;
+          g.strokeStyle = '#ffcf33';
+          g.lineWidth = 1.6 * Dp;
+          g.beginPath();
+          g.arc(x, y, r + 6 * Dp, 0, 7);
+          if (r < 14 * Dp) g.stroke();
+        } else if (
+          r > polje[2] * 0.6 ||
+          zauzeto.some(z => okvir[0] < z[2] && okvir[2] > z[0] && okvir[1] < z[3] && okvir[3] > z[1])
+        )
+          continue;
+        zauzeto.push(okvir);
+        g.globalAlpha = o === telo || o.vrsta === 'planeta' || o.vrsta === 'zvezda' ? 1 : 0.8;
+        g.lineWidth = 3 * Dp;
+        g.strokeStyle = 'rgba(4,6,15,.8)';
+        g.strokeText(o.ime, xx, yy);
+        g.fillStyle = o === telo ? '#ffcf33' : '#fff';
+        g.fillText(o.ime, xx, yy);
+      }
+    }
+
+    // najveći okrugao broj koji staje u stotinak tačaka
+    function lenjir(px) {
+      const staje = (110 * Dp) / px,
+        uAj = staje > 0.2,
+        n = uAj ? staje : staje * AJ,
+        d = 10 ** Math.floor(Math.log10(n)),
+        k = [5, 2, 1].find(x => x * d <= n) * d;
+      q('.srazm span').textContent = uAj
+        ? br(k, 1) + ' AJ'
+        : k >= 1e6
+        ? `${br(k / 1e6)} mil. km`
+        : br(k) + ' km';
+      q('.srazm i').style.width = ((uAj ? k : k / AJ) * px) / Dp + 'px';
+    }
+
+    function velicina() {
+      if (!c.isConnected) return mera.disconnect(); // strana je u međuvremenu zatvorena
+      const o = c.getBoundingClientRect(),
+        d = Math.min(2, devicePixelRatio || 1),
+        w = Math.round(o.width * d),
+        h = Math.round(o.height * d);
+      Dp = d;
+      if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+      }
+      const p = q('.sdole').getBoundingClientRect(),
+        sa = p.width < o.width * 0.7, // položen telefon i računar: tekst je sa strane
+        vrh = q('.svreme').getBoundingClientRect().bottom - o.top,
+        [x0, x1, y0, y1] = sa ? [p.right - o.left, o.width, 0, o.height] : [0, o.width, vrh, p.top - o.top];
+      c.parentNode.style.setProperty('--dole', (sa ? 10 : o.height - y1) + 'px');
+      c.parentNode.style.setProperty('--levo', x0 + 'px');
+      zaklonjeno = ['.srazm', '.szum', '.svreme', '[data-n]', '[data-x]'].map(s => {
+        const e = q(s).getBoundingClientRect();
+        return [e.left - o.left, e.top - o.top, e.right - o.left, e.bottom - o.top].map(x => x * d);
+      });
+      polje = [((x0 + x1) / 2) * d, ((y0 + y1) / 2) * d, (Math.min(x1 - x0, y1 - y0) / 2) * d * 0.92];
+      prljavo = true;
+    }
+    const mera = new ResizeObserver(velicina);
+    mera.observe(c);
+    mera.observe(q('.sdole'));
+
+    function kadar(t, d) {
+      if (!B) return;
+      if (povratak) {
+        povratak.x = Math.min(1, povratak.x + d / 900);
+        pomak = povratak.od * (1 - glatko(povratak.x));
+        if (povratak.x === 1) {
+          povratak = null;
+          pomak = 0;
+          zadnjiTekst = 0;
+        }
+      }
+      if (brzina) {
+        pomak += brzina * d;
+        if (sada() > KRAJ) {
+          brzina = 0;
+          oznaciBrzinu();
+        }
+      }
+      const krece = brzina || povratak;
+      if (!prsti.size && Math.hypot(...zamah) > 0.2) {
+        okreni(...zamah);
+        zamah = zamah.map(x => x * 0.94 ** (d / 16));
+      }
+      if (
+        !(
+          krece ||
+          put ||
+          prljavo ||
+          ucitava ||
+          t - zadnjiCrtez > (T.sunce.r / Rv > 0.05 && sredina === T.sunce ? 40 : 250)
+        )
+      )
+        return;
+      if (krece || t - zadnjiRacun > 240) {
+        izracunaj(sada());
+        zadnjiRacun = t;
+      }
+      if (put) {
+        put.x = Math.min(1, put.x + d / put.traje);
+        const [f, w] = put.gde(put.tok(put.x)),
+          kraj = teziste(sredina, put.r);
+        Rv = put.x === 1 ? put.r : w;
+        put.c = zbir(mnozi(put.c0, 1 - f), kraj, f);
+        if (put.okret) {
+          POZ.psi = put.ugao[0] + put.okret[0] * glatko(put.x);
+          POZ.nagib = put.ugao[1] + put.okret[1] * glatko(put.x);
+        }
+        if (put.x === 1) put = null;
+      }
+      prljavo = false;
+      zadnjiCrtez = t;
+      crtaj(t);
+      if (t - zadnjiTekst > 400) {
+        zadnjiTekst = t;
+        pisiBrojeve();
+      }
+    }
+
+    const kreni = () => {
+      izracunaj(sada());
+      velicina();
+      pisi();
+      pisiCipove();
+      leti(T.sunce, 6.4);
+      D.petlja(kadar, true);
+      window.__sistem.proba = {
+        T,
+        izaberi,
+        izracunaj,
+        naEkranu: k =>
+          pogoci
+            .find(p => p[0].k === k)
+            ?.slice(1, 3)
+            .map(x => x / Dp),
+        stanje: () => ({
+          psi: POZ.psi,
+          Rv,
+          telo: telo?.k,
+          pomak,
+          brzina,
+          put: !!put,
+          px: polje[2] / Rv,
+          polje,
+          Dp,
+        }),
+        dubina: k =>
+          dot(T[k].rel, [
+            Math.sin(POZ.psi) * Math.sin(POZ.nagib),
+            -Math.cos(POZ.psi) * Math.sin(POZ.nagib),
+            Math.cos(POZ.nagib),
+          ]),
+        gledaj: (psi, nagib) => Object.assign(POZ, { psi, nagib }),
+        postavi: x => {
+          pomak = x - Date.now();
+          izracunaj(x);
+          prljavo = true;
+        },
+      };
+    };
+    if (B) kreni();
+    else
+      ucitaj()
+        .then(() => c.isConnected && kreni())
+        .catch(
+          () =>
+            (info.innerHTML =
+              '<h2>Sunčev sistem</h2><p>Podaci nisu učitani. Proveri internet, pa pokušaj ponovo.</p>')
+        );
+  }
+
+  // deo duži unutar pravougaonika; platno loše crta tačke koje su milionima tačaka daleko
+  function seci([ax, ay], [bx, by], x0, y0, x1, y1) {
+    let a = 0,
+      b = 1;
+    const dx = bx - ax,
+      dy = by - ay;
+    for (const [p, r] of [
+      [-dx, ax - x0],
+      [dx, x1 - ax],
+      [-dy, ay - y0],
+      [dy, y1 - ay],
+    ]) {
+      if (p === 0) {
+        if (r < 0) return null;
+        continue;
+      }
+      const t = r / p;
+      if (p < 0) a = Math.max(a, t);
+      else b = Math.min(b, t);
+      if (a > b) return null;
+    }
+    return [ax + dx * a, ay + dy * a, ax + dx * b, ay + dy * b, a > 0, b < 1];
+  }
+
+  // mala slika za početnu stranu: prave planete na pravim mestima, od Merkura do Marsa
+  let mini = null;
+  function slicica(k, t) {
+    mini ??= ['merkur', 'venera', 'zemlja', 'mars'].map(p => {
+      const s = A.HelioState(TELO[p], new Date());
+      return { boja: T[p].boja, o: putanjaIz(ekl(s.x, s.y, s.z), ekl(s.vx, s.vy, s.vz), GM) };
+    });
+    const g = k.getContext('2d'),
+      W = k.width,
+      m = W * 0.27,
+      ekr = p => [W / 2 + p[0] * m, W / 2 - p[1] * m * 0.62];
+    g.clearRect(0, 0, W, W);
+    const s = g.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W * 0.2);
+    s.addColorStop(0, '#fff3c4');
+    s.addColorStop(0.25, '#ffc24a');
+    s.addColorStop(1, 'transparent');
+    g.fillStyle = s;
+    g.fillRect(0, 0, W, W);
+    for (const { boja, o } of mini) {
+      g.strokeStyle = 'rgba(255,255,255,.35)';
+      g.lineWidth = W / 130;
+      g.beginPath();
+      for (let i = 0; i <= 60; i++) g.lineTo(...ekr(naPutanji(o, (i / 30) * pi)));
+      g.stroke();
+      const [x, y] = ekr(naPutanji(o, o.E + (t / 1000) * 0.25 * o.a ** -1.5));
+      g.fillStyle = boja;
+      g.beginPath();
+      g.arc(x, y, W / 32, 0, 7);
+      g.fill();
+    }
+  }
+
+  window.__sistem = { otvori, slicica, anomalija };
+}

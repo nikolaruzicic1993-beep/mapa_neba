@@ -1,5 +1,5 @@
 // Čuva aplikaciju u telefonu da radi bez interneta. Pri svakoj izmeni fajlova povećaj broj verzije.
-const V = 'mapa-neba-32',
+const V = 'mapa-neba-33',
   F = [
     './',
     'index.html',
@@ -9,6 +9,9 @@ const V = 'mapa-neba-32',
     'deca.css',
     'deca.js',
     'deca-tekstovi.js',
+    'sistem.js',
+    'sistem-tela.js',
+    'sistem.json',
     'planete3d.js',
     'g-andromeda.webp',
     'g-put.webp',

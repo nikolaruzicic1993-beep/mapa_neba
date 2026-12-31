@@ -1,4 +1,4 @@
-/* Izgled dela „Svemir za decu“ */
+/* Izgled dela „Svemir“ */
 #deca {
   position: fixed;
   inset: 0;
@@ -100,7 +100,7 @@
 .dkar {
   position: relative;
   overflow: hidden;
-  min-height: 122px;
+  min-height: 112px;
   flex: 1;
   max-height: 220px;
   text-align: left;
@@ -587,5 +587,261 @@
     padding-left: calc(var(--l) + 64px);
     padding-right: calc(var(--r) + 64px);
     max-width: 700px;
+  }
+}
+
+/* ---------- živi Sunčev sistem ---------- */
+.dpoc .dkar:first-of-type {
+  grid-column: 1/-1;
+}
+#deca .dsis {
+  height: 100%;
+  position: relative;
+  background: #04060f;
+  color: #fff;
+  --mutno: rgb(16 21 46 / 0.94);
+}
+.dsis canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.svreme {
+  position: absolute;
+  top: calc(var(--t) + 12px);
+  left: calc(var(--l) + 62px);
+  right: calc(var(--r) + 62px);
+  text-align: center;
+  line-height: 1.15;
+  pointer-events: none;
+  text-shadow: 0 0 8px #04060f;
+}
+.svreme b {
+  display: block;
+  font-size: 21px;
+}
+.svreme span {
+  font-size: 16px;
+  color: #c3cae6;
+}
+.sdole {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 14px 0 calc(var(--b) + 12px);
+  background: var(--mutno);
+  border-radius: 28px 28px 0 0;
+  display: grid;
+  gap: 10px;
+}
+.sinfo,
+.sbrz,
+.scip {
+  padding: 0 var(--r) 0 var(--l);
+}
+.sinfo h2 {
+  display: inline;
+}
+#deca .sinfo h2 {
+  font-size: 27px;
+}
+.sinfo em {
+  font-style: normal;
+  font-size: 16px;
+  color: #ffcf33;
+  margin-left: 8px;
+}
+.sinfo p {
+  font-size: 17px;
+  line-height: 1.25;
+}
+.sinfo dl {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin: 8px 0 0;
+}
+.sinfo dt {
+  font-size: 13.5px;
+  line-height: 1.1;
+  color: #aeb7da;
+}
+.sinfo dd {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sdug {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+#deca :is(.sdug, .sbrz, .scip, .ssve) button {
+  --k: #2b3566;
+  --dub: 4px;
+  color: #fff;
+  border-radius: 16px;
+  font-size: 16px;
+  line-height: 1.1;
+  min-height: 44px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+#deca .sdug button {
+  flex: 1;
+  --k: #ffcf33;
+  color: #1b1440;
+}
+.sbrz {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+#deca .sbrz button {
+  padding: 6px 2px;
+  font-size: clamp(13px, 3.9vw, 16px);
+}
+#deca :is(.sbrz, .scip) button[aria-pressed='true'] {
+  --k: #fff;
+  color: #1b1440;
+}
+.scip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.scip button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#deca .scip .mali {
+  --k: #1d2549;
+}
+.scip svg {
+  width: 20px;
+  height: 20px;
+}
+.scip i,
+.ssve i {
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.22);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+.szum {
+  position: absolute;
+  right: var(--r);
+  bottom: calc(var(--dole, 260px) + 14px);
+  display: grid;
+  gap: 14px;
+}
+.szum button {
+  width: 48px;
+  height: 48px;
+  --k: #2b3566;
+  --dub: 4px;
+  color: #fff;
+  border-radius: 50% !important;
+  display: grid;
+  place-items: center;
+}
+.srazm {
+  position: absolute;
+  left: calc(var(--levo, 0px) + var(--l));
+  bottom: calc(var(--dole, 260px) + 14px);
+  font-size: 15px;
+  line-height: 1.2;
+  pointer-events: none;
+  text-shadow: 0 0 6px #04060f;
+}
+.srazm i {
+  display: block;
+  height: 7px;
+  border: 2px solid #fff;
+  border-top: 0;
+}
+.ssve {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #0b1026;
+  padding: calc(var(--t) + 20px) var(--r) calc(var(--b) + 24px) var(--l);
+}
+.ssve > * {
+  max-width: 760px;
+  margin-inline: auto !important;
+}
+#deca .ssve h2 {
+  font-size: 30px;
+  text-align: center;
+  padding: 0 60px;
+  min-height: 46px;
+}
+.ssve h3 {
+  font: 700 20px/1.2 'Baloo 2', system-ui, sans-serif;
+  color: #ffcf33;
+  margin: 18px 0 8px;
+}
+.ssve div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 12px 10px;
+}
+#deca .ssve button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 8px;
+  text-align: left;
+  white-space: normal;
+}
+.ssve button span {
+  grid-column: 2;
+  font-size: 14px;
+  font-weight: 500;
+  color: #c3cae6;
+}
+.ssve p {
+  font-size: 16px;
+  color: #c3cae6;
+  margin-top: 18px !important;
+}
+@media (min-width: 760px), (orientation: landscape) and (max-height: 500px) {
+  .sdole {
+    right: auto;
+    top: 0;
+    width: min(44%, 380px);
+    border-radius: 0;
+    padding-top: calc(var(--t) + 78px);
+    align-content: end;
+    overflow-y: auto;
+  }
+  .svreme {
+    left: 44%;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .sdole {
+    padding-top: calc(var(--t) + 12px);
+  }
+  .sinfo::before {
+    content: '';
+    float: left;
+    width: 68px;
+    height: 62px;
   }
 }

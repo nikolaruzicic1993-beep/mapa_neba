@@ -388,20 +388,22 @@
       ? 'Podaci o putanji su prestari. Osveži ih u podešavanjima.'
       : 'Za ovaj datum ne može da se izračuna kad stanica prelazi. Putanja važi najviše 30 dana pre i posle poslednjih podataka.';
 
+  // položaj od centra Zemlje u km, u ekvatorskom sistemu tog datuma
+  const stanicaKm = d => (sat && starost(d.getTime()) <= 30 && satellite.propagate(sat, d)?.position) || null;
+
   function stanicaU(d, bezSunca) {
-    if (!sat || starost(d.getTime()) > 30) return null;
-    const pv = satellite.propagate(sat, d);
-    if (!pv || !pv.position) return null;
+    const poz = stanicaKm(d);
+    if (!poz) return null;
     const gm = satellite.gstime(d),
       l = satellite.ecfToLookAngles(
         { latitude: posm.latitude * R, longitude: posm.longitude * R, height: 0.15 },
-        satellite.eciToEcf(pv.position, gm)
+        satellite.eciToEcf(poz, gm)
       );
     const o = { az: (l.azimuth / R + 360) % 360, alt: l.elevation / R, km: l.rangeSat };
     if (!bezSunca) {
       const s = A.RotateVector(A.Rotation_EQJ_EQD(d), A.GeoVector('Sun', d, false)),
         u = norm([s.x, s.y, s.z]),
-        p = [pv.position.x, pv.position.y, pv.position.z],
+        p = [poz.x, poz.y, poz.z],
         k = dot(p, u);
       o.sunce = k > 0 || Math.hypot(...cross(p, u)) > 6378;
     }
@@ -3220,6 +3222,7 @@
     poId,
     telo,
     mss,
+    stanicaKm,
     prelazi,
     vreme,
     daljina,

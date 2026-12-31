@@ -1,4 +1,4 @@
-// Svemir za decu: početna, šetnja kroz planete, priče o sazvežđima, kviz.
+// Deo „Svemir“ (do 1.31 „Za decu“): početna, šetnja kroz planete, priče o sazvežđima, kviz.
 {
   const X = window.__nebo,
     el = document.getElementById('deca'),
@@ -489,7 +489,7 @@
     stop();
     el.innerHTML = `<div class="dnav">${
       nazad ? `<button data-n aria-label="Nazad">${NAZAD}</button>` : '<span></span>'
-    }<button data-x aria-label="Izađi iz dečjeg dela">${ZATV}</button></div>${html}`;
+    }<button data-x aria-label="Nazad na mapu neba">${ZATV}</button></div>${html}`;
     if (nazad) q('[data-n]').onclick = nazad;
     q('[data-x]').onclick = izadji;
   }
@@ -559,7 +559,8 @@
 
   function pocetna() {
     const z = X.mem.get('zvezdice', 0);
-    okvir(`<div class="dstr"><div class="dpoc"><h1>Svemir za decu</h1>
+    okvir(`<div class="dstr"><div class="dpoc"><h1>Svemir</h1>
+    <button class="dkar" data-k="u" style="--k:#33278f"><b>Sunčev sistem</b><span>Gde je ko baš sada?</span><canvas></canvas></button>
     <button class="dkar" data-k="p" style="--k:#d63a1e"><b>Planete</b><span>Obiđi ih redom i zavrti svaku</span><canvas></canvas></button>
     <button class="dkar" data-k="s" style="--k:#17307a"><b>Priče</b><span>Ko živi među zvezdama?</span><canvas></canvas></button>
     <button class="dkar" data-k="v" style="--k:#6b1d52"><b>Veličina</b><span>Koliko je svemir velik?</span><canvas></canvas></button>
@@ -574,11 +575,12 @@
           }`
         : 'Skupi svih osam zvezdica'
     }</span><canvas></canvas></button></div></div>`);
-    const c = [...el.querySelectorAll('canvas')].map(c => platno(c, 190));
+    const [sis, ...c] = [...el.querySelectorAll('canvas')].map(c => platno(c, 190));
     c[2].style.mixBlendMode = 'screen';
     let a = 0;
     petlja((t, d) => {
       a += d * 0.012;
+      __sistem.slicica(sis, t);
       planeta(c[0], 'saturn', a, 1.02, t);
       sazv(c[1], 'Ori', 1, t);
       c[2].getContext('2d').clearRect(0, 0, c[2].width, c[2].width);
@@ -594,6 +596,7 @@
       );
       planeta(c[3], 'zemlja', a, 0.8, t);
     });
+    q('[data-k=u]').onclick = () => __sistem.otvori();
     q('[data-k=v]').onclick = velicine;
     q('[data-k=p]').onclick = () => planete(0);
     q('[data-k=s]').onclick = price;
@@ -2220,5 +2223,5 @@
     pitanje();
   }
 
-  window.__deca = { udji, planete, prica, price, kviz, velicine, D_KVIZ };
+  window.__deca = { okvir, petlja, ik, naNebo, pocetna, udji, planete, prica, price, kviz, velicine, D_KVIZ };
 }

@@ -214,7 +214,7 @@ void main(){
     zivo = false;
     kadZatreba();
   }); // telefon ume da oduzme 3D dok je aplikacija u pozadini; tada nov možda ne može odmah da se napravi
-  // [vrsta, nagib ose, nagib ka nama, reljef, boja atmosfere, jačina, druga tekstura, početni okret, zasićenost]; bez atmosfere je boja atmosfere nijansa tla
+  // [vrsta, nagib ose, nagib ka nama, reljef, boja atmosfere, jačina, druga tekstura, početni okret, zasićenost, čija slika]; bez atmosfere je boja atmosfere nijansa tla
   const D = 1 / 256,
     P = {
       sunce: [2, 7, 0, 0, [1, 0.6, 0.2], 0],
@@ -254,7 +254,7 @@ void main(){
   }
   const par = k => {
     const p = P[k];
-    return [ucitaj('t-' + k + '.webp'), p[6] ? ucitaj(p[6], k === 'saturn') : null];
+    return [ucitaj('t-' + (p[9] || k) + '.webp'), p[6] ? ucitaj(p[6], k === 'saturn') : null];
   };
   const puta = (a, b) =>
     b.map((_, i) => {
@@ -263,8 +263,8 @@ void main(){
       return a[r] * b[k] + a[r + 3] * b[k + 1] + a[r + 6] * b[k + 2];
     }); // matrice 3 x 3, po kolonama
   // Vraća 1 ako je nacrtano, 0 ako se slika još učitava, -1 ako ovde ne može.
-  function crtaj(g, k, x, y, R, ugao, t = 0, okret, svetlo = SVETLO) {
-    // središte i poluprečnik u tačkama platna; okret: matrica okretanja prstom; svetlo: jedinični pravac ka Suncu
+  function crtaj(g, k, x, y, R, ugao, t = 0, okret, svetlo = SVETLO, ose) {
+    // središte i poluprečnik u tačkama platna; okret: matrica okretanja prstom; svetlo: jedinični pravac ka Suncu; ose: prave ose tela umesto nagiba iz spiska (90° istočno, severni pol, nulti meridijan)
     const p = P[k];
     if (!zivo) return -1;
     const [a, b] = par(k);
@@ -298,11 +298,11 @@ void main(){
     gl.uniform3fv(u.L, svetlo);
     gl.uniform1i(u.vrsta, p[0]);
     // kolone: osa x, osa y (severni pol, nagnut udesno i ka nama), osa z
-    const M = [cz, -sz, 0, sz * cx, cz * cx, sx, -sz * sx, -cz * sx, cx];
+    const M = ose || [cz, -sz, 0, sz * cx, cz * cx, sx, -sz * sx, -cz * sx, cx];
     gl.uniformMatrix3fv(u.M, false, okret ? puta(okret, M) : M);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     g.drawImage(c, 0, c.height - W, W, W, x - R * S, y - R * S, R * S * 2, R * S * 2);
     return 1;
   }
-  return { crtaj, puta, ucitajSve: () => Object.keys(P).forEach(par) };
+  return { crtaj, puta, dodaj: (k, p) => (P[k] ??= p), ucitajSve: () => Object.keys(P).forEach(par) };
 }
