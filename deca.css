@@ -9,6 +9,33 @@
   font: 500 21px/1.35 'Baloo 2', system-ui, sans-serif;
   overflow: hidden;
 }
+/* izlaz: sadržaj se ugasi dok se ispod već vidi nebo; gde pregledač to ne ume, nestane odmah */
+#deca[hidden] {
+  opacity: 0;
+  scale: 0.96;
+  pointer-events: none;
+  transition: opacity 0.22s, scale 0.22s, display 0.22s allow-discrete;
+}
+/* nova strana dođe odozdo, a polja jedno za drugim */
+.dstr,
+.dplan,
+.dcit,
+.dvs {
+  animation: stigne 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.dkar,
+.dgrid button {
+  animation: stigne 0.45s cubic-bezier(0.34, 1.5, 0.64, 1) backwards;
+}
+:is(.dkar, .dgrid button):nth-of-type(2) {
+  animation-delay: 0.06s;
+}
+:is(.dkar, .dgrid button):nth-of-type(3) {
+  animation-delay: 0.12s;
+}
+:is(.dkar, .dgrid button):nth-of-type(n + 4) {
+  animation-delay: 0.18s;
+}
 #deca h1,
 #deca h2 {
   font: 800 42px/1.02 'Baloo 2', system-ui, sans-serif;
@@ -325,10 +352,12 @@
   padding: 8px 18px;
 }
 .dodg button.da {
+  animation: skok 0.5s;
   --k: #12805c;
   color: #fff;
 }
 .dodg button.ne {
+  animation: odmahne 0.4s;
   --k: #f0b9a5;
   color: #5b1a08;
 }
@@ -354,6 +383,34 @@
 }
 .dzv svg.ima {
   fill: #d63a1e;
+}
+.dzv svg.nova,
+.kraj .dzv svg.ima {
+  animation: zasija 0.6s cubic-bezier(0.34, 1.8, 0.64, 1) backwards;
+  animation-delay: calc(var(--i) * 0.09s);
+}
+.dzv svg.nova {
+  animation-delay: 0.15s;
+}
+@keyframes skok {
+  40% {
+    scale: 1.05;
+  }
+}
+@keyframes odmahne {
+  25%,
+  75% {
+    translate: -7px 0;
+  }
+  50% {
+    translate: 7px 0;
+  }
+}
+@keyframes zasija {
+  from {
+    scale: 0;
+    rotate: -140deg;
+  }
 }
 .dkviz .obj {
   min-height: 3.8em;

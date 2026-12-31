@@ -506,12 +506,19 @@
     X.S.pauza = true;
     el.hidden = false;
     pocetna();
+    if (X.mirno) return;
+    const r = document.getElementById('bDeca').getBoundingClientRect(),
+      gde = ` at ${r.x + r.width / 2}px ${r.y + r.height / 2}px)`; // otvara se iz dugmeta koje je pritisnuto
+    el.animate(
+      { clipPath: ['circle(24px' + gde, 'circle(150%' + gde] },
+      { duration: 480, easing: 'ease-in-out' }
+    );
   }
 
   function izadji() {
     stop();
     el.hidden = true;
-    el.innerHTML = '';
+    setTimeout(() => el.hidden && (el.innerHTML = ''), 300); // posle izlaznog prelaza
     X.S.pauza = false;
     X.osvezi();
   }
@@ -2127,9 +2134,14 @@
       pit = mesaj([...mesaj(sl).slice(0, 4), ...mesaj(bez).slice(0, 4)]);
     let n = 0,
       tac = 0;
-    const zvez = () =>
+    const zvez = nova =>
       `<div class="dzv" role="img" aria-label="${tac} od ${pit.length} zvezdica">${pit
-        .map((_, i) => `<svg viewBox="0 0 24 24" class="${i < tac ? 'ima' : ''}">${ZV}</svg>`)
+        .map(
+          (_, i) =>
+            `<svg viewBox="0 0 24 24" style="--i:${i}" class="${i < tac ? 'ima' : ''}${
+              nova && i === tac - 1 ? ' nova' : ''
+            }">${ZV}</svg>`
+        )
         .join('')}</div>`;
     const pitanje = () => {
       const [p, t, x, obj, sli] = pit[n];
@@ -2164,7 +2176,7 @@
               if (o.textContent === t) o.classList.add('da');
             });
             if (!da) b.classList.add('ne');
-            q('.dzv').outerHTML = zvez();
+            q('.dzv').outerHTML = zvez(da);
             q('.obj').innerHTML = `<p><b>${da ? 'Bravo!' : 'Skoro!'}</b> ${esc(
               obj
             )}</p><button class="db" style="--k:#1b1440;color:#fff;margin-top:10px">${

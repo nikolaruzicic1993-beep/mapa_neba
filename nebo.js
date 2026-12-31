@@ -2649,6 +2649,7 @@
       }
       let_ = null;
       S.prati = true;
+      document.documentElement.toggleAttribute('data-prati', true);
       if (S.fov > 70) S.fov = 60;
       $('prati').setAttribute('aria-pressed', true);
       prljavo = true;
@@ -2663,6 +2664,7 @@
     removeEventListener('deviceorientationabsolute', senzor);
     removeEventListener('deviceorientation', senzor);
     S.prati = false;
+    document.documentElement.toggleAttribute('data-prati', false);
     S.poravnanje = null;
     cekaj = null;
     $('traka').hidden = $('mere').hidden = true;
