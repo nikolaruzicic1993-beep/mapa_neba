@@ -871,10 +871,7 @@
   const slike = {},
     slikaU = n => (slike[n] ??= Object.assign(new Image(), { src: n + '.webp' })),
     okej = i => i.complete && i.naturalWidth > 0;
-  const glad = (a, b, x) => {
-      x = Math.max(0, Math.min(1, (x - a) / (b - a)));
-      return x * x * (3 - 2 * x);
-    },
+  const glad = X.meko,
     hes = (i, k) => (Math.abs(Math.sin(i * 127.1 + k * 311.7)) * 43758.5453) % 1;
   const sjajU = {}; // sjaj se za svaku boju nacrta jednom, pa se samo uvećava
 

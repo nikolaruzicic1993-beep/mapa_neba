@@ -2063,9 +2063,10 @@
 
   // ---------- podešavanja ----------
   function pisiTle() {
-    const s = sat ? starost(Date.now()) : 99;
+    const s = sat ? starost(Date.now()) : 99,
+      n = Math.round(s);
     $('tleSad').textContent = `Podaci o putanji su stari ${
-      s < 1 ? 'manje od jednog dana' : br(Math.round(s)) + ' dana'
+      s < 1 ? 'manje od jednog dana' : br(n) + (n % 10 === 1 && n % 100 !== 11 ? ' dan' : ' dana')
     }. ${s > 10 ? 'Vreme prelaza može da odstupi, osveži ih.' : 'Dovoljno su sveži.'}`;
   }
 
@@ -2151,7 +2152,9 @@
   $('grad').oninput = gradovi;
 
   function gps() {
+    const pre = S.mesto; // ako se mesto u međuvremenu izabere ručno, zakasneo odgovor se zanemaruje
     const lose = () =>
+      S.mesto === pre &&
       poruka('Lokacija ovde nije dostupna. Izaberi grad sa spiska.', [
         [
           'Izaberi grad',
@@ -2165,6 +2168,7 @@
     if (!navigator.geolocation) return lose();
     navigator.geolocation.getCurrentPosition(
       p => {
+        if (S.mesto !== pre) return;
         const { latitude: la, longitude: lo } = p.coords,
           c = GRADOVI.map(c => [c, Math.hypot(c[1] - la, (c[2] - lo) * Math.cos(la * R))]).sort(
             (x, y) => x[1] - y[1]
@@ -2441,6 +2445,19 @@
     );
   }
 
+  function neGasiEkran() {
+    navigator.wakeLock?.request('screen').then(
+      w => {
+        budan?.release();
+        budan = w;
+        if (S.prati) return;
+        w.release(); // praćenje je ugašeno dok je telefon odgovarao
+        budan = null;
+      },
+      () => {}
+    );
+  }
+
   async function ukljuciPracenje() {
     try {
       if (typeof DeviceOrientationEvent === 'undefined') return poruka(NEMA);
@@ -2473,10 +2490,7 @@
       if (S.fov > 70) S.fov = 60;
       $('prati').setAttribute('aria-pressed', true);
       prljavo = true;
-      navigator.wakeLock?.request('screen').then(
-        w => (budan = w),
-        () => {}
-      );
+      neGasiEkran();
       if (S.cilj && !$('kartica').hidden) pisiKarticu();
     }, 1200);
   }
@@ -2513,10 +2527,7 @@
       ? 'Poravnanje je izgubljeno dok je aplikacija bila u pozadini. Položi telefon na trenutak, pa poravnaj ponovo.'
       : DRZI;
     poruka(cekaj, [], true);
-    navigator.wakeLock?.request('screen').then(
-      w => (budan = w),
-      () => {}
-    );
+    neGasiEkran();
   });
 
   function poravnaj(o) {
@@ -2745,6 +2756,7 @@
     mem,
     esc,
     mirno,
+    meko,
     iskljuciPracenje,
     zatvori,
     osvezi: () => (prljavo = true),
