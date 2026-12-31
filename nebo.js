@@ -2576,7 +2576,9 @@
       m.webkitCompassHeading
     )}  tačnost ${b(m.webkitCompassAccuracy)}\nyaw ${b(yaw)}  dAlt ${b(dAlt)}\nazimut ${b(S.az)}  visina ${b(
       S.alt
-    )}\n${poravnato ? 'poravnato' : cekaj ? 'čeka kompas' : 'spremno'}`;
+    )}\n${poravnato ? 'poravnato' : cekaj ? 'čeka kompas' : 'spremno'}\nekran ${
+      screen.height
+    }  strana ${innerHeight}`;
   }
 
   const NEMA =
@@ -2649,7 +2651,6 @@
       }
       let_ = null;
       S.prati = true;
-      document.documentElement.toggleAttribute('data-prati', true);
       if (S.fov > 70) S.fov = 60;
       $('prati').setAttribute('aria-pressed', true);
       prljavo = true;
@@ -2664,7 +2665,6 @@
     removeEventListener('deviceorientationabsolute', senzor);
     removeEventListener('deviceorientation', senzor);
     S.prati = false;
-    document.documentElement.toggleAttribute('data-prati', false);
     S.poravnanje = null;
     cekaj = null;
     $('traka').hidden = $('mere').hidden = true;
