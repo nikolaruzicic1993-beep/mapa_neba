@@ -182,7 +182,7 @@
 .dpl .lop {
   touch-action: none;
   cursor: grab;
-  width: min(74vw, 34vh, 330px, max(160px, 100dvh - var(--t) - var(--b) - 516px));
+  width: min(74vw, 34vh, 330px, max(160px, 100dvh - var(--t) - var(--b) - 572px));
   aspect-ratio: 1;
   background: none;
   border-radius: 50% !important;
@@ -227,6 +227,10 @@
 }
 .db.o {
   --k: #fff;
+}
+.ddalj {
+  font-size: 18px;
+  line-height: 1.25;
 }
 .dvel {
   display: flex;

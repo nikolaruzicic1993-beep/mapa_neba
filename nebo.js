@@ -248,7 +248,6 @@
       for (const o of Object.values(telo)) {
         const q = A.Equator(o.body, sad, posm, false, true);
         o.eq = norm([q.vec.x, q.vec.y, q.vec.z]);
-        o.au = q.dist;
       }
       if (!racunaj.m || Math.abs(t - racunaj.m) > 6e5) {
         racunaj.m = t;
@@ -268,6 +267,48 @@
       mss.sunce = p.sunce;
     } else mss.h = [0, 0, -1];
   }
+
+  // ---------- udaljenost od Zemlje ----------
+  const AJ_KM = 149597870.7;
+  // Najmanja i najveća udaljenost u AJ, izračunate istom bibliotekom za svaki dan od 1900. do 2100. (Mesec do 1960.)
+  const RASPON = {
+    Sun: [0.9832, 1.0168],
+    Moon: [0.002382, 0.002719],
+    Mercury: [0.549, 1.4515],
+    Venus: [0.2643, 1.736],
+    Mars: [0.3727, 2.6763],
+    Jupiter: [3.9488, 6.456],
+    Saturn: [8.0305, 11.0503],
+    Uranus: [17.2897, 21.0927],
+    Neptune: [28.8147, 31.3249],
+  };
+
+  // od centra Zemlje, kako se udaljenosti planeta i inače navode
+  function daljina(o, t) {
+    const au = h => {
+        const v = A.GeoVector(o.body, new Date(t.getTime() + h * 36e5), true);
+        return Math.hypot(v.x, v.y, v.z);
+      },
+      sad = au(0),
+      [min, max] = RASPON[o.body],
+      km =
+        o.body === 'Moon' ? x => br(Math.round((x * AJ_KM) / 1000) * 1000) + ' km' : x => miliona(x) + ' km';
+    return {
+      au: sad,
+      tekst: km(sad),
+      smer: au(12) < au(-12) ? 'približava se' : 'udaljava se',
+      raspon:
+        o.body === 'Moon'
+          ? `od ${km(min).replace(' km', '')} do ${km(max)}`
+          : `od ${br(min, 2)} do ${br(max, 2)} AJ, ${S.pomak ? 'tada' : 'sada'} ${br(sad, 2)}`,
+      deo: Math.max(0, Math.min(1, (sad - min) / (max - min))),
+    };
+  }
+
+  const miliona = x => {
+    const n = Math.round((x * AJ_KM) / 1e6);
+    return br(n) + (n % 10 === 1 && n % 100 !== 11 ? ' milion' : ' miliona');
+  };
 
   // ---------- svemirska stanica ----------
   let sat = null,
@@ -1532,10 +1573,11 @@
         red.push(['Najviše', `${kad(v.t)}, ${Math.round(v.alt)}°`]);
         if (!gore) dug.push(['v', 'Pokaži tada', v.t]);
       }
-      if (o.vrsta === 'planeta' || o.vrsta === 'sunce')
-        red.push(['Udaljenost', br(Math.round(o.au * 149.5979)) + ' miliona km']);
-      if (o.vrsta === 'mesec')
-        red.push(['Udaljenost', br(Math.round((o.au * 149597870.7) / 1000) * 1000) + ' km']);
+      if (o.body) {
+        const d = daljina(o, vreme());
+        red.push([S.pomak ? 'Tada daleko' : 'Sada daleko', `${d.tekst}, ${d.smer}`]);
+        red.push(['Menja se', d.raspon, d.deo]);
+      }
       if (o.ly) red.push(['Udaljenost', sgod(o.ly)]);
       if (['zvezda', 'planeta', 'duboko'].includes(o.vrsta))
         red.push([
@@ -1588,7 +1630,14 @@
       o.ime
     )}</h2><p class="pod">${esc(podnaslov(o))}</p><p class="gde">${esc(gdeTekst(o))}</p>${pre}${
       o.opis ? `<p class="opis">${esc(o.opis)}</p>` : ''
-    }<dl>${red.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${
+    }<dl>${red
+      .map(
+        ([a, b, deo]) =>
+          `<dt>${esc(a)}</dt><dd>${esc(b)}${
+            deo === undefined ? '' : `<i class="skala" style="--p:${Math.round(deo * 100)}%"></i>`
+          }</dd>`
+      )
+      .join('')}</dl>${
       dug.length
         ? `<div class="redd">${dug
             .map(([k, t]) => `<button class="dug g" data-k="${k}">${t}</button>`)
@@ -2930,6 +2979,7 @@
     mss,
     prelazi,
     vreme,
+    daljina,
     postaviVreme,
     izaberi,
     oNebu,
