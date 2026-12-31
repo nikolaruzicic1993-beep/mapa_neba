@@ -553,10 +553,10 @@
   function pocetna() {
     const z = X.mem.get('zvezdice', 0);
     okvir(`<div class="dstr"><div class="dpoc"><h1>Svemir za decu</h1>
-    <button class="dkar" data-k="p" style="background:#d63a1e"><b>Planete</b><span>Obiđi ih redom i zavrti svaku</span><canvas></canvas></button>
-    <button class="dkar" data-k="s" style="background:#17307a"><b>Priče</b><span>Ko živi među zvezdama?</span><canvas></canvas></button>
-    <button class="dkar" data-k="v" style="background:#6b1d52"><b>Veličina</b><span>Koliko je svemir velik?</span><canvas></canvas></button>
-    <button class="dkar" data-k="k" style="background:#0b6660"><b>Kviz</b><span>${
+    <button class="dkar" data-k="p" style="--k:#d63a1e"><b>Planete</b><span>Obiđi ih redom i zavrti svaku</span><canvas></canvas></button>
+    <button class="dkar" data-k="s" style="--k:#17307a"><b>Priče</b><span>Ko živi među zvezdama?</span><canvas></canvas></button>
+    <button class="dkar" data-k="v" style="--k:#6b1d52"><b>Veličina</b><span>Koliko je svemir velik?</span><canvas></canvas></button>
+    <button class="dkar" data-k="k" style="--k:#0b6660"><b>Kviz</b><span>${
       z
         ? `Imaš ${z} ${
             z % 10 === 1 && z % 100 !== 11
@@ -797,8 +797,7 @@
   function price() {
     okvir(
       `<div class="dstr"><div class="dpoc" style="gap:18px"><h2>Priče sa neba</h2><div class="dgrid">${D_PRICE.map(
-        ([k, , n, b], i) =>
-          `<button data-i="${i}" style="background:${b}"><canvas></canvas>${esc(n)}</button>`
+        ([k, , n, b], i) => `<button data-i="${i}" style="--k:${b}"><canvas></canvas>${esc(n)}</button>`
       ).join('')}</div></div></div>`,
       pocetna
     );
@@ -2168,7 +2167,7 @@
             q('.dzv').outerHTML = zvez();
             q('.obj').innerHTML = `<p><b>${da ? 'Bravo!' : 'Skoro!'}</b> ${esc(
               obj
-            )}</p><button class="db" style="background:#1b1440;color:#fff;margin-top:10px">${
+            )}</p><button class="db" style="--k:#1b1440;color:#fff;margin-top:10px">${
               n < pit.length - 1 ? 'Dalje' : 'Kraj'
             }</button>`;
             const s = q('.obj button');
@@ -2188,7 +2187,7 @@
           tac === 8 ? 'Svih osam! Pravi astronaut!' : tac > 4 ? 'Odlično, skoro sve!' : 'Lepo putovanje!'
         }</h2><canvas></canvas>${zvez()}<p>${
           tac > 4 ? 'Znaš baš mnogo o svemiru.' : 'Pogledaj planete i priče, pa probaj opet.'
-        }</p><div class="dred"><button class="db" style="background:#1b1440;color:#fff" data-o>Igraj ponovo</button><button class="db b" data-p>Pogledaj planete</button></div></div></div>`,
+        }</p><div class="dred"><button class="db" style="--k:#1b1440;color:#fff" data-o>Igraj ponovo</button><button class="db b" data-p>Pogledaj planete</button></div></div></div>`,
         pocetna
       );
       const c = platno(q('canvas'), 230);

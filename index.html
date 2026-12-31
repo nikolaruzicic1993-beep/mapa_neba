@@ -87,11 +87,16 @@
         --bg: #0a1026;
         --panel: #141c3c;
         --raise: #212c58;
+        --dugme: #2e3c78;
+        --odsjaj: rgb(255 255 255 / 0.22);
         --ink: #f0f2ff;
         --mute: #b2bbde;
         --accent: #ffb093;
         --on: #2a0f06;
         --line: #33406f;
+        --dub: 4px; /* debljina dugmeta */
+        --vt: 0px;
+        --tast: 0px; /* pomeraj ekrana i visina tastature, vidi tastatura() u nebo.js */
         --t: env(safe-area-inset-top, 0px);
         --b: env(safe-area-inset-bottom, 0px);
         --l: max(16px, env(safe-area-inset-left, 0px));
@@ -101,6 +106,8 @@
         --bg: #080000;
         --panel: #190303;
         --raise: #350806;
+        --dugme: #4a0d09;
+        --odsjaj: rgb(255 90 70 / 0.25);
         --ink: #ff6a58;
         --mute: #dd5546;
         --accent: #ff4a36;
@@ -155,6 +162,28 @@
         opacity: 0.65;
         scale: 0.95;
         transition-duration: 0.1s;
+      }
+      /* Dugme kao taster: boja je u --k, ivica ispod je ista boja potamnjena. Pritisnuto legne na ivicu.
+         Redovi spiska i planeta koja se okreće prstom nisu tasteri. */
+      button:not(:where(.stav, .lop)) {
+        --k: var(--dugme);
+        position: relative;
+        background: var(--k);
+        box-shadow: inset 0 1px 0 var(--odsjaj), 0 var(--dub) 0 rgb(0 0 0 / 0.38), 0 var(--dub) 0 var(--k);
+        transition: translate 0.4s cubic-bezier(0.34, 1.8, 0.64, 1), box-shadow 0.4s cubic-bezier(0.34, 1.8, 0.64, 1);
+      }
+      button:not(:where(.stav, .lop)):active {
+        opacity: 1;
+        scale: none;
+        translate: 0 var(--dub);
+        box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.4), 0 0 0 rgb(0 0 0 / 0.38), 0 0 0 var(--k);
+        transition-duration: 0.05s;
+      }
+      /* gornja ivica spuštenog dugmeta i dalje prima dodir, inače bi se klik tu izgubio */
+      button:not(:where(.stav, .lop)):active::after {
+        content: '';
+        position: absolute;
+        inset: calc(-1 * var(--dub)) 0 0;
       }
       @media (hover: hover) {
         button:hover {
@@ -237,7 +266,6 @@
         grid-template-columns: auto auto;
         column-gap: 6px;
         align-items: center;
-        background: var(--panel);
         border-radius: 22px;
         padding: 4px 14px 4px 18px;
         text-align: left;
@@ -277,12 +305,11 @@
         width: 48px;
         height: 48px;
         border-radius: 50%;
-        background: var(--panel);
         display: grid;
         place-items: center;
       }
       .krug[aria-pressed='true'] {
-        background: var(--accent);
+        --k: var(--accent);
         color: var(--on);
       }
     </style>
@@ -339,9 +366,10 @@
         z-index: 1; /* kartica pri zatvaranju klizi iza dugmadi */
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
         background: var(--panel);
         border-radius: 24px;
-        padding: 6px;
+        padding: 6px 6px calc(6px + var(--dub));
       }
       #dok button {
         display: grid;
@@ -352,20 +380,20 @@
         font-size: 14px;
         line-height: 1.1;
         font-weight: 500;
-        color: var(--mute);
       }
       #dok button[aria-pressed='true'] {
-        background: var(--accent);
+        --k: var(--accent);
         color: var(--on);
       }
       :root:not([data-crveno]) #bDeca svg {
         color: #ffcf33;
       }
       #linije {
+        --k: var(--panel);
         color: var(--mute);
       }
       #linije[aria-pressed='true'] {
-        background: var(--raise);
+        --k: var(--dugme);
         color: var(--ink);
       }
       #vreme,
@@ -426,19 +454,18 @@
         text-align: center;
       }
       .dug {
-        background: var(--raise);
         border-radius: 22px;
         padding: 0 18px;
         font-weight: 700;
       }
       .dug.g {
-        background: var(--accent);
+        --k: var(--accent);
         color: var(--on);
       }
       .redd {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 12px 10px;
         margin-top: 12px;
       }
       .list .redd + p {
@@ -477,7 +504,7 @@
       #kartica .opis {
         margin: 8px 0 0;
       }
-      .x {
+      button.x {
         position: absolute;
         top: 8px;
         right: 8px;
@@ -485,7 +512,7 @@
         height: 44px;
         display: grid;
         place-items: center;
-        color: var(--mute);
+        border-radius: 50%;
       }
       #kartica .x {
         position: sticky;
@@ -494,8 +521,6 @@
         float: right;
         margin: -6px -8px -38px 8px;
         z-index: 1;
-        background: var(--panel);
-        border-radius: 50%;
       } /* ostaje na mestu dok se kartica pomera */
       dl {
         display: grid;
@@ -511,11 +536,10 @@
       }
       .prel {
         display: grid;
-        gap: 6px;
+        gap: 12px;
         margin-top: 12px;
       }
       .prel button {
-        background: var(--raise);
         border-radius: 14px;
         padding: 9px 14px;
         text-align: left;
@@ -605,8 +629,8 @@
         position: fixed;
         left: 0;
         right: 0;
-        bottom: 0;
-        top: calc(var(--t) + 72px);
+        bottom: var(--tast);
+        top: calc(var(--t) + var(--vt) + 72px);
         margin: 0 auto;
         max-width: 560px;
         background: var(--panel);
@@ -614,6 +638,12 @@
         box-shadow: 0 50vh 0 var(--panel); /* da se nebo ne vidi ispod kad se panel povuče naviše */
         display: flex;
         flex-direction: column;
+      }
+      /* pretraga ide do vrha, da uz tastaturu ostane mesta za rezultate */
+      @media (max-width: 899px) {
+        #lTrazi {
+          top: calc(var(--t) + var(--vt) + 8px);
+        }
       }
       .list > header {
         display: flex;
@@ -626,7 +656,8 @@
         font-size: 32px;
       }
       .list > header .x {
-        position: static;
+        position: relative;
+        inset: auto;
         flex: none;
       }
       .telo {
@@ -709,8 +740,8 @@
           right: auto;
           width: min(420px, 50vw);
           margin: 0;
-          top: calc(var(--t) + 72px);
-          bottom: 20px;
+          top: calc(var(--t) + var(--vt) + 72px);
+          bottom: max(20px, var(--tast));
           border-radius: 26px;
           box-shadow: none;
         }
@@ -854,7 +885,7 @@
           <a href="s-licenca.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Muzika je
           napravljena programom za ovu aplikaciju.
         </p>
-        <p class="tih">Verzija 1.25</p>
+        <p class="tih">Verzija 1.26</p>
       </div>
     </section>
 

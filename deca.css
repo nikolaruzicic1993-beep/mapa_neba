@@ -3,6 +3,7 @@
   position: fixed;
   inset: 0;
   z-index: 5;
+  --dub: 6px;
   background: #ffcf33;
   color: #1b1440;
   font: 500 21px/1.35 'Baloo 2', system-ui, sans-serif;
@@ -41,7 +42,7 @@
   pointer-events: auto;
   width: 56px;
   height: 56px;
-  background: #fff;
+  --k: #fff;
   color: #1b1440;
   display: grid;
   place-items: center;
@@ -64,7 +65,7 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 #deca .dpoc h1 {
   font-size: clamp(46px, 14vw, 68px);
@@ -170,7 +171,7 @@
   background: #fff;
   color: #1b1440;
   border-radius: 28px;
-  padding: 14px 20px;
+  padding: 14px 20px 20px;
   width: 100%;
   display: grid;
   gap: 10px;
@@ -184,23 +185,21 @@
 .dred {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 16px 12px;
   justify-content: center;
 }
 .db {
-  background: #ffcf33;
+  --k: #ffcf33;
   color: #1b1440;
   min-height: 52px;
   padding: 4px 24px;
   font-size: 21px;
 }
 .db.b {
-  background: #fff;
+  --k: #fff;
 }
 .db.o {
-  background: none;
-  box-shadow: inset 0 0 0 3px currentColor;
-  color: inherit;
+  --k: #fff;
 }
 .dvel {
   display: flex;
@@ -234,7 +233,7 @@
   width: 62px;
   height: 62px;
   border-radius: 50% !important;
-  background: #ffcf33;
+  --k: #ffcf33;
   color: #1b1440;
   display: grid;
   place-items: center;
@@ -250,7 +249,7 @@
 .dgrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
+  gap: 18px 12px;
 }
 .dgrid button {
   color: #fff;
@@ -316,21 +315,21 @@
 }
 .dodg {
   display: grid;
-  gap: 10px;
+  gap: 16px;
 }
 .dodg button {
-  background: #fff;
+  --k: #fff;
   min-height: 62px;
   font-size: 24px;
   line-height: 1.1;
   padding: 8px 18px;
 }
 .dodg button.da {
-  background: #12805c;
+  --k: #12805c;
   color: #fff;
 }
 .dodg button.ne {
-  background: #f0b9a5;
+  --k: #f0b9a5;
   color: #5b1a08;
 }
 .dodg button:disabled {
@@ -421,7 +420,7 @@
   width: 58px;
   height: 58px;
   border-radius: 50% !important;
-  background: #ffcf33;
+  --k: #ffcf33;
   display: grid;
   place-items: center;
 }

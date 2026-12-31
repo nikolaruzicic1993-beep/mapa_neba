@@ -1277,6 +1277,7 @@
       Z = 0.85;
     stani(p);
     s.dole = dole;
+    if (dole && p.contains(document.activeElement)) document.activeElement.blur(); // sklanja i tastaturu
     let pre = performance.now();
     const korak = t => {
       s.kadar = requestAnimationFrame(korak);
@@ -1315,7 +1316,10 @@
         s.otvoren = false;
       } else if (!s.otvoren) {
         s.otvoren = true;
-        if (!mirno) pomeri(p, doIvice(p));
+        if (p.contains(document.activeElement)) {
+          // Polje u panelu već čeka tastaturu. Da krene ispod ekrana, iPhone bi pogurao celu stranicu da ga pokaže.
+          if (!mirno) p.animate({ opacity: [0, 1] }, 180);
+        } else if (!mirno) pomeri(p, doIvice(p));
         opruga(p, false);
       } else vrati(p);
     }
@@ -1382,6 +1386,20 @@
     p.addEventListener('touchend', pusti);
     p.addEventListener('touchcancel', pusti);
   }
+
+  // Spiskovi stoje u delu ekrana koji tastatura ne pokriva, i kad telefon pogura stranicu.
+  const vv = window.visualViewport;
+  function tastatura() {
+    const visina = document.documentElement.clientHeight,
+      ima = vv.scale < 1.01 && visina - vv.height > 100, // manja razlika je traka pregledača
+      stil = document.documentElement.style;
+    stil.setProperty('--vt', (ima ? vv.offsetTop : 0) + 'px');
+    stil.setProperty('--tast', (ima ? Math.max(0, visina - vv.height - vv.offsetTop) : 0) + 'px');
+    if (ima && document.activeElement.closest('.telo'))
+      document.activeElement.scrollIntoView({ block: 'nearest' });
+  }
+  vv?.addEventListener('resize', tastatura);
+  vv?.addEventListener('scroll', tastatura);
 
   // ---------- kartica ----------
   const izlaz = (o, smer) => {
