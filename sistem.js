@@ -195,12 +195,7 @@
     if (Math.abs(dan - (izracunaj.roj ?? 1e9)) > 0.05) {
       izracunaj.roj = dan;
       for (const r of rojevi)
-        r.put.forEach((o, i) => {
-          const M = o.m + o.n * dan;
-          let E = M + o.e * Math.sin(M);
-          for (let j = 0; j < 3; j++) E -= (E - o.e * Math.sin(E) - M) / (1 - o.e * Math.cos(E));
-          r.p.set(naPutanji(o, E), i * 3);
-        });
+        r.put.forEach((o, i) => r.p.set(naPutanji(o, anomalija(o.e, o.m + o.n * dan)), i * 3));
     }
   }
 
@@ -515,7 +510,7 @@
               .join('')}</div>`;
           })
           .join('') +
-        '<p>Tačke u pojasu između Marsa i Jupitera, uz Jupiterovu putanju i iza Neptuna su pravi asteroidi. Komete imaju rep samo dok su blizu Sunca, a dužina repa je približna. AJ je prosečna daljina od Zemlje do Sunca, oko 150 miliona km.</p>';
+        '<p>Tačke u pojasu između Marsa i Jupitera, uz Jupiterovu putanju i iza Neptuna su pravi asteroidi. Komete imaju rep samo dok su blizu Sunca, a dužina repa je približna. Planete i veliki sateliti su tačni i za daleke datume, a mesta malih satelita, kometa i asteroida su posle 2031. približna. AJ je prosečna daljina od Zemlje do Sunca, oko 150 miliona km.</p>';
       vezi(sve);
       sve.hidden = false;
       sve.scrollTop = 0;

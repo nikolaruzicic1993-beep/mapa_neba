@@ -533,8 +533,10 @@
   addEventListener('keydown', e => {
     if (el.hidden) return;
     if (e.target.id === 'dklizac' && /^Arrow(Left|Right)$/.test(e.key)) e.preventDefault();
-    if (e.key === 'Escape') izadji();
-    else if (e.key === 'ArrowRight') q('[data-d]')?.click();
+    if (e.key === 'Escape') {
+      (q('[data-n]') || q('[data-x]')).click();
+      e.preventDefault(); // inače bi isti pritisak zatvorio dva ekrana, vidi CloseWatcher u nebo.js
+    } else if (e.key === 'ArrowRight') q('[data-d]')?.click();
     else if (e.key === 'ArrowLeft') q('[data-l]')?.click();
   });
 
@@ -2223,5 +2225,5 @@
     pitanje();
   }
 
-  window.__deca = { okvir, petlja, ik, naNebo, pocetna, udji, planete, prica, price, kviz, velicine, D_KVIZ };
+  window.__deca = { okvir, petlja, ik, naNebo, pocetna, udji, planete, velicine };
 }

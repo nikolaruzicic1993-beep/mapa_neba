@@ -2359,6 +2359,12 @@
     );
   }
 
+  // Sunce kasni ili žuri za satom telefona više od 2,5 h samo kad je izabrano mesto daleko od telefona
+  const tudjSat = d =>
+    Math.abs(S.mesto.lo / 15 + d.getTimezoneOffset() / 60) % 24 > 2.5
+      ? ' Sati su po satu tvog telefona.'
+      : '';
+
   async function sviDogadjaji() {
     otvori('lDog');
     const el = $('dogadjaji');
@@ -2368,7 +2374,7 @@
     let mesec = '',
       h = `<p class="tih">Narednih godinu dana, za mesto: ${esc(
         S.mesto.ime
-      )}. Dodirni događaj da vidiš nebo u tom trenutku.</p>`;
+      )}. Dodirni događaj da vidiš nebo u tom trenutku.${tudjSat(new Date())}</p>`;
     l.forEach((e, i) => {
       const m = e.t.toLocaleDateString('sr-Latn-RS', { month: 'long', year: 'numeric' });
       if (m !== mesec) h += `<h3>${esc(cap(m))}</h3>`;
@@ -2383,17 +2389,30 @@
 
   function veceras() {
     const el = $('veceras'),
-      nn = noc();
+      nn = noc(),
+      dog =
+        '<h3>Sledeći događaj</h3><div id="sledeci"><p class="tih">Računam događaje...</p></div><div class="redd"><button class="dug" data-svi>Svi događaji</button></div>';
+    const veziSledeci = () => {
+      el.querySelector('[data-svi]').onclick = sviDogadjaji;
+      const red = $('sledeci');
+      dogadjaji().then(l => {
+        red.innerHTML = l.length
+          ? redDogadjaja(l[0], 0)
+          : '<p class="tih">Narednih godinu dana nema većih događaja.</p>';
+        veziDogadjaje(red, l);
+      });
+    };
     if (!nn) {
-      el.innerHTML = '<p>Sa ove lokacije noć trenutno nije dovoljno tamna.</p>';
+      el.innerHTML = '<p>Sa ove lokacije noć trenutno nije dovoljno tamna.</p>' + dog;
+      veziSledeci();
       return;
     }
     const [a, b] = nn,
       sad = vreme(),
       mm = a > sad ? `Dovoljno mračno od ${hm(a)} do ${hm(b)}` : `Mračno je do ${hm(b)}`;
-    let h = `<p id="oblaci" hidden></p><p class="tih">${esc(S.mesto.ime)}, ${esc(
-      dat(a)
-    )}. ${mm}.</p><div class="redd"><button class="dug" data-prop>Šta propuštam</button></div><h3>Sledeći događaj</h3><div id="sledeci"><p class="tih">Računam događaje...</p></div><div class="redd"><button class="dug" data-svi>Svi događaji</button></div>`;
+    let h = `<p id="oblaci" hidden></p><p class="tih">${esc(S.mesto.ime)}, ${esc(dat(a))}. ${mm}.${tudjSat(
+      a
+    )}</p><div class="redd"><button class="dug" data-prop>Šta propuštam</button></div>${dog}`;
     const M = prozor(telo.Moon, a, b, 2),
       os = A.Illumination('Moon', a).phase_fraction;
     h +=
@@ -2507,14 +2526,7 @@
       })
       .catch(() => {}); // bez interneta red ostaje sakriven
     el.querySelector('[data-prop]').onclick = propusteno;
-    el.querySelector('[data-svi]').onclick = sviDogadjaji;
-    const redS = $('sledeci');
-    dogadjaji().then(l => {
-      redS.innerHTML = l.length
-        ? redDogadjaja(l[0], 0)
-        : '<p class="tih">Narednih godinu dana nema većih događaja.</p>';
-      veziDogadjaje(redS, l);
-    });
+    veziSledeci();
   }
 
   // ---------- podešavanja ----------
@@ -3229,7 +3241,6 @@
     postaviVreme,
     izaberi,
     oNebu,
-    meteori,
     izracunajDogadjaje,
   };
 }
