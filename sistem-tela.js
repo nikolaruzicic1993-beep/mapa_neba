@@ -109,7 +109,7 @@ const SISTEM = [
   ],
   [
     'io',
-    'Io',
+    'Ija',
     'satelit',
     1821.6,
     '#f5de7a',
