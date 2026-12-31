@@ -97,13 +97,12 @@
       km,
       r: km / AJ,
       boja,
-      oko: T[oko] || null,
-      okoK: oko,
+      oko,
       opis,
       izgled,
       p: [0, 0, 0],
     };
-  for (const t of Object.values(T)) if (t.okoK) t.oko = T[t.okoK];
+  for (const t of Object.values(T)) t.oko = T[t.oko] || null; // Haron je na spisku pre Plutona
   const SVA = Object.values(T),
     TELO = {
       sunce: 'Sun',
@@ -216,8 +215,8 @@
     const s = d * 499.004784;
     if (s < 1) return br(s * 1000) + ' ms';
     if (s < 60) return br(s, 1) + ' s';
-    if (s < 3600) return br(s / 60) + ' min';
-    return Math.floor(s / 3600) + ' h ' + Math.round((s % 3600) / 60) + ' min';
+    const m = Math.round(s / 60);
+    return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
   };
   const trajanje = dana => {
     if (dana < 2) return br(dana * 24, 1) + ' h';
@@ -286,7 +285,9 @@
         <div class="sbrz" role="group" aria-label="Brzina vremena">${BRZINE.map(
           ([ime], i) => `<button data-b="${i}" aria-pressed="${!i}">${ime}</button>`
         ).join('')}</div>
-        <div class="scip"></div>
+        <div class="sred"><button data-sve>${D.ik(
+          'M4 6h16M4 12h16M4 18h16'
+        )}Spisak</button><div class="scip"></div></div>
       </div>
       <div class="ssve" hidden></div></div>`,
       () => {
@@ -318,6 +319,11 @@
       zaklonjeno = [], // mesta pod dugmadi, gde natpisi ne idu
       ucitava = false;
     const sada = () => Date.now() + pomak;
+    // koliko puta vreme sada teče brže od pravog, i kad se vraća na „Uživo“
+    const ubrzanje = () => (povratak ? Math.abs(povratak.od) / 900 : brzina);
+    // satelit koji po kadru pređe veliki deo kruga ne crta se, a pogled umesto njega prati planetu
+    const prebrzo = t =>
+      !!t.oko && (t === T.stanica ? ubrzanje() > 0 : (t.o.n || t.o.ug) * ubrzanje() * 1.93e-7 > 0.45);
 
     // Kad se dovoljno udaljiš, pogled sam klizne sa satelita na planetu, a sa planete na Sunce.
     function teziste(t, r) {
@@ -345,6 +351,10 @@
     // Let po putanji koja se prvo udalji pa približi (van Vejk i Nij, 2003), da se vidi kuda se ide.
     // Pri zumiranju kreće odmah (naglo), jer prati prste.
     function leti(t, r, naglo) {
+      if (prebrzo(t)) {
+        r = Math.max(r, t.rel ? 1.3 * duz(t.rel) : blizu(t));
+        t = t.oko;
+      }
       // stanica je pola vremena iza Zemlje, zato se pogled usput okrene na njenu stranu
       const s = t === T.stanica && t !== sredina && t.rel && norm(t.rel),
         novi = s && [Math.atan2(s[0], -s[1]) - 0.3, Math.acos(s[2])];
@@ -358,7 +368,8 @@
       const RO = 1.42,
         c0 = put ? put.c : teziste(sredina, Rv),
         w0 = Rv,
-        u1 = duz(zbir(teziste(t, r), c0, -1));
+        odst = zbir(c0, teziste(t, r), -1), // od cilja, jer se i on pomera
+        u1 = duz(odst);
       let duzina, gde;
       if (u1 < Math.min(w0, r) * 1e-3) {
         const k = Math.log(r / w0);
@@ -382,7 +393,7 @@
       put = {
         okret,
         ugao: [POZ.psi, POZ.nagib],
-        c0,
+        odst,
         c: c0,
         gde,
         r,
@@ -427,7 +438,11 @@
           }</div>`
         : `<h2>Sunčev sistem</h2><em>Uživo</em><p>Razdaljine i veličine su prave. Zato su planete izdaleka samo tačke, a veliki deo je prazan prostor. Dodirni telo da odeš do njega.</p>`;
       if (z) info.animate({ opacity: [0, 1] }, 250);
-      if (nebo && X.poId[nebo]) info.querySelector('[data-g]').onclick = () => D.naNebo(nebo);
+      if (nebo && X.poId[nebo])
+        info.querySelector('[data-g]').onclick = () => {
+          X.postaviVreme(povratak || Math.abs(pomak) < 1000 ? null : new Date(sada())); // nebo za isti trenutak
+          D.naNebo(nebo);
+        };
       zadnjiTekst = 0;
       prljavo = true;
     }
@@ -449,6 +464,7 @@
         .join('');
       const p = info.querySelector('[data-p]');
       if (!p) return;
+      p.hidden = prebrzo(telo) || blizu(telo) === daleko(telo); // Fobos i Dejmos: isti pogled
       const prilazi = Rv > Math.sqrt(blizu(telo) * daleko(telo));
       p.textContent = prilazi ? 'Priđi bliže' : 'Vidi putanju';
       p.onclick = () => leti(telo, prilazi ? blizu(telo) : daleko(telo));
@@ -463,9 +479,7 @@
       }
       if (telo && !l.includes(telo)) l.push(telo);
       cip.innerHTML =
-        `<button data-sve>${D.ik(
-          'M4 6h16M4 12h16M4 18h16'
-        )}Spisak</button><button data-t="" aria-pressed="${!telo}">Ceo sistem</button>` +
+        `<button data-t="" aria-pressed="${!telo}">Ceo sistem</button>` +
         l
           .map(
             t =>
@@ -475,10 +489,9 @@
           )
           .join('');
       vezi(cip);
-      cip.querySelector('[data-sve]').onclick = pisiSve;
       const s = cip.querySelector('[aria-pressed=true]');
       cip.scrollTo({
-        left: s.offsetLeft - cip.clientWidth / 2 + s.offsetWidth / 2,
+        left: s.offsetLeft - cip.offsetLeft - cip.clientWidth / 2 + s.offsetWidth / 2,
         behavior: X.mirno ? 'auto' : 'smooth',
       });
     }
@@ -488,7 +501,7 @@
 
     function pisiSve() {
       sve.innerHTML =
-        '<h2>Šta je na mapi</h2>' +
+        '<h2>Šta je na mapi</h2><div><button data-t=""><i style="background:#fff"></i><b>Ceo sistem</b><span>pogled na sve</span></button></div>' +
         Object.keys(SISTEM_VRSTE)
           .map(v => {
             const l = SVA.filter(t => t.vrsta === v && (!t.oko || t.rel));
@@ -507,6 +520,8 @@
       sve.hidden = false;
       sve.scrollTop = 0;
     }
+
+    q('[data-sve]').onclick = () => B && pisiSve();
 
     // ---------- vreme ----------
     el_brzine().forEach(
@@ -686,7 +701,7 @@
           const vel = duz(o.rel) * px;
           if (o === T.stanica ? T.zemlja.r * px < 14 * Dp : vel < Math.max(o.oko.r * px, 4 * Dp) + 6 * Dp)
             continue;
-          if (o === T.stanica ? brzina : (o.o.n || o.o.ug) * brzina * 1.93e-7 > 0.45) continue; // prebrzo da bi se pratilo
+          if (prebrzo(o)) continue;
         }
         const [x, y, dub] = ekr(o.p),
           pravi = o.r * px,
@@ -791,7 +806,7 @@
     function osnova(o) {
       let pol, nula;
       if (TELO[o.k]) {
-        const mir = brzina > 86400 * 5 ? Math.floor(sada() / 864e5) * 864e5 : sada(), // pri velikoj brzini bi samo treperilo
+        const mir = ubrzanje() > 86400 * 5 && !o.oko ? 0 : sada(), // pri velikoj brzini bi šare samo treperile
           s = A.RotationAxis(TELO[o.k], new Date(mir)),
           w = s.spin * R,
           ra = s.ra * 15 * R,
@@ -952,13 +967,15 @@
       if (krece || t - zadnjiRacun > 240) {
         izracunaj(sada());
         zadnjiRacun = t;
+        if (telo?.oko && telo.rel && sredina !== (prebrzo(telo) ? telo.oko : telo))
+          leti(telo, prebrzo(telo) ? Rv : blizu(telo));
       }
       if (put) {
         put.x = Math.min(1, put.x + d / put.traje);
         const [f, w] = put.gde(put.tok(put.x)),
           kraj = teziste(sredina, put.r);
         Rv = put.x === 1 ? put.r : w;
-        put.c = zbir(mnozi(put.c0, 1 - f), kraj, f);
+        put.c = zbir(kraj, put.odst, 1 - f);
         if (put.okret) {
           POZ.psi = put.ugao[0] + put.okret[0] * glatko(put.x);
           POZ.nagib = put.ugao[1] + put.okret[1] * glatko(put.x);
@@ -1051,9 +1068,8 @@
   }
 
   // mala slika za početnu stranu: prave planete na pravim mestima, od Merkura do Marsa
-  let mini = null;
-  function slicica(k, t) {
-    mini ??= ['merkur', 'venera', 'zemlja', 'mars'].map(p => {
+  function slicica(k) {
+    const mini = ['merkur', 'venera', 'zemlja', 'mars'].map(p => {
       const s = A.HelioState(TELO[p], new Date());
       return { boja: T[p].boja, o: putanjaIz(ekl(s.x, s.y, s.z), ekl(s.vx, s.vy, s.vz), GM) };
     });
@@ -1074,7 +1090,7 @@
       g.beginPath();
       for (let i = 0; i <= 60; i++) g.lineTo(...ekr(naPutanji(o, (i / 30) * pi)));
       g.stroke();
-      const [x, y] = ekr(naPutanji(o, o.E + (t / 1000) * 0.25 * o.a ** -1.5));
+      const [x, y] = ekr(naPutanji(o, o.E));
       g.fillStyle = boja;
       g.beginPath();
       g.arc(x, y, W / 32, 0, 7);
@@ -1082,5 +1098,5 @@
     }
   }
 
-  window.__sistem = { otvori, slicica, anomalija };
+  window.__sistem = { otvori, slicica, svetlost };
 }

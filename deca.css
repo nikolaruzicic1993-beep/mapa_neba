@@ -640,7 +640,7 @@
 }
 .sinfo,
 .sbrz,
-.scip {
+.sred {
   padding: 0 var(--r) 0 var(--l);
 }
 .sinfo h2 {
@@ -683,7 +683,7 @@
   gap: 10px;
   margin-top: 10px;
 }
-#deca :is(.sdug, .sbrz, .scip, .ssve) button {
+#deca :is(.sdug, .sbrz, .sred, .ssve) button {
   --k: #2b3566;
   --dub: 4px;
   color: #fff;
@@ -712,7 +712,19 @@
   --k: #fff;
   color: #1b1440;
 }
+/* „Spisak“ stoji levo, a samo tela pored njega klize */
+.sred {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+#deca .sred {
+  padding-right: 0;
+}
 .scip {
+  flex: 1;
+  min-width: 0;
+  padding-right: var(--r);
   display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -720,7 +732,7 @@
   scrollbar-width: none;
   overscroll-behavior: contain;
 }
-.scip button {
+.sred button {
   flex: none;
   display: flex;
   align-items: center;
@@ -729,7 +741,7 @@
 #deca .scip .mali {
   --k: #1d2549;
 }
-.scip svg {
+.sred svg {
   width: 20px;
   height: 20px;
 }

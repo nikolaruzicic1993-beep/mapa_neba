@@ -577,10 +577,10 @@
     }</span><canvas></canvas></button></div></div>`);
     const [sis, ...c] = [...el.querySelectorAll('canvas')].map(c => platno(c, 190));
     c[2].style.mixBlendMode = 'screen';
+    __sistem.slicica(sis);
     let a = 0;
     petlja((t, d) => {
       a += d * 0.012;
-      __sistem.slicica(sis, t);
       planeta(c[0], 'saturn', a, 1.02, t);
       sazv(c[1], 'Ori', 1, t);
       c[2].getContext('2d').clearRect(0, 0, c[2].width, c[2].width);
