@@ -6,8 +6,8 @@ window.P3 = (function napravi() {
 in vec2 a; out vec2 v; void main(){ v = a; gl_Position = vec4(a, 0., 1.); }`;
   const FS = `#version 300 es
 precision highp float; in vec2 v; out vec4 o;
-uniform sampler2D T, U; uniform float S, rot, vr, rel, atmJ, px, zas; uniform vec3 atm; uniform int vrsta; uniform mat3 M; // vrsta: 0 obična, 1 Zemlja, 2 Sunce, 3 Saturn, 4 gasna, 5 Uran
-const vec3 L = normalize(vec3(-.55, .42, .72)); const float PI = 3.14159265;
+uniform sampler2D T, U; uniform float S, rot, vr, rel, atmJ, px, zas; uniform vec3 atm, L; uniform int vrsta; uniform mat3 M; // vrsta: 0 obična, 1 Zemlja, 2 Sunce, 3 Saturn, 4 gasna, 5 Uran
+const float PI = 3.14159265;
 float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
 float fb(vec2 p){ float s = 0., k = .5; for (int i = 0; i < 4; i++){ s += n(p) * k; p = p * 2.03 + 7.1; k *= .5; } return s; }
@@ -60,11 +60,11 @@ void main(){
   let pr, u = {};
   try { pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)) } catch (e) { console.warn('3D planete:', e.message); return null }
   gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(gl.getAttribLocation(pr, 'a'), 2, gl.FLOAT, false, 0, 0);
-  for (const k of ['T', 'U', 'S', 'rot', 'vr', 'rel', 'atmJ', 'px', 'zas', 'atm', 'vrsta', 'M']) u[k] = gl.getUniformLocation(pr, k); gl.uniform1i(u.T, 0); gl.uniform1i(u.U, 1);
+  for (const k of ['T', 'U', 'S', 'rot', 'vr', 'rel', 'atmJ', 'px', 'zas', 'atm', 'L', 'vrsta', 'M']) u[k] = gl.getUniformLocation(pr, k); gl.uniform1i(u.T, 0); gl.uniform1i(u.U, 1);
   let zivo = true; c.addEventListener('webglcontextlost', () => { zivo = false; window.P3 = napravi() }); // telefon ume da oduzme 3D dok je aplikacija u pozadini
   // [vrsta, nagib ose, nagib ka nama, reljef, boja atmosfere, jačina, druga tekstura, početni okret, zasićenost]; bez atmosfere je boja atmosfere nijansa tla
   const D = 1 / 256, P = {sunce: [2, 7, 0, 0, [1, .6, .2], 0], merkur: [0, 0, 4, 1.7, [1.35, 1.25, 1.14], 0], venera: [0, 3, 4, .5, [1, .86, .55], .75], zemlja: [1, 23, 12, 0, [.32, .62, 1], 1.15, 't-oblaci.webp', 130], mesec: [0, 6, 0, 2.2, [1, .985, .96], 0, null, 0], mars: [0, 25, 8, 1.5, [1, .56, .36], .42], jupiter: [4, 3, 3, 0, [1, .86, .7], .34, null, 0, 1.4], saturn: [3, 20, 17, 0, [1, .9, .66], .28, 't-prsten.png'], uran: [5, -98, 15, 0, [.62, .97, 1], .6], neptun: [4, 28, 8, 0, [.4, .62, 1], .8]};
-  const tek = {};
+  const tek = {}, SVETLO = [-.55, .42, .72].map(v => v / Math.hypot(-.55, .42, .72));
   function ucitaj(f, ivica) {
     if (tek[f]) return tek[f]; const z = tek[f] = {spreman: false}; const im = new Image();
     im.onload = () => { z.t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, z.t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, ivica ? gl.CLAMP_TO_EDGE : gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameteri(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 8); z.spreman = true };
@@ -73,12 +73,12 @@ void main(){
   const par = k => { const p = P[k]; return [ucitaj('t-' + k + '.webp'), p[6] ? ucitaj(p[6], k === 'saturn') : null] };
   const puta = (a, b) => b.map((_, i) => { const r = i % 3, k = i - r; return a[r] * b[k] + a[r + 3] * b[k + 1] + a[r + 6] * b[k + 2] }); // matrice 3 x 3, po kolonama
   // Vraća 1 ako je nacrtano, 0 ako se slika još učitava, -1 ako ovde ne može.
-  function crtaj(g, k, x, y, R, ugao, t = 0, okret) { // središte i poluprečnik u tačkama platna; okret: matrica okretanja prstom
+  function crtaj(g, k, x, y, R, ugao, t = 0, okret, svetlo = SVETLO) { // središte i poluprečnik u tačkama platna; okret: matrica okretanja prstom; svetlo: jedinični pravac ka Suncu
     const p = P[k]; if (!zivo) return -1; const [a, b] = par(k); if (a.pao || b?.pao) return -1; if (!a.spreman || (b && !b.spreman)) return 0;
     const S = k === 'sunce' ? 1.75 : k === 'saturn' ? 2.32 : k === 'uran' ? 2.08 : p[5] ? 1.16 : 1.02, W = Math.max(2, Math.min(1500, Math.ceil(R * S * 2))); if (c.width < W) c.width = c.height = Math.min(1500, Math.ceil(W / 100) * 100);
     const cz = Math.cos(p[1] * Math.PI / 180), sz = Math.sin(p[1] * Math.PI / 180), cx = Math.cos(p[2] * Math.PI / 180), sx = Math.sin(p[2] * Math.PI / 180);
     gl.viewport(0, 0, W, W); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.t); if (b) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b.t) }
-    gl.uniform1f(u.S, S); gl.uniform1f(u.rot, -(((ugao * (k === 'venera' ? -1 : 1) + (p[7] || 0)) * D) % 1)); gl.uniform1f(u.vr, t % 1e7); gl.uniform1f(u.rel, p[3]); gl.uniform1f(u.atmJ, p[5]); gl.uniform1f(u.zas, p[8] || 1); gl.uniform1f(u.px, S * 1.6 / W); gl.uniform3fv(u.atm, p[4]); gl.uniform1i(u.vrsta, p[0]);
+    gl.uniform1f(u.S, S); gl.uniform1f(u.rot, -(((ugao * (k === 'venera' ? -1 : 1) + (p[7] || 0)) * D) % 1)); gl.uniform1f(u.vr, t % 1e7); gl.uniform1f(u.rel, p[3]); gl.uniform1f(u.atmJ, p[5]); gl.uniform1f(u.zas, p[8] || 1); gl.uniform1f(u.px, S * 1.6 / W); gl.uniform3fv(u.atm, p[4]); gl.uniform3fv(u.L, svetlo); gl.uniform1i(u.vrsta, p[0]);
     // kolone: osa x, osa y (severni pol, nagnut udesno i ka nama), osa z
     const M = [cz, -sz, 0, sz * cx, cz * cx, sx, -sz * sx, -cz * sx, cx]; gl.uniformMatrix3fv(u.M, false, okret ? puta(okret, M) : M); gl.drawArrays(gl.TRIANGLES, 0, 3);
     g.drawImage(c, 0, c.height - W, W, W, x - R * S, y - R * S, R * S * 2, R * S * 2); return 1;

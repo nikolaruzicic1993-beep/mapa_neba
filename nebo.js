@@ -386,6 +386,12 @@ function izaberi(o, idi = true) {
   if (!o) { k.hidden = true; return }
   zatvori(); skloniPoruku(); prikaziVreme(false); racunaj(vreme()); pisiKarticu(); k.hidden = false; k.scrollTop = 0; if (idi && !S.prati) { const p = o === mss && o.h[2] <= 0 && prelazi()[0]; leti(p ? horV(p.vrh.az, p.vrh.alt) : horOd(o)) }
 }
+// Mesec na kartici: 4 s prava današnja mena, pa za 14 s ceo mesec dana. Strana je uvek ista, uz pravo ljuljanje (libraciju).
+function mesecNaKartici(t0, ms) {
+  const u = Math.max(0, ms % 18000 - 4000) / 14000, s = u * u * (3 - 2 * u), kraj = 29.530588, d = x => A.Libration(new Date(t0 + x * 864e5)), a = d(0), b = d(kraj), l = d(s * kraj);
+  const lib = k => l[k] + (a[k] - b[k]) * s, f = (A.MoonPhase(new Date(t0)) + 360 * s) * R, v = lib('elat') * R; // ispravka vraća kraj tačno na početak, bez trzaja
+  return {ug: -lib('elon') * 256 / 360, okret: [1, 0, 0, 0, Math.cos(v), Math.sin(v), 0, -Math.sin(v), Math.cos(v)], svetlo: [Math.sin(f), 0, -Math.cos(f)]};
+}
 function pisiKarticu() {
   const o = S.cilj; if (!o) return; const h = horOd(o), gore = h[2] > 0, red = [], dug = [];
   if (o !== mss) {
@@ -408,8 +414,8 @@ function pisiKarticu() {
   const k = $('kartica'); k.querySelector('.x').onclick = () => izaberi(null);
   const lik = {Sun: 'sunce', Moon: 'mesec', Mercury: 'merkur', Venus: 'venera', Mars: 'mars', Jupiter: 'jupiter', Saturn: 'saturn', Uranus: 'uran', Neptune: 'neptun'}[o.id];
   if (lik && window.P3 && !S.crveno) { // mala 3D slika na kartici
-    const c = document.createElement('canvas'), n = c.width = c.height = 300, x = c.getContext('2d'); c.className = 'lik'; c.setAttribute('aria-hidden', 'true'); k.querySelector('h2').before(c); let ug = 0, gotovo = false;
-    const i = setInterval(() => { if (!c.isConnected) return clearInterval(i); if (k.hidden || (mirno && gotovo)) return; ug += .35; x.clearRect(0, 0, n, n); gotovo = window.P3?.crtaj(x, lik, n / 2, n / 2, n * (lik === 'saturn' ? .215 : lik === 'uran' ? .24 : lik === 'sunce' ? .3 : .42), lik === 'mesec' ? 0 : ug, performance.now()) === 1 }, 40);
+    const c = document.createElement('canvas'), n = c.width = c.height = 300, x = c.getContext('2d'); c.className = 'lik'; c.setAttribute('aria-hidden', 'true'); k.querySelector('h2').before(c); const t0 = vreme().getTime(), p0 = performance.now(); let ug = 0, gotovo = false;
+    const i = setInterval(() => { if (!c.isConnected) return clearInterval(i); if (k.hidden || (mirno && gotovo)) return; ug += .35; const m = lik === 'mesec' ? mesecNaKartici(t0, mirno ? 0 : performance.now() - p0) : {ug}; x.clearRect(0, 0, n, n); gotovo = window.P3?.crtaj(x, lik, n / 2, n / 2, n * (lik === 'saturn' ? .215 : lik === 'uran' ? .24 : lik === 'sunce' ? .3 : .42), m.ug, performance.now(), m.okret, m.svetlo) === 1 }, 40);
   }
   const bv = k.querySelector('[data-k=v]'); if (bv) bv.onclick = () => { postaviVreme(dug.find(d => d[0] === 'v')[2]); izaberi(o) };
   const bp = k.querySelector('[data-k=p]'); if (bp) bp.onclick = () => poravnaj(o);
