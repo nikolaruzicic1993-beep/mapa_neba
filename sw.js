@@ -1,10 +1,11 @@
 // Čuva aplikaciju u telefonu da radi bez interneta. Pri svakoj izmeni fajlova povećaj broj verzije.
 // Slike i slova se uzimaju iz prethodne verzije u telefonu, zato izmenjena slika mora da dobije novo ime.
-const V = 'mapa-neba-44',
+const V = 'mapa-neba-45',
   F = [
     './',
     'index.html',
     'nebo.js',
+    'prsten.js',
     'muzika.js',
     'misije.js',
     'dnevnik.js',
@@ -52,6 +53,7 @@ const V = 'mapa-neba-44',
     't-uran.webp',
     't-venera.webp',
     't-zemlja.webp',
+    't-tela.webp',
     't-fobos.webp',
     't-dejmos.webp',
     't-io.webp',
@@ -71,8 +73,8 @@ const V = 'mapa-neba-44',
     'manifest.webmanifest',
     'ikona-180.png',
     'ikona-512.png',
-    's-alegreya-kosa.woff2',
-    's-baloo-2.woff2',
+    's-public-sans-1.woff2',
+    's-public-sans-2.woff2',
     's-licenca.txt',
   ];
 self.addEventListener('install', e =>

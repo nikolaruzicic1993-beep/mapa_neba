@@ -8,7 +8,7 @@
   const ik = d => `<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`,
     NAZAD = ik('M15 5l-7 7 7 7'),
     DALJE = ik('M9 5l7 7-7 7'),
-    ZATV = ik('M6 6l12 12M18 6 6 18');
+    ZATV = '<svg class="i dx" viewBox="0 0 24 24"><path pathLength="1" d="M7 7l10 10"/><path pathLength="1" d="M17 7L7 17"/></svg>';
   const ZV =
     '<path d="M12 2l3 6.600 7.100.8-5.300 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L1.900 9.400l7.100-.8z"/>';
   let anim = null,
@@ -312,7 +312,7 @@
   }
 
   // ---------- crtanje sazvežđa ----------
-  function sazv(cv, k, koliko = 1, t = 0, boja = '#ffcf33') {
+  function sazv(cv, k, koliko = 1, t = 0, boja = '#c9d3ea') {
     const N = X.N,
       g = cv.getContext('2d'),
       W = cv.width,
@@ -457,7 +457,7 @@
     };
   })();
   const svod = b =>
-    `background:${zvezdano()} 0 0/320px,radial-gradient(120% 70% at 50% 26%,${b} 0%,color-mix(in srgb,${b} 42%,#050817) 58%,#050817 100%)`;
+    `background:${zvezdano()} 0 0/320px,radial-gradient(110% 56% at 50% 28%,color-mix(in srgb,${b} 34%,#11141b),#11141b 74%)`;
 
   // ---------- okvir ----------
   const stop = () => {
@@ -485,11 +485,15 @@
     anim = requestAnimationFrame(k);
   };
 
+  let prelaz = 0, // tajmer maske pri ulasku i izlasku
+    skrol = 0; // dokle je početna bila skrolovana, da povratak bude na isto mesto
+
   function okvir(html, nazad) {
     stop();
+    if (q('.dpc')) skrol = q('.dstr').scrollTop;
     el.innerHTML = `<div class="dnav">${
-      nazad ? `<button data-n aria-label="Nazad">${NAZAD}</button>` : '<span></span>'
-    }<button data-x aria-label="Nazad na mapu neba">${ZATV}</button></div>${html}`;
+      nazad ? `<button data-n aria-label="Nazad"><i class="staklo"></i>${NAZAD}</button>` : '<span></span>'
+    }<button data-x aria-label="Nazad na mapu neba"><i class="staklo"></i>${ZATV}</button></div>${html}`;
     if (nazad) q('[data-n]').onclick = nazad;
     q('[data-x]').onclick = izadji;
   }
@@ -506,21 +510,31 @@
     document.getElementById('traka').hidden = true;
     X.S.cilj = null;
     X.S.pauza = true;
+    skrol = 0;
+    // otvara se krugom iz svog dugmeta; dok traje misija donje trake nema, pa ostaje poslednje mesto
+    const r = document.getElementById('bDeca').getBoundingClientRect();
+    if (r.width) {
+      el.style.setProperty('--x', r.x + r.width / 2 + 'px');
+      el.style.setProperty('--y', r.y + r.height / 2 + 'px');
+    }
     el.hidden = false;
+    // maska postoji samo dok traje prelaz, jer bi inače usporavala crtanje
+    clearTimeout(prelaz);
+    el.dataset.maska = 'ulaz';
     strana();
-    if (X.mirno) return;
-    const r = document.getElementById('bDeca').getBoundingClientRect(),
-      gde = ` at ${r.x + r.width / 2}px ${r.y + r.height / 2}px)`; // otvara se iz dugmeta koje je pritisnuto
-    el.animate(
-      { clipPath: ['circle(24px' + gde, 'circle(150%' + gde] },
-      { duration: 480, easing: 'ease-in-out' }
-    );
+    prelaz = setTimeout(() => delete el.dataset.maska, 900);
   }
 
   function izadji() {
     stop();
+    clearTimeout(prelaz);
+    el.dataset.maska = 'izlaz';
+    getComputedStyle(el).clipPath; // da prelaz krene od celog ekrana
     el.hidden = true;
-    setTimeout(() => el.hidden && (el.innerHTML = ''), 300); // posle izlaznog prelaza
+    prelaz = setTimeout(() => {
+      el.innerHTML = ''; // tek posle prelaza
+      delete el.dataset.maska;
+    }, 400);
     X.S.pauza = false;
     X.osvezi();
   }
@@ -557,7 +571,7 @@
     else if (e.key === 'ArrowLeft') q('[data-l]')?.click();
   });
 
-  const slusaj = k => (SNIMCI[k] ? `<button class="db b" data-z="${esc(k)}">Slušaj</button>` : '');
+  const slusaj = k => (SNIMCI[k] ? `<button class="db" data-z="${esc(k)}">Slušaj</button>` : '');
 
   function vezZvuk(r = el) {
     r.querySelectorAll('[data-z]').forEach(
@@ -577,19 +591,30 @@
   }
 
   function pocetna() {
-    const z = X.mem.get('zvezdice', 0);
-    okvir(`<div class="dstr"><div class="dpoc"><h1>Svemir</h1>
-    <button class="dkar" data-k="u" style="--k:#33278f"><b>Sunčev sistem</b><span>Gde je ko baš sada?</span><i><canvas></canvas></i></button>
+    const z = X.mem.get('zvezdice', 0),
+      nal = Object.keys(X.mem.get('nalepnice', {})).length,
+      sve = __misije.MISIJE.length,
+      kar = (k, ime, tekst, slika = '<canvas></canvas>') =>
+        `<button class="dkar" data-k="${k}"><i>${slika}</i><b>${ime}</b><span>${tekst}</span></button>`;
+    okvir(`<div class="dstr"><div class="dpoc dpc"><h1>Svemir</h1>
+    ${kar('u', 'Sunčev sistem', 'Gde je ko baš sada?')}
     <h2 class="dza">Za mališane</h2>
-    <button class="dkar" data-k="p" style="--k:#d63a1e"><b>Planete</b><span>Obiđi ih redom i zavrti svaku</span><i><canvas></canvas></i></button>
-    <button class="dkar" data-k="v" style="--k:#6b1d52"><b>Veličina</b><span>Koliko je svemir velik?</span><i><canvas></canvas></i></button>
-    <button class="dkar" data-k="s" style="--k:#17307a"><b>Priče</b><span>Ko živi među zvezdama?</span><i><canvas></canvas></i></button>
-    <button class="dkar" data-k="m" style="--k:#14532d"><b>Misije</b><span>${
-      Object.keys(X.mem.get('nalepnice', {})).length
-        ? `Nalepnice: ${Object.keys(X.mem.get('nalepnice', {})).length} od ${__misije.MISIJE.length}`
-        : 'Pronađi i osvoji nalepnice'
-    }</span><i><canvas></canvas></i></button>
-    <button class="dkar" data-k="k" style="--k:#0b6660"><b>Kviz</b><span>${
+    ${kar('p', 'Planete', 'Obiđi ih redom i zavrti svaku')}
+    ${kar('v', 'Veličina', 'Koliko je svemir velik?')}
+    ${kar('s', 'Priče', 'Ko živi među zvezdama?')}
+    ${kar(
+      'm',
+      'Misije',
+      nal ? `Nalepnice: ${nal}\u00a0od\u00a0${sve}` : 'Pronađi i osvoji nalepnice',
+      `<svg viewBox="0 0 100 100" fill="none" stroke-width="9"><circle cx="50" cy="50" r="42" stroke="var(--raise)"/>${
+        nal
+          ? `<circle cx="50" cy="50" r="42" stroke="var(--accent)" stroke-linecap="round" pathLength="${sve}" stroke-dasharray="${nal} ${sve}" transform="rotate(-90 50 50)"/>`
+          : ''
+      }<path d="M50 29l6.200 13.300 14.600 1.800-10.800 10 2.800 14.400L50 61.400l-12.800 7.100 2.800-14.400-10.800-10 14.600-1.800z" fill="var(--ink)"/></svg>`
+    )}
+    ${kar(
+      'k',
+      'Kviz',
       z
         ? `Imaš ${z} ${
             z % 10 === 1 && z % 100 !== 11
@@ -599,28 +624,27 @@
               : 'zvezdica'
           }`
         : 'Skupi svih osam zvezdica'
-    }</span><i><canvas></canvas></i></button></div></div>`);
-    const [sis, pla, vel, pri, mis, kvi] = [...el.querySelectorAll('canvas')].map(c => platno(c, 190));
-    vel.style.mixBlendMode = 'screen';
-    __sistem.slicica(sis);
-    __misije.slicica(mis);
+    )}</div></div>`);
+    q('.dstr').scrollTop = skrol;
+    const [sis, pla, vel, pri, kvi] = [...el.querySelectorAll('canvas')].map(c =>
+      platno(c, c.clientWidth, c.clientHeight)
+    );
+    const crtajSistem = __sistem.mali(sis);
+    const odKad = X.mirno ? 0 : performance.now() + (el.dataset.maska === 'ulaz' ? 520 : 0);
     let a = 0;
     petlja((t, d) => {
       a += d * 0.012;
-      planeta(pla, 'saturn', a, 1.02, t);
+      crtajSistem(d);
+      // prvo 3D crtanje zastane i do pola sekunde, pa čeka da krug iz dugmeta stigne do kraja
+      if (t < odKad) return;
+      q('.dpc').dataset.slike = '';
+      planeta(pla, 'saturn', a, 0.9, t);
       sazv(pri, 'Ori', 1, t);
-      vel.getContext('2d').clearRect(0, 0, vel.width, vel.width);
-      galaksija(
-        vel.getContext('2d'),
-        'g-put',
-        (95 * vel.width) / 190,
-        (95 * vel.width) / 190,
-        (118 * vel.width) / 190,
-        t,
-        0.62,
-        true
-      );
-      planeta(kvi, 'zemlja', a, 0.8, t);
+      const g = vel.getContext('2d'),
+        w = vel.width;
+      g.clearRect(0, 0, w, w);
+      galaksija(g, 'g-put', w / 2, w / 2, w * 0.62, t, 0.62, true);
+      planeta(kvi, 'zemlja', a, 0.84, t);
     });
     q('[data-k=u]').onclick = () => __sistem.otvori();
     q('[data-k=m]').onclick = __misije.album;
@@ -698,9 +722,9 @@
         ([k, ime, b, r, , id], i) => `<article class="dpl" style="${svod(
           b
         )}" aria-label="${ime}"><div><h2>${ime}</h2><button class="lop" aria-label="Zavrti: ${ime}"><canvas></canvas></button>
-    <div class="dcin"><p aria-live="polite"></p><div class="dred"><button class="db" data-j>Reci mi još</button><span data-s></span></div></div>
+    <div class="dcin"><p aria-live="polite"></p><div class="dred"><button class="db g" data-j>Reci mi još</button><span data-s></span></div></div>
     ${r === 1 ? '' : velicina(k, r) + ime + '</span></div>'}
-    ${id ? `<button class="db o" data-g="${id}">Gde je na nebu?</button>` : ''}</div></article>`
+    ${id ? `<button class="db" data-g="${id}">Gde je na nebu?</button>` : ''}</div></article>`
       ).join('')}</div>
     <div class="dstre"><button data-l aria-label="Prethodna">${NAZAD}</button><span></span><button data-d aria-label="Sledeća">${DALJE}</button></div>`,
       pocetna
@@ -833,8 +857,8 @@
   // ---------- priče ----------
   function price() {
     okvir(
-      `<div class="dstr"><div class="dpoc" style="gap:18px"><h2>Priče sa neba</h2><div class="dgrid">${D_PRICE.map(
-        ([k, , n, b], i) => `<button data-i="${i}" style="--k:${b}"><canvas></canvas>${esc(n)}</button>`
+      `<div class="dstr"><div class="dpoc"><h1>Priče sa neba</h1><div class="dgrid">${D_PRICE.map(
+        ([, , n], i) => `<button data-i="${i}"><canvas></canvas>${esc(n)}</button>`
       ).join('')}</div></div></div>`,
       pocetna
     );
@@ -871,7 +895,7 @@
       q('[data-d]').disabled = s === str.length - 1;
       q('.dred').innerHTML =
         slusaj(k + '-' + (s + 1)) +
-        (s === str.length - 1 ? '<button class="db" data-g>Pronađi na nebu</button>' : '');
+        (s === str.length - 1 ? '<button class="db g" data-g>Pronađi na nebu</button>' : '');
       vezZvuk(q('.dred'));
       const g = q('[data-g]');
       if (g) g.onclick = () => naNebo('s.' + sz);
@@ -1551,7 +1575,7 @@
         if (al <= 0.01) return;
         g.save();
         g.globalAlpha = al;
-        g.font = `700 ${v * D}px "Baloo 2",sans-serif`;
+        g.font = `700 ${v * D}px "Public Sans",sans-serif`;
         g.textAlign = 'center';
         g.shadowColor = '#000';
         g.shadowBlur = 6 * D;
@@ -1562,7 +1586,7 @@
       const oznaka = (tx, x, y, al) => {
         if (al <= 0.01) return;
         const pu = (t / 1800) % 1;
-        g.strokeStyle = g.fillStyle = '#ffcf33';
+        g.strokeStyle = g.fillStyle = '#d4f25a';
         g.lineWidth = 2.5 * D;
         g.globalAlpha = al * (1 - pu);
         g.beginPath();
@@ -2188,13 +2212,18 @@
           [v, k] = sli.split(':'),
           w = c.getBoundingClientRect().width;
         platno(c, w);
-        c.style.background = v === 's' ? '#17307a' : 'none';
+        c.style.background = v === 's' ? 'var(--panel)' : 'none';
         let a = 0;
         petlja((t, d) => {
           a += d * 0.018;
           v === 's' ? sazv(c, k, 1, t) : planeta(c, k, a, 0.92, t);
         });
       }
+      // znak uz boju, jer se boje u crvenom režimu ne razlikuju
+      const oceni = (b, kako, d) => {
+        b.classList.add(kako);
+        b.insertAdjacentHTML('beforeend', ik(d));
+      };
       const bs = [...el.querySelectorAll('.dodg button')];
       bs.forEach(
         b =>
@@ -2203,13 +2232,13 @@
             if (da) tac++;
             bs.forEach(o => {
               o.disabled = true;
-              if (o.textContent === t) o.classList.add('da');
+              if (o.textContent === t) oceni(o, 'da', 'M5 12.5l4.500 4.500L19 7.500');
             });
-            if (!da) b.classList.add('ne');
+            if (!da) oceni(b, 'ne', 'M7 7l10 10M17 7L7 17');
             q('.dzv').outerHTML = zvez(da);
             q('.obj').innerHTML = `<p><b>${da ? 'Bravo!' : 'Skoro!'}</b> ${esc(
               obj
-            )}</p><button class="db" style="--k:#1b1440;color:#fff;margin-top:10px">${
+            )}</p><button class="db g">${
               n < pit.length - 1 ? 'Dalje' : 'Kraj'
             }</button>`;
             const s = q('.obj button');
@@ -2225,11 +2254,11 @@
     const kraj = () => {
       X.mem.set('zvezdice', X.mem.get('zvezdice', 0) + tac);
       okvir(
-        `<div class="dstr"><div class="dkviz kraj"><h2 style="font-size:46px!important">${
+        `<div class="dstr"><div class="dkviz kraj"><h2>${
           tac === 8 ? 'Svih osam! Pravi astronaut!' : tac > 4 ? 'Odlično, skoro sve!' : 'Lepo putovanje!'
         }</h2><canvas></canvas>${zvez()}<p>${
           tac > 4 ? 'Znaš baš mnogo o svemiru.' : 'Pogledaj planete i priče, pa probaj opet.'
-        }</p><div class="dred"><button class="db" style="--k:#1b1440;color:#fff" data-o>Igraj ponovo</button><button class="db b" data-p>Pogledaj planete</button></div></div></div>`,
+        }</p><div class="dred"><button class="db g" data-o>Igraj ponovo</button><button class="db" data-p>Pogledaj planete</button></div></div></div>`,
         pocetna
       );
       const c = platno(q('canvas'), 230);

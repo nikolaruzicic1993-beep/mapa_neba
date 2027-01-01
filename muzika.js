@@ -136,10 +136,7 @@
     sled = 0,
     ugasi = 0,
     hoce = X.mem.get('muzika', true);
-  const pisi = () => {
-    dug.textContent = hoce ? 'Isključi muziku' : 'Uključi muziku';
-    dug.setAttribute('aria-pressed', hoce);
-  };
+  const pisi = () => dug.setAttribute('aria-checked', hoce);
 
   const glasnoca = (v, za) => {
     const g = s.glavni.gain,

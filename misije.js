@@ -239,27 +239,6 @@
     }, true);
   }
 
-  // tri zvezde za polje „Misije“ na početnoj
-  function slicica(c) {
-    const g = c.getContext('2d'),
-      s = c.width / 190;
-    for (const [x, y, v, u] of [
-      [62, 62, 2.6, -0.3],
-      [128, 84, 4, 0.15],
-      [70, 132, 3, 0.35],
-    ]) {
-      g.setTransform(s * v, 0, 0, s * v, x * s, y * s);
-      g.rotate(u);
-      g.translate(-12, -12);
-      g.lineJoin = 'round';
-      g.lineWidth = 4;
-      g.strokeStyle = '#fff';
-      g.stroke(zvezdaP);
-      g.fillStyle = '#ffcf33';
-      g.fill(zvezdaP);
-    }
-  }
-
   // ---------- strane ----------
   function album() {
     if (S.pomak) X.postaviVreme(null); // misije su uvek za pravo sadašnje nebo
@@ -285,7 +264,7 @@
       }</b></div>
       ${
         sledeca >= 0
-          ? `<button class="db" style="--k:#1b1440;color:#fff" data-m="${sledeca}">Kreni: ${esc(
+          ? `<button class="db g" data-m="${sledeca}">Kreni: ${esc(
               MISIJE[sledeca].ime
             )}</button>`
           : ''
@@ -314,13 +293,13 @@
       `<div class="dstr"><div class="dkviz kraj dzad"><h2>${kad ? '' : 'Pronađi: '}${esc(
         m.ime
       )}</h2>${nalepnica(m, kad)}<p>${esc(kad ? m.nagrada : m.trag)}</p><p class="dkad">${
-        kad ? `Nalepnica je tvoja od ${new Date(kad).toLocaleDateString('sr-Latn-RS')}.` : esc(st.tekst) + '.'
+        kad ? `Nalepnica je tvoja od ${new Date(kad).toLocaleDateString('sr-Latn-RS')}` : esc(st.tekst) + '.'
       }${!kad && !moze ? ' Probaj neku drugu misiju.' : ''}</p>
       <div class="dred">${
         tel && st.sada
-          ? '<button class="db" style="--k:#1b1440;color:#fff" data-tel>Uperi telefon u nebo</button>'
+          ? '<button class="db g" data-tel>Uperi telefon u nebo</button>'
           : ''
-      }${moze ? `<button class="db b" data-mapa>Traži prstom na mapi</button>` : ''}</div>${
+      }${moze ? `<button class="db${tel && st.sada ? '' : ' g'}" data-mapa>Traži prstom na mapi</button>` : ''}</div>${
         tel
           ? `<p class="dsit">${
               st.sada
@@ -347,8 +326,8 @@
         prvi ? ', nova nalepnica!' : ', opet pronađeno!'
       }</b></p><p>${esc(
         m.nagrada
-      )}</p><div class="dred"><button class="db" style="--k:#1b1440;color:#fff" data-sve>Moje nalepnice</button>${
-        telefonom ? '<button class="db b" data-dnev>U dnevnik</button>' : ''
+      )}</p><div class="dred"><button class="db g" data-sve>Moje nalepnice</button>${
+        telefonom ? '<button class="db" data-dnev>U dnevnik</button>' : ''
       }</div></div></div>`,
       album
     );
@@ -483,5 +462,5 @@
     }, 250);
   }
 
-  window.__misije = { album, slicica, MISIJE, stanje, osvojene };
+  window.__misije = { album, MISIJE, stanje, osvojene };
 }

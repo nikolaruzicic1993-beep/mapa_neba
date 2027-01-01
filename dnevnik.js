@@ -55,8 +55,11 @@
   }
 
   // nov zapis o objektu sa kartice
+  const ima = id => citaj().some(z => z.o === id);
+
   function nov(o) {
-    const sad = Date.now();
+    const sad = Date.now(),
+      saKartice = !$('kartica').hidden && { iz: X.izSpiska() };
     pisi({
       o: o.id,
       ime: o.ime,
@@ -65,10 +68,11 @@
       mesto: X.mem.get('mesto') ? S.mesto.ime : '',
       status: 'posmatrano',
       beleska: '',
-    });
+    }, saKartice);
   }
 
-  function pisi(z) {
+  // saKartice: posle upisa se vraća na karticu sa koje je zapis otvoren
+  function pisi(z, saKartice) {
     if (!z) return otvori();
     X.otvori('lZapis');
     $('zapIme').textContent = z.ime;
@@ -77,7 +81,7 @@
     forma.innerHTML = `<p class="tih">${esc(z.tip)}</p>
       <div class="izbor" role="group" aria-label="Šta je urađeno">${Object.entries(STATUS)
         .map(([k, t]) => `<button class="dug" data-s="${k}">${t}</button>`)
-        .join('')}</div>
+        .join('')}<span class="ozn"></span></div>
       <label>Kada<input class="polje" type="datetime-local" id="zapKad" value="${zaPolje(z.t)}" /></label>
       <label>Gde<input class="polje" type="text" id="zapGde" name="search-posmatranje" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Nije obavezno" value="${esc(
         z.mesto
@@ -92,7 +96,7 @@
           : ''
       }</div>`;
     const dugmad = forma.querySelectorAll('[data-s]'),
-      oznaci = () => dugmad.forEach(b => b.setAttribute('aria-pressed', b.dataset.s === status));
+      oznaci = () => X.oznaci(forma.querySelector('.izbor'), Object.keys(STATUS).indexOf(status));
     oznaci();
     dugmad.forEach(
       b =>
@@ -125,12 +129,19 @@
       if (!sacuvaj(l => [...l.filter(x => x.id !== n.id), n])) return;
       if (z.id) return otvori();
       navigator.storage?.persist?.().catch(() => {}); // da pregledač ne briše podatke kad mu ponestane mesta
+      if (saKartice) {
+        X.izaberi(X.poId[z.o], false, saKartice.iz);
+        // plus se pretopi u kvačicu pošto kartica stigne
+        const d = $('kartica').querySelector('[data-k=d]');
+        d.classList.remove('da');
+        return setTimeout(() => d.classList.add('da'), X.mirno ? 0 : 350);
+      }
       X.zatvori();
       X.poruka(`${z.ime}: sačuvano u dnevnik.`, [['Otvori dnevnik', otvori]]);
     };
     $('zapNazad').onclick = () => {
       if (z.id) otvori();
-      else X.izaberi(X.poId[z.o]);
+      else X.izaberi(X.poId[z.o], !saKartice, saKartice.iz);
     };
     if (!z.id) return;
     forma.querySelector('[data-tada]').onclick = () => {
@@ -148,5 +159,5 @@
   }
 
   $('bDnev').onclick = otvori;
-  window.__dnevnik = { otvori, nov, citaj };
+  window.__dnevnik = { otvori, nov, citaj, ima };
 }

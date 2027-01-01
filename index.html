@@ -41,40 +41,45 @@
     <style>
       /* slova sadrže samo latinicu i znakove koje aplikacija ispisuje */
       @font-face {
-        font-family: 'Alegreya';
-        font-style: italic;
-        font-weight: 500;
+        font-family: 'Public Sans';
+        font-weight: 100 900;
         font-display: swap;
-        src: url(s-alegreya-kosa.woff2) format('woff2');
+        src: url(s-public-sans-1.woff2) format('woff2');
+        unicode-range: U+0020-00FF, U+2000-22FF;
       }
       @font-face {
-        font-family: 'Baloo 2';
-        font-style: normal;
-        font-weight: 500 800;
+        font-family: 'Public Sans';
+        font-weight: 100 900;
         font-display: swap;
-        src: url(s-baloo-2.woff2) format('woff2');
+        src: url(s-public-sans-2.woff2) format('woff2');
+        unicode-range: U+0100-017F;
       }
       :root {
         color-scheme: dark;
         --bg: #11141b;
         --panel: #1a1f2a;
-        --raise: #262c39;
-        --dugme: #262c39;
-        --ivica: rgb(255 255 255 / 0.08);
-        --traka: rgb(255 255 255 / 0.2); /* klizači i merila */
-        --ink: #f3f5f8;
-        --mute: #b6bcc8;
-        --accent: #4fce8a; /* samo glavna radnja i izabrana stavka; nijedna planeta nije zelena */
-        --on: #05230f;
+        --raise: #242a37;
+        --dugme: #242a37;
+        --ivica: rgb(255 255 255 / 0.09);
+        --traka: rgb(255 255 255 / 0.16); /* klizači i merila */
+        --ink: #f3f5f9;
+        --mute: #a7afbf;
+        --mutes: #d5dae4; /* sporedni tekst na staklu, čitljiv i preko dnevnog neba */
+        --accent: #d4f25a; /* samo oznake: sada, izabrani objekat, kompas */
+        --on: #11141b;
+        --glavno: #f3f5f9; /* glavno dugme i izabrano u izboru */
         --line: var(--ivica);
         --palac: var(--ink); /* dugme klizača */
-        --staklo: rgb(17 20 27 / 0.7);
+        --staklo: 24 29 40;
+        --gu: 0.64; /* koliko je staklo neprovidno */
+        --zm: 18px;
+        --e: cubic-bezier(0.22, 0.8, 0.24, 1);
         --vt: 0px;
         --tast: 0px; /* pomeraj ekrana i visina tastature, vidi tastatura() u nebo.js */
         --t: env(safe-area-inset-top, 0px);
         --b: env(safe-area-inset-bottom, 0px);
-        --l: max(16px, env(safe-area-inset-left, 0px));
-        --r: max(16px, env(safe-area-inset-right, 0px));
+        --l: max(12px, env(safe-area-inset-left, 0px));
+        --r: max(12px, env(safe-area-inset-right, 0px));
       }
       :root[data-crveno] {
         --bg: #080000;
@@ -87,22 +92,13 @@
         --mute: #dd5546;
         --accent: #ff4a36;
         --on: #140000;
+        --mutes: #ff6a58;
+        --glavno: #ff4a36;
         --line: #4d0f0b;
       }
-      /* „Svemir“ zadržava svoj izgled: stare boje dugmadi ostaju samo u njemu */
       #deca {
-        --odsjaj: rgb(255 90 70 / 0.25);
-      }
-      :root:not([data-crveno]) #deca {
-        --dugme: #2e3c78;
-        --odsjaj: rgb(255 255 255 / 0.22);
-        --accent: #ffb093;
-        --on: #2a0f06;
-        scrollbar-color: #33406f transparent;
-      }
-      #deca input {
-        --traka: var(--line);
-        --palac: var(--accent);
+        --l: max(16px, env(safe-area-inset-left, 0px));
+        --r: max(16px, env(safe-area-inset-right, 0px));
       }
       * {
         box-sizing: border-box;
@@ -117,7 +113,7 @@
         color: var(--ink);
         caret-color: var(--accent);
         scrollbar-color: var(--line) transparent;
-        font: 17px/1.4 -apple-system, 'SF Pro Text', system-ui, sans-serif;
+        font: 17px/1.4 'Public Sans', -apple-system, system-ui, sans-serif;
         font-variant-numeric: tabular-nums;
         -webkit-text-size-adjust: 100%;
       }
@@ -164,58 +160,78 @@
         transition: scale 0.16s ease-out;
       }
       /* pritisak se vidi čim prst dodirne */
-      button:not(:where(#deca *)) {
+      button {
         position: relative;
       }
-      button:not(:where(#deca *)):active {
+      button:active {
         scale: 0.97;
       }
       /* ivica smanjenog dugmeta i dalje prima dodir, inače bi se klik tu izgubio */
-      button:not(:where(#deca *)):active::after {
+      button:active::after {
         content: '';
         position: absolute;
         inset: -2%;
       }
-      /* Dugmad u „Svemiru“ su tasteri: boja je u --k, ivica ispod je ista boja potamnjena. Pritisnuto legne na ivicu.
-         Redovi spiska i planeta koja se okreće prstom nisu tasteri.
-         data-ceka: pritisak se pokaže tek kad prst miruje, vidi deca.js */
-      :where(#deca) button {
-        transition: opacity 0.15s, scale 0.4s cubic-bezier(0.34, 1.8, 0.64, 1); /* povratak malo prebaci, kao opruga */
-      }
-      :where(#deca) button:not(:where([data-ceka] *)):active {
-        opacity: 0.65;
-        scale: 0.95;
-        transition-duration: 0.1s;
-      }
-      :where(#deca) button:not(:where(.lop)) {
-        --k: var(--dugme);
-        position: relative;
-        background: var(--k);
-        box-shadow: inset 0 1px 0 var(--odsjaj), 0 var(--dub) 0 rgb(0 0 0 / 0.38), 0 var(--dub) 0 var(--k);
-        transition: translate 0.4s cubic-bezier(0.34, 1.8, 0.64, 1), box-shadow 0.4s cubic-bezier(0.34, 1.8, 0.64, 1),
-          background-color 0.2s;
-      }
-      :where(#deca) button:not(:where(.lop, [data-ceka] *)):active {
-        opacity: 1;
+      /* u „Svemiru“ se pritisak pokaže tek kad prst miruje, vidi deca.js */
+      [data-ceka] button:active {
         scale: none;
-        translate: 0 var(--dub);
-        box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.4), 0 0 0 rgb(0 0 0 / 0.38), 0 0 0 var(--k);
-        transition-duration: 0.05s;
-      }
-      /* gornja ivica spuštenog dugmeta i dalje prima dodir, inače bi se klik tu izgubio */
-      :where(#deca) button:not(:where(.lop, [data-ceka] *)):active::after {
-        content: '';
-        position: absolute;
-        inset: calc(-1 * var(--dub)) 0 0;
       }
       @media (hover: hover) {
-        button:hover {
+        /* filter bi ugasio staklo */
+        button:hover:not(:has(> .staklo)) {
           filter: brightness(1.15);
         }
       }
       ::selection {
         background: var(--accent);
         color: var(--on);
+      }
+      /* Matirano staklo je poseban sloj ispod sadržaja, veći od dugmeta pa isečen: inače se uz ivice vidi oštra slika.
+         Ono nad čim stoji mora da ima isolation, a niko iznad njega opacity ispod 1, jer to gasi zamućenje. */
+      .staklo {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        border-radius: inherit;
+        overflow: hidden;
+        overflow: clip;
+        pointer-events: none;
+      }
+      .staklo::before {
+        content: '';
+        position: absolute;
+        inset: -64px;
+        background: var(--panel);
+      }
+      .staklo::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        border: 1px solid rgb(255 255 255 / 0.1);
+        background: linear-gradient(rgb(255 255 255 / 0.085), rgb(255 255 255 / 0.015) 70%);
+      }
+      :root[data-crveno] .staklo::after {
+        border-color: var(--ivica);
+        background: none;
+      }
+      /* U crvenom režimu je puna boja, da ne propušta svetlo.
+         Safari ne poznaje prefers-reduced-transparency, pa staklo ne sme da zavisi od uslova sa „not“ (greška u 1.27). */
+      @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+        :root:not([data-crveno]) .staklo::before {
+          background: rgb(var(--staklo) / var(--gu));
+          -webkit-backdrop-filter: blur(var(--zm)) saturate(1.5);
+          backdrop-filter: blur(var(--zm)) saturate(1.5);
+        }
+        /* slika sa kamere ume da bude bela, pa tekst traži tamniju podlogu */
+        :root:has(#kamera:not([hidden])) .staklo::before {
+          --gu: 0.84;
+        }
+        @media (prefers-reduced-transparency: reduce) {
+          .staklo::before {
+            --gu: 1 !important;
+          }
+        }
       }
       :focus-visible {
         outline: 3px solid var(--accent);
@@ -226,15 +242,13 @@
       }
       h2,
       h3 {
-        font-weight: 700;
+        font-weight: 680;
         letter-spacing: -0.02em;
         line-height: 1.15;
         margin: 0;
       }
-      :where(#deca) :is(h2, h3) {
-        font-weight: 600;
-        letter-spacing: normal;
-        line-height: 1.1;
+      b {
+        font-weight: 650;
       }
       svg.i {
         width: 24px;
@@ -252,9 +266,6 @@
         *::after {
           animation: none !important;
           transition: none !important;
-        }
-        :where(#deca) button:active {
-          scale: none;
         }
       }
     </style>
@@ -277,43 +288,166 @@
       }
       #gore {
         position: fixed;
-        top: calc(var(--t) + 10px);
+        z-index: 1;
+        top: calc(var(--t) + var(--vt) + 12px);
         left: var(--l);
         right: var(--r);
+        height: 48px;
+        padding-right: 56px; /* mesto za lupu */
         display: flex;
         gap: 8px;
-        justify-content: space-between;
-        align-items: flex-start;
         pointer-events: none;
       }
       #gore > * {
         pointer-events: auto;
+        isolation: isolate;
       }
-      /* dok se nebo pomera, dugmad se povuku; vidi petlja() u nebo.js */
-      #gore,
-      #dok {
-        transition: opacity 0.25s ease-out;
+      #gore svg {
+        display: block;
       }
-      :root[data-mrda] :is(#gore, #dok) {
-        opacity: 0.12;
+      .krug {
+        flex: none;
+        width: 48px;
+        height: 48px;
+        border-radius: 24px;
+        display: grid;
+        place-items: center;
       }
       #sat {
         display: flex;
-        flex-wrap: wrap;
-        align-content: center;
-        column-gap: 6px;
-        min-height: 50px;
-        border-radius: 25px;
-        padding: 4px 18px;
+        align-items: center;
+        gap: 10px;
+        margin-right: auto;
+        height: 48px;
+        border-radius: 24px;
+        padding: 0 14px 0 18px;
         text-align: left;
         line-height: 1.2;
-        font-size: 16px;
       }
-      #gore .par {
-        display: flex;
+      #sat > span {
+        overflow: hidden;
+      }
+      #sat b,
+      #sat small {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #sat b {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      #sat small {
+        font-size: 13px;
+        color: var(--mutes);
+      }
+      #sat svg {
         flex: none;
-        border-radius: 25px;
-        padding: 0 4px;
+        color: var(--mutes);
+      }
+      #sat[aria-expanded='true'] svg {
+        rotate: 180deg;
+      }
+      /* sazvežđe na dugmetu se crta od zvezde do zvezde, kao i ono na nebu */
+      #linije path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        transition: stroke-dashoffset 0.32s ease-in;
+      }
+      #linije circle {
+        opacity: 0.6;
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      #linije[aria-pressed='true'] path {
+        stroke-dashoffset: 0;
+        transition: stroke-dashoffset 0.62s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      #linije[aria-pressed='true'] circle {
+        opacity: 1;
+        animation: zasija 0.42s ease-out both;
+      }
+      #linije circle:nth-of-type(2) {
+        animation-delay: 0.16s !important;
+      }
+      #linije circle:nth-of-type(3) {
+        animation-delay: 0.06s !important;
+      }
+      #linije circle:nth-of-type(4) {
+        animation-delay: 0.3s !important;
+      }
+      @keyframes zasija {
+        40% {
+          scale: 1.45;
+        }
+      }
+      /* pretraga raste iz okrugle lupe, a lupa ostaje na mestu */
+      #tra {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 48px;
+        height: 48px;
+        border-radius: 24px;
+        transition: width 0.28s var(--e);
+      }
+      #tra button {
+        position: absolute;
+        top: 0;
+      }
+      #bTrazi {
+        left: 0;
+      }
+      #traX {
+        right: 0;
+        color: var(--mutes);
+      }
+      #upit {
+        position: absolute;
+        left: 48px;
+        top: 0;
+        width: calc(100% - 96px);
+        height: 48px;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: none;
+        font-size: 17px;
+        appearance: none;
+        -webkit-appearance: none;
+      }
+      #upit::-webkit-search-cancel-button {
+        display: none;
+      }
+      #upit::placeholder {
+        color: var(--mutes);
+        opacity: 1;
+      }
+      #upit,
+      #traX {
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.16s, visibility 0s 0.16s;
+      }
+      #gore:has(~ #lTrazi:not([hidden])) #tra {
+        width: min(100%, 440px);
+      }
+      /* vidljivost se menja odmah, da polje primi tastaturu u istom dodiru */
+      #gore:has(~ #lTrazi:not([hidden])) :is(#upit, #traX) {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.16s 0.13s;
+      }
+      @media (max-width: 899px) {
+        #gore:has(~ #lTrazi:not([hidden])) > button {
+          pointer-events: none;
+        }
+        #gore:has(~ #lTrazi:not([hidden])) > button > :not(.staklo),
+        #gore:has(~ #lTrazi:not([hidden])) > button > .staklo::before,
+        #gore:has(~ #lTrazi:not([hidden])) > button > .staklo::after {
+          opacity: 0;
+        }
       }
       #mere {
         position: fixed;
@@ -324,35 +458,8 @@
         border-radius: 12px;
         background: var(--panel);
         color: var(--mute);
-        font: 12px/1.4 ui-monospace, monospace;
+        font-size: 12px;
         pointer-events: none;
-      }
-      /* izabrano drugo vreme: datum i mesto idu u dva reda */
-      #sat[data-tada] {
-        display: block;
-      }
-      #sat[data-tada] span {
-        display: block;
-        font-size: 14px;
-      }
-      #sat b {
-        font-weight: 600;
-      }
-      #sat span {
-        color: #dfe2e8;
-      }
-      :root[data-crveno] #sat span {
-        color: var(--mute);
-      }
-      .krug {
-        width: 48px;
-        height: 48px;
-        border-radius: 50%;
-        display: grid;
-        place-items: center;
-      }
-      #linije[aria-pressed='true'] .ne {
-        display: none;
       }
       #crveno[aria-pressed='true'] {
         color: var(--accent);
@@ -367,36 +474,65 @@
     ></canvas>
     <header id="gore">
       <button id="sat" aria-expanded="false" aria-controls="vreme">
-        <b id="satV">Sada</b><span id="satG">Beograd</span>
+        <i class="staklo"></i><span><b id="satV"></b><small id="satG"></small></span>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 5l4 4 4-4" />
+        </svg>
       </button>
-      <span class="par"
-        ><button id="linije" class="krug" aria-pressed="true" aria-label="Linije i imena sazvežđa">
-          <svg class="i" viewBox="0 0 24 24">
-            <path d="M5 18 9 9l6 3 4-8" />
-            <circle cx="5" cy="18" r="1.4" />
-            <circle cx="9" cy="9" r="1.4" />
-            <circle cx="15" cy="12" r="1.4" />
-            <circle cx="19" cy="4" r="1.4" />
-            <path class="ne" d="M4 4l16 16" />
+      <button id="crveno" class="krug" aria-pressed="false" aria-label="Crveni noćni režim">
+        <i class="staklo"></i>
+        <svg class="i" viewBox="0 0 24 24">
+          <path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z" />
+          <circle cx="12" cy="12" r="3.600" fill="#ff4a36" stroke="none" />
+        </svg>
+      </button>
+      <button id="linije" class="krug" aria-pressed="false" aria-label="Linije i imena sazvežđa">
+        <i class="staklo"></i>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M5 17.5L9.5 8 18.5 5.5 16.5 17z" pathLength="1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+          <circle cx="18.5" cy="5.5" r="2" />
+          <circle cx="9.5" cy="8" r="2" />
+          <circle cx="5" cy="17.5" r="2" />
+          <circle cx="16.5" cy="17" r="2" />
+        </svg>
+      </button>
+      <div id="tra" role="search">
+        <i class="staklo"></i>
+        <button id="bTrazi" class="krug" aria-label="Traži" aria-controls="lTrazi">
+          <svg class="i" viewBox="0 0 24 24" style="stroke-width: 2.2">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="M16 16l4.500 4.500" />
           </svg>
         </button>
-        <button id="crveno" class="krug" aria-pressed="false" aria-label="Crveni noćni režim">
-          <svg class="i" viewBox="0 0 24 24">
-            <path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z" />
-            <circle cx="12" cy="12" r="3.600" fill="#ff4a36" stroke="none" />
-          </svg></button>
-      </span>
+        <!-- „search“ u name i opisi bez reči „ime“ i „grad“: da iPhone ne nudi podatke iz kontakta -->
+        <input
+          id="upit"
+          name="search-nebo"
+          type="search"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="search"
+          placeholder="Saturn, Orion, stanica"
+          aria-label="Pretraga neba"
+        />
+        <button id="traX" class="krug" aria-label="Zatvori pretragu">
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
     </header>
     <pre id="mere" aria-hidden="true" hidden></pre>
 
     <style>
       #dole {
         position: fixed;
+        z-index: 2; /* donja traka ostaje i preko spiska */
         left: 0;
         right: 0;
-        bottom: 0;
+        bottom: calc(var(--b) + 14px);
         display: grid;
-        gap: 10px;
+        gap: 12px;
         justify-items: center;
         pointer-events: none;
       }
@@ -405,85 +541,299 @@
         width: calc(100% - var(--l) - var(--r));
         max-width: 480px;
       }
+      #dole > #dok,
+      #dole > #akc {
+        max-width: 400px;
+      }
       #dok {
+        --gu: 0.72;
+        --zm: 28px;
+        --i: 0;
+        --n: 4;
         position: relative;
         z-index: 1; /* kartica pri zatvaranju klizi iza dugmadi */
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        width: 100%;
-        max-width: none;
-        padding: 6px max(6px, calc(var(--r) - 10px)) calc(6px + var(--b)) max(6px, calc(var(--l) - 10px));
-        border-width: 1px 0 0;
+        isolation: isolate;
+        display: flex;
+        height: 66px;
+        padding: 4px;
+        border-radius: 33px;
+      }
+      :root:has(.list:not([hidden]), #kartica[data-panel]:not([hidden])) #dok {
+        --gu: 0.84;
+      }
+      /* oznaka izbora klizi: prednja ivica krene prva, zadnja je stigne (--i je koja je izabrana od --n, vidi oznaci()) */
+      .ozn {
+        position: absolute;
+        top: 4px;
+        bottom: 4px;
+        left: calc(4px + (100% - 8px) / var(--n) * var(--i));
+        right: calc(4px + (100% - 8px) / var(--n) * (var(--n) - 1 - var(--i)));
+        border-radius: 22px;
+        background: var(--glavno);
+        transition: left 0.23s var(--e), right 0.26s var(--e) 0.09s;
+      }
+      [data-smer='d'] > .ozn {
+        transition: right 0.23s var(--e), left 0.26s var(--e) 0.09s;
+      }
+      #dok .ozn {
+        border-radius: 29px;
+        background: rgb(255 255 255 / 0.15);
+      }
+      :root[data-crveno] #dok .ozn {
+        background: var(--raise);
       }
       #dok button {
+        flex: 1;
         display: grid;
         justify-items: center;
         align-content: center;
-        gap: 3px;
-        min-height: 52px;
-        font-size: 12px;
-        line-height: 1.2;
-        font-weight: 500;
-        color: #e3e6ec;
+        gap: 2px;
+        font-size: 13px;
+        line-height: 1.3;
+        font-weight: 600;
+        color: var(--mutes);
+        transition: color 0.14s, scale 0.16s ease-out;
+      }
+      #dok button * {
+        transition: opacity 0.16s, translate 0.22s var(--e);
+      }
+      #dok button[aria-pressed='true'] {
+        color: #fff;
       }
       :root[data-crveno] #dok button {
         color: var(--mute);
       }
-      :root #dok button[aria-pressed='true'] {
-        color: var(--accent);
-        font-weight: 700;
+      :root[data-crveno] #dok button[aria-pressed='true'] {
+        color: var(--ink);
       }
-      /* izabrano se vidi i bez boje */
-      #dok button[aria-pressed='true'] svg {
-        fill: currentColor;
-        fill-opacity: 0.28;
+      /* radnje nad nebom: samo kad na nebu nema ničega drugog */
+      #akc {
+        position: relative;
+        height: 52px;
+      }
+      :root:has(.list:not([hidden]), #kartica:not([hidden]), #misija:not([hidden]), #traka:not([hidden])) #akc {
+        display: none;
+      }
+      #akc button {
+        position: absolute;
+        top: 0;
+        isolation: isolate;
+        height: 52px;
+        border-radius: 26px;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      #bProp {
+        left: 0;
+        width: calc(100% - 136px);
+      }
+      /* „Prati“ se raširi i piše kuda gledaš */
+      #akc #prati {
+        right: 0;
+        width: 128px;
+        transition: width 0.32s var(--e), scale 0.16s ease-out;
+      }
+      #akc #prati[aria-pressed='true'] {
+        width: 100%;
+      }
+      #prati svg {
+        position: absolute;
+        top: 14px;
+        left: 18px;
+      }
+      #prati .iks {
+        top: 17px;
+        left: auto;
+        right: 20px;
+        opacity: 0;
+        transition: opacity 0.14s;
+      }
+      #prati span {
+        position: absolute;
+        left: 52px;
+        top: 0;
+        line-height: 52px;
+        white-space: nowrap;
+        transition: opacity 0.16s, filter 0.18s;
+      }
+      #prati:not([aria-pressed='true']) #kuda,
+      #prati[aria-pressed='true'] #kuda ~ span {
+        opacity: 0;
+        filter: blur(4px);
+      }
+      #prati[aria-pressed='true'] #kuda {
+        transition-delay: 0.09s;
+      }
+      #prati[aria-pressed='true'] .iks {
+        opacity: 1;
+        transition-delay: 0.14s;
+      }
+      #bProp > span,
+      #bProp > .staklo::before,
+      #bProp > .staklo::after {
+        transition: opacity 0.16s;
+      }
+      #akc:has(#prati[aria-pressed='true']) #bProp {
+        pointer-events: none;
+      }
+      #akc:has(#prati[aria-pressed='true']) #bProp > span,
+      #akc:has(#prati[aria-pressed='true']) #bProp > .staklo::before,
+      #akc:has(#prati[aria-pressed='true']) #bProp > .staklo::after {
+        opacity: 0;
+      }
+      /* Dok gledaš u nebo sve se utiša (data-mir, vidi utisaj() u nebo.js). Ništa ne menja mesto ni dodirno polje.
+         Bledi sadržaj, a ne dugme, jer bi opacity na dugmetu odmah ugasio staklo. */
+      #sen {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 300px;
+        background: linear-gradient(transparent, rgb(4 6 11 / 0.55) 48%, rgb(4 6 11 / 0.92));
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.16s;
+      }
+      .staklo::before,
+      .staklo::after {
+        transition: opacity 0.16s;
+      }
+      #gore button > :not(.staklo) {
+        transition: opacity 0.16s;
+      }
+      :root[data-mir] #sen {
+        opacity: 1;
+      }
+      :root[data-mir] :is(#gore, #dole) .staklo::before,
+      :root[data-mir] :is(#gore, #dole) .staklo::after {
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.8s, visibility 0s 0.8s;
+      }
+      :root[data-mir] #prati .staklo::after {
+        opacity: 0.6;
+        visibility: visible;
+      }
+      :root[data-mir] :is(#sen, #gore button > :not(.staklo), #dok button *, #dok .ozn, #prati .iks) {
+        transition-duration: 0.8s;
+      }
+      :root[data-mir] #gore button:not(#traX) > :not(.staklo) {
+        opacity: 0.4;
+      }
+      :root[data-mir] #dok button svg {
+        opacity: 0.36;
+      }
+      :root[data-mir] :is(#dok button span, #dok .ozn) {
+        opacity: 0;
+      }
+      :root[data-mir] #prati .iks {
+        opacity: 0.5;
       }
       #vreme,
       #propust,
       #kartica,
       #misija,
       #traka {
-        border-radius: 22px;
-        padding: 14px 16px;
+        border-radius: 28px;
+      }
+      #kartica,
+      #misija,
+      #traka,
+      #propust,
+      #vreme > div:last-child {
+        padding: 16px 18px;
+      }
+      /* prozori i poruke stoje iznad neba, pa su od stakla; kartica i spiskovi su neprovidni */
+      #vreme,
+      #propust,
+      #misija,
+      #traka {
+        --gu: 0.7;
+        --zm: 28px;
+        position: relative;
+        isolation: isolate;
       }
       #vreme,
       #propust {
-        position: relative;
+        box-shadow: 0 18px 50px rgb(0 0 0 / 0.42);
       }
-      /* Staklo su samo donja traka i gornja dugmad; paneli su neprovidni, da staklo nikad ne bude na staklu.
-         U crvenom režimu je puna boja, da ne propušta svetlo.
-         Safari ne poznaje prefers-reduced-transparency, pa staklo ne sme da zavisi od uslova sa „not“ (greška u 1.27). */
-      #dok,
-      #sat,
-      #gore .par,
-      #traka,
-      #misija,
-      #vreme,
-      #propust,
-      #kartica,
-      .list {
-        background: var(--panel);
-        border: 0 solid var(--ivica);
-        border-width: 1px;
+      #vreme {
+        position: fixed;
+        top: calc(var(--t) + 72px);
+        left: var(--l);
+        transform-origin: 70px -8px;
       }
-      @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-        :root:not([data-crveno]) :is(#dok, #sat, #gore .par) {
-          background: var(--staklo);
-          -webkit-backdrop-filter: blur(28px) saturate(1.3);
-          backdrop-filter: blur(28px) saturate(1.3);
+      #propust {
+        transform-origin: calc(50% - 68px) calc(100% + 30px);
+      }
+      /* dok se zatvara ne gura ono što se otvara na njegovom mestu */
+      #propust[hidden] {
+        position: absolute;
+        bottom: 142px;
+      }
+      /* Prozor raste iz dugmeta koje ga je otvorilo. Atribut hidden se menja odmah, a na ekranu ostaje dok se ne smanji.
+         Telefon koji ovo ne ume prozor samo pokaže i skloni. */
+      @supports (transition-behavior: allow-discrete) {
+        .prozor {
+          transition: scale 0.3s cubic-bezier(0.2, 1.05, 0.3, 1), display 0.3s allow-discrete;
         }
-        /* slika sa kamere ume da bude bela, pa tekst traži tamniju podlogu */
-        :root:has(#kamera:not([hidden])) {
-          --staklo: rgb(17 20 27 / 0.82);
+        .prozor > :not(.staklo),
+        .prozor > .staklo::before,
+        .prozor > .staklo::after {
+          transition: opacity 0.13s;
         }
-        @media (prefers-reduced-transparency: reduce) {
-          :root {
-            --staklo: var(--panel);
+        .prozor[hidden] {
+          scale: 0.72;
+          pointer-events: none;
+          box-shadow: none !important;
+          transition: scale 0.18s ease-in, display 0.18s allow-discrete;
+        }
+        .prozor[hidden] > :not(.staklo),
+        .prozor[hidden] > .staklo::before,
+        .prozor[hidden] > .staklo::after {
+          opacity: 0;
+        }
+        @starting-style {
+          .prozor:not([hidden]) {
+            scale: 0.72;
+          }
+          .prozor:not([hidden]) > :not(.staklo),
+          .prozor:not([hidden]) > .staklo::before,
+          .prozor:not([hidden]) > .staklo::after {
+            opacity: 0;
           }
         }
       }
+      #vreme > div:last-child {
+        max-height: calc(100vh - var(--t) - var(--b) - 88px);
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+      #kartica,
+      .list {
+        background: var(--panel);
+        border: 1px solid var(--ivica);
+      }
+      .list {
+        background: var(--bg);
+      }
+      :is(#vreme, #propust, #misija, #traka) .dug:not(.g, [aria-pressed='true']) {
+        background: rgb(255 255 255 / 0.12);
+      }
+      :root[data-crveno] :is(#vreme, #propust, #misija, #traka) .dug:not(.g, [aria-pressed='true']) {
+        background: var(--dugme);
+      }
+      :is(#vreme, #propust, #misija, #traka) {
+        --mute: var(--mutes);
+      }
       #traka {
-        animation: stigne 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+        animation: digni 0.3s var(--e);
+      }
+      /* bez opacity, jer bi ugasio staklo */
+      @keyframes digni {
+        from {
+          translate: 0 18px;
+        }
       }
       @keyframes stigne {
         from {
@@ -492,38 +842,108 @@
         }
       }
       /* paneli koji prate prst, vidi „paneli“ u nebo.js */
-      .list,
-      #vreme,
-      #propust,
+      .list:not(#lTrazi),
       #kartica {
         will-change: translate;
       }
       @media (pointer: coarse) {
-        .list::before,
-        #vreme::before,
-        #propust::before,
+        .list:not(#lTrazi)::before,
         #kartica::before {
           content: '';
           position: absolute;
-          top: 5px;
-          left: calc(50% - 18px);
-          width: 36px;
-          height: 4px;
-          border-radius: 2px;
+          z-index: 2;
+          top: 9px;
+          left: calc(50% - 19px);
+          width: 38px;
+          height: 5px;
+          border-radius: 3px;
+          background: rgb(255 255 255 / 0.22);
+        }
+        :root[data-crveno] :is(.list, #kartica)::before {
           background: var(--traka);
         }
       }
       #propTekst {
         margin: 0;
         padding-right: 40px;
-        min-height: 2.9em;
       }
-      #propust .kraj {
-        display: flex;
-        justify-content: space-between;
+      #propB {
+        text-align: center;
+      }
+      #propB p {
+        margin: 0;
         color: var(--mute);
         font-size: 15px;
-        margin-top: -6px;
+      }
+      .veliki,
+      #propB .veliki {
+        margin: 12px 0 0;
+        color: var(--ink);
+        font-size: 54px;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        line-height: 1;
+        text-align: center;
+      }
+      #propB .veliki {
+        margin: 6px 0 8px;
+      }
+      /* samo za čitač ekrana */
+      .ck {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      /* broj koji se okreće, vidi ispisi() u nebo.js; ivice se gube u maski */
+      .okr {
+        display: inline-block;
+        position: relative;
+        vertical-align: top;
+        white-space: pre;
+        padding: 0.16em 0;
+        margin: -0.16em 0;
+        overflow: hidden;
+        overflow: clip;
+        -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
+        mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
+      }
+      .okr > span {
+        display: block;
+      }
+      .okr > .st {
+        position: absolute;
+        top: 0.16em;
+        left: 0;
+      }
+      .veliki .st {
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .okr > span > span {
+        display: inline-block;
+      }
+      .prs {
+        position: relative;
+        height: 92px;
+        margin: 12px -18px 4px;
+        border-radius: 20px;
+        touch-action: none;
+        cursor: grab;
+        outline-offset: -6px;
+      }
+      .prs:active {
+        cursor: grabbing;
+      }
+      .prs canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .list .prs {
+        margin: 12px -20px 4px;
       }
       #oblaci {
         font-weight: 700;
@@ -536,6 +956,9 @@
         align-items: center;
         text-align: center;
       }
+      #vreme .red .dug {
+        padding: 0 13px;
+      }
       #vreme .red p {
         margin: 0;
         line-height: 1.25;
@@ -544,25 +967,13 @@
         display: block;
         color: var(--mute);
       }
-      .skok,
-      .pusti {
-        display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        gap: 6px;
-        margin: 4px 0 14px;
-      }
-      .skok .dug {
-        padding: 0;
-        font-size: 16px;
-        white-space: nowrap;
-      }
       #sada {
         margin-bottom: 14px;
       }
       .pusti {
+        display: grid;
         grid-template-columns: 1fr 1fr auto;
         gap: 8px;
-        margin: 0;
       }
       .pusti .dug {
         display: flex;
@@ -570,15 +981,16 @@
         justify-content: center;
         gap: 8px;
         min-height: 48px;
-        padding: 0 10px;
+        padding: 0 8px;
       }
       .pusti svg {
+        flex: none;
         width: 16px;
         height: 16px;
         fill: currentColor;
       }
       .pusti [aria-pressed='true'] {
-        background: var(--accent);
+        background: var(--glavno);
         color: var(--on);
       }
       #brzina {
@@ -594,20 +1006,21 @@
         color: var(--mute);
       }
       /* dok vreme teče ostaje samo ono što treba, da se vidi što više neba */
-      #vreme.tece :is(#danM, #danP, #skok, #sada) {
+      #vreme.tece :is(#danM, #danP, #sada) {
         display: none;
       }
       #vreme.tece .red {
         grid-template-columns: 1fr;
       }
       .dug {
-        border-radius: 14px;
+        min-height: 48px;
+        border-radius: 24px;
         padding: 0 18px;
         font-weight: 600;
         background: var(--dugme);
       }
       .dug.g {
-        background: var(--accent);
+        background: var(--glavno);
         color: var(--on);
       }
       .redd {
@@ -643,7 +1056,10 @@
       }
       #kartica h2 {
         font-size: 30px;
+        font-weight: 650;
+        line-height: 1.15;
         padding-right: 44px;
+        transform-origin: 0 0;
       }
       #kartica .nazad {
         position: absolute;
@@ -659,11 +1075,162 @@
       #kartica .nazad ~ h2 {
         padding: 2px 44px 4px 48px;
       }
+      #kartica:has(> .lik:not([aria-expanded='true'])) :is(.pod:not(.autor), .gde) {
+        padding-right: 120px;
+      }
+      :root[data-crveno] #kartica :is(.pod, .gde),
+      :root[data-crveno] #kartica[data-panel] h2 {
+        padding-right: 0 !important;
+      }
       #kartica .lik {
-        float: right;
-        width: 112px;
-        height: 112px;
-        margin: 34px -6px 0 8px;
+        position: absolute;
+        top: 52px;
+        right: 4px;
+        width: 116px;
+        height: 116px;
+        transform-origin: 0 0;
+      }
+      /* dok se ne nacrta 3D planeta stoji slika iz spiska; --m je koliko planeta zauzima u 3D slici */
+      #kartica .lik > * {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+      }
+      #kartica .lik > .slicica {
+        scale: var(--m, 1);
+      }
+      #kartica .lik > canvas {
+        transition: opacity 0.2s;
+      }
+      #kartica .lik[data-crta] > canvas {
+        opacity: 0;
+      }
+      #kartica .lik:not([data-crta]) > canvas ~ .slicica {
+        opacity: 0;
+        transition: opacity 0.2s 0.1s;
+      }
+      .kriva {
+        position: relative;
+        margin: 14px 0 0;
+      }
+      .kriva svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+      }
+      .kriva .lin {
+        position: absolute;
+        inset: 0;
+      }
+      .kriva text {
+        font-size: 14px;
+        text-anchor: middle;
+        fill: var(--mute);
+      }
+      .kriva .naj {
+        font-weight: 600;
+        fill: var(--ink);
+      }
+      /* Kartica otvorena iz „Večeras“ izraste iz svog reda i pokrije ceo spisak, vidi rasti() u nebo.js */
+      #dole > #kartica[data-panel] {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 24%;
+        bottom: -130px;
+        width: auto;
+        max-width: 560px;
+        max-height: none;
+        margin: 0 auto;
+        padding: 28px 20px 130px;
+        overflow-x: hidden;
+        border-width: 1px 0 0;
+        border-radius: 30px 30px 0 0;
+      }
+      /* sadržaj nestane pre donje trake, da se ne čita kroz nju */
+      #kartica[data-panel]::after {
+        content: '';
+        position: sticky;
+        z-index: 1;
+        bottom: 0;
+        display: block;
+        height: calc(var(--b) + 110px);
+        margin: 0 -20px;
+        background: linear-gradient(transparent, var(--panel) 50px);
+        pointer-events: none;
+      }
+      #kartica[data-panel] .nazad {
+        top: 16px;
+        left: 12px;
+        width: 48px;
+        height: 48px;
+      }
+      #kartica[data-panel] h2 {
+        margin-top: 50px;
+        padding: 0;
+        font-size: 36px;
+        line-height: 1.1;
+      }
+      #kartica[data-panel]:has(> .lik) :is(h2, .pod:not(.autor), .gde) {
+        padding-right: 150px;
+      }
+      #kartica[data-panel] .lik {
+        top: 14px;
+        right: -26px;
+        width: 190px;
+        height: 190px;
+      }
+      #kartica[data-panel] .telo-k {
+        min-height: 82px;
+      }
+      #kartica[data-panel] .redd {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      #kartica[data-panel] .redd .dug {
+        min-height: 52px;
+        border-radius: 26px;
+      }
+      /* spisak i kartica ostaju na ekranu dok jedno prerasta u drugo */
+      :is(.list, #kartica)[data-duh] {
+        display: block !important;
+        pointer-events: none;
+      }
+      .vred.pr {
+        visibility: hidden;
+      }
+      /* dve ikone na istom mestu: plus se pretopi u kvačicu */
+      .dva {
+        display: inline-block;
+        position: relative;
+        width: 22px;
+        height: 22px;
+        margin: -3px 6px -5px -4px;
+      }
+      .dva svg {
+        position: absolute;
+        inset: 0;
+        width: 22px;
+        height: 22px;
+        transition: opacity 0.19s, scale 0.22s var(--e), filter 0.19s;
+      }
+      .dva svg + svg {
+        color: var(--accent);
+      }
+      .dva svg + svg,
+      .da .dva svg:first-child {
+        opacity: 0;
+        scale: 0.45;
+        filter: blur(5px);
+      }
+      .da .dva svg + svg {
+        opacity: 1;
+        scale: none;
+        filter: none;
       }
       #kartica .redd {
         gap: 10px 8px;
@@ -673,19 +1240,20 @@
       }
       #kartica .foto {
         overflow: hidden;
-        border-radius: 20px;
-        margin-right: 0;
-        box-shadow: 0 0 0 1px var(--line);
+        border-radius: 50%;
       }
       #kartica .foto img {
+        position: static;
         display: block;
-        width: 100%;
+        object-fit: cover;
+        border-radius: 0;
       }
       #kartica .foto[aria-expanded='true'] {
-        float: none;
+        position: static;
         display: block;
         width: 100%;
         height: auto;
+        border-radius: 20px;
         margin: 14px 0;
       }
       #kartica .boja {
@@ -699,17 +1267,11 @@
         margin: 12px 0 0;
         padding: 10px 14px;
         border-radius: 16px;
-        background: rgb(255 207 51 / 0.13);
+        background: var(--raise);
       }
       #kartica .deci b {
         display: block;
-        color: #ffcf33;
-      }
-      :root[data-crveno] #kartica .deci {
-        background: var(--raise);
-      }
-      :root[data-crveno] #kartica .deci b {
-        color: var(--accent);
+        color: var(--ink);
       }
       #kartica .autor {
         font-size: 14px;
@@ -773,7 +1335,7 @@
       }
       .prel button {
         background: var(--dugme);
-        border-radius: 14px;
+        border-radius: 18px;
         padding: 9px 14px;
         text-align: left;
         line-height: 1.3;
@@ -788,31 +1350,29 @@
         font-size: 16px;
       }
     </style>
+    <div id="sen"></div>
     <div id="dole">
       <div id="traka" role="status" hidden>
+        <i class="staklo"></i>
         <p></p>
         <div class="redd"></div>
       </div>
       <section id="misija" aria-label="Misija" aria-live="polite" hidden>
+        <i class="staklo"></i>
         <p></p>
         <div class="redd"></div>
       </section>
       <section id="kartica" aria-live="polite" hidden></section>
-      <section id="vreme" aria-label="Vreme prikaza" hidden>
+      <section id="vreme" class="prozor" aria-label="Vreme prikaza" hidden>
+        <i class="staklo"></i>
+        <div>
         <div class="red">
           <button class="dug" id="danM" aria-label="Dan ranije">−1 dan</button>
           <p><b id="datum"></b><span id="datS"></span></p>
           <button class="dug" id="danP" aria-label="Dan kasnije">+1 dan</button>
         </div>
-        <input id="minut" type="range" min="0" max="1439" step="5" aria-label="Doba dana" />
-        <div class="skok" id="skok" role="group" aria-label="Brzi skok kroz vreme">
-          <button class="dug" data-h="-6" aria-label="6 sati ranije">−6 h</button>
-          <button class="dug" data-h="-3" aria-label="3 sata ranije">−3 h</button>
-          <button class="dug" data-h="-1" aria-label="1 sat ranije">−1 h</button>
-          <button class="dug" data-h="1" aria-label="1 sat kasnije">+1 h</button>
-          <button class="dug" data-h="3" aria-label="3 sata kasnije">+3 h</button>
-          <button class="dug" data-h="6" aria-label="6 sati kasnije">+6 h</button>
-        </div>
+        <p class="veliki" id="vremeV" aria-hidden="true"></p>
+        <div id="kCas" class="prs" role="slider" tabindex="0" aria-label="Doba dana" aria-valuemin="0" aria-valuemax="1439"></div>
         <button class="dug g" id="sada" style="width: 100%">Vrati na sada</button>
         <!-- poslednji red, da ostane pod prstom kad se ostali sklone -->
         <div class="pusti">
@@ -820,58 +1380,73 @@
           <button class="dug" data-smer="1" aria-pressed="false"></button>
           <button class="dug" id="brzina"><small>Brzina</small><b></b></button>
         </div>
+        </div>
       </section>
-      <section id="propust" aria-label="Šta propuštam" hidden>
+      <section id="propust" class="prozor" aria-label="Šta propuštam" hidden>
+        <i class="staklo"></i>
         <button class="x" aria-label="Zatvori">
           <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
         <p id="propTekst" role="status"></p>
-        <input
-          id="propG"
-          type="range"
-          min="2.5"
-          max="6.5"
-          step="0.1"
-          aria-label="Koliko je nebo tamno, od centra grada do planine"
-        />
-        <div class="kraj" aria-hidden="true"><span>Centar grada</span><span>Planina</span></div>
+        <div id="propB" aria-hidden="true">
+          <p>Zvezda koje vidiš</p>
+          <p class="veliki"></p>
+          <p></p>
+        </div>
+        <div id="propG" class="prs" role="slider" tabindex="0" aria-valuemin="2.5" aria-valuemax="6.5" aria-label="Koliko je nebo tamno, od centra grada do planine"></div>
         <div class="redd">
           <button id="propN" class="dug" hidden></button>
           <button id="propMoje" class="dug g">Ovo je moje nebo</button>
         </div>
       </section>
-      <nav id="dok" aria-label="Glavne radnje">
-        <button id="bTrazi">
-          <svg class="i" viewBox="0 0 24 24">
-            <circle cx="10.5" cy="10.5" r="6.5" />
-            <path d="m20 20-4.8-4.8" /></svg>
-          Traži
+      <div id="akc" role="group" aria-label="Radnje nad nebom">
+        <button id="bProp" aria-expanded="false" aria-controls="propust"><i class="staklo"></i><span>Šta propuštam</span></button>
+        <button id="prati" aria-pressed="false" aria-label="Prati telefon">
+          <i class="staklo"></i>
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.8" />
+            <g id="igla">
+              <path d="M12 4.600l2.700 7.400H9.300z" fill="var(--accent)" />
+              <path d="M12 19.400l2.700-7.400H9.300z" fill="currentColor" fill-opacity=".55" />
+            </g>
+          </svg>
+          <span id="kuda" aria-hidden="true"></span><span>Prati</span>
+          <svg class="iks" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l10 10M14 4L4 14" />
+          </svg>
         </button>
-        <button id="bVece">
-          <svg class="i" viewBox="0 0 24 24">
-            <path d="M3 19h18M6 15a6 6 0 0 1 12 0M12 3v3M4.5 7.5l2 2M19.5 7.5l-2 2" /></svg>
-          Večeras
+      </div>
+      <nav id="dok" aria-label="Glavno">
+        <i class="staklo"></i><span class="ozn"></span>
+        <button id="bNebo" aria-pressed="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 3l1.900 6.100L20 11l-6.100 1.900L12 19l-1.900-6.100L4 11l6.100-1.900z" />
+            <circle cx="19" cy="18.5" r="1.6" /></svg
+          ><span>Nebo</span>
         </button>
-        <button id="prati" aria-pressed="false">
-          <svg class="i" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <path d="m15.5 8.5-2 5-5 2 2-5z" /></svg>
-          Prati
+        <button id="bVece" aria-pressed="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19.500 14.600A8 8 0 0 1 9.400 4.500a8 8 0 1 0 10.100 10.100z" /></svg
+          ><span>Večeras</span>
         </button>
-        <button id="bDeca">
-          <svg class="i" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="5.5" />
+        <button id="bDeca" aria-pressed="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="12" r="5.4" />
             <path
-              d="M17 8.200c3-.9 5-.9 5.300.1.500 1.600-3.700 4.300-9.200 5.900S2.200 15.900 1.700 14.300c-.3-1 1.400-2.400 4.100-3.800"
-            /></svg>
-          Svemir
+              d="M17.600 8.100c2.900-.8 4.700-.7 5 .2.500 1.500-3.700 4.200-9.100 5.900S2.400 16.100 1.900 14.600c-.3-.9 1.200-2.200 3.900-3.600"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+            /></svg
+          ><span>Svemir</span>
         </button>
-        <button id="bJos">
-          <svg class="i" viewBox="0 0 24 24">
-            <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-            <circle cx="16" cy="7" r="2" />
-            <circle cx="8" cy="17" r="2" /></svg>
-          Još
+        <button id="bJos" aria-pressed="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 8h8M18 8h2M4 16h2M12 16h8" />
+            <circle cx="15" cy="8" r="2.4" />
+            <circle cx="9" cy="16" r="2.4" /></svg
+          ><span>Još</span>
         </button>
       </nav>
     </div>
@@ -879,83 +1454,298 @@
     <style>
       .list {
         position: fixed;
+        z-index: 1;
         left: 0;
         right: 0;
+        top: 24%;
         bottom: calc(var(--tast) - 130px); /* višak je ispod ekrana, da se nebo ne vidi kad se panel povuče naviše */
-        padding-bottom: 130px;
-        top: calc(var(--t) + var(--vt) + 72px);
         margin: 0 auto;
         max-width: 560px;
-        border-radius: 24px 24px 0 0;
+        border-radius: 30px 30px 0 0;
         border-width: 1px 0 0;
-        display: flex;
-        flex-direction: column;
-      }
-      /* pretraga ide do vrha, da uz tastaturu ostane mesta za rezultate */
-      @media (max-width: 899px) {
-        #lTrazi {
-          top: calc(var(--t) + var(--vt) + 8px);
-        }
-      }
-      .list > header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 14px 10px 10px 20px;
-      }
-      .list h2 {
-        font-size: 32px;
-      }
-      .list > header .x {
-        position: relative;
-        inset: auto;
-        flex: none;
+        box-shadow: 0 -20px 60px rgb(0 0 0 / 0.45);
       }
       .telo {
+        position: absolute;
+        inset: 0 0 130px;
         overflow: auto;
         overscroll-behavior: contain;
-        padding: 0 20px calc(var(--b) + 28px);
+        padding: 78px 20px calc(var(--b) + 124px);
+        /* sadržaj nestane pre donje trake, da se ne čita kroz nju */
+        --kraj: calc(100% - var(--b) - 76px);
+        -webkit-mask-image: linear-gradient(#000 calc(var(--kraj) - 50px), transparent var(--kraj));
+        mask-image: linear-gradient(#000 calc(var(--kraj) - 50px), transparent var(--kraj));
       }
-      :is(#lDog, #lZapis) h2 {
-        margin-right: auto;
+      /* uz tastaturu panel uzme sve što je ostalo, a donja traka je ispod nje */
+      :root[data-tast] .list:not(#lTrazi) {
+        top: calc(var(--t) + var(--vt) + 8px);
       }
-      :is(#dogNazad, #zapNazad) {
+      :root[data-tast] .telo {
+        padding-bottom: 20px;
+        -webkit-mask-image: none;
+        mask-image: none;
+      }
+      /* Zaglavlje postane staklo tek kad sadržaj klizne ispod njega (data-klizi, vidi nebo.js), a naslov se smanji. */
+      .list > header {
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 78px;
+        padding: 14px 12px 0 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-radius: 30px 30px 0 0;
+        overflow: hidden;
+        isolation: isolate;
+        border-bottom: 1px solid transparent;
+        transition: height 0.24s var(--e), padding 0.24s var(--e), border-color 0.2s;
+      }
+      .list > header::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: -64px;
+        background: var(--panel);
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+      @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+        :root:not([data-crveno]) .list > header::after {
+          background: rgb(20 24 33 / 0.8);
+          -webkit-backdrop-filter: blur(18px) saturate(1.5);
+          backdrop-filter: blur(18px) saturate(1.5);
+        }
+        @media (prefers-reduced-transparency: reduce) {
+          :root .list > header::after {
+            background: var(--panel) !important;
+          }
+        }
+      }
+      .list[data-klizi] > header {
+        height: 62px;
+        padding-top: 8px;
+        border-color: var(--ivica);
+      }
+      .list[data-klizi] > header::after {
+        opacity: 1;
+      }
+      .list h2 {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 30px;
+        line-height: 1.25;
+        font-weight: 700;
+        transform-origin: 0 50%;
+        transition: scale 0.24s var(--e);
+      }
+      .list[data-klizi] h2 {
+        scale: 0.7;
+      }
+      .list:has(> header > button) h2 {
+        font-size: 24px;
+      }
+      .list[data-klizi]:has(> header > button) h2 {
+        scale: 0.875;
+      }
+      .list > header button {
+        position: static;
         flex: none;
         width: 44px;
         height: 44px;
-        margin-left: -10px;
+        background: var(--dugme);
+      }
+      .list > header button:first-child {
+        margin-left: -8px;
+      }
+      /* rezultati pretrage su prozor od stakla ispod polja, do tastature ili do donje trake */
+      #lTrazi {
+        --gu: 0.7;
+        --zm: 28px;
+        isolation: isolate;
+        top: calc(var(--t) + var(--vt) + 72px);
+        left: auto;
+        right: var(--r);
+        bottom: auto;
+        width: min(100% - var(--l) - var(--r), 440px);
+        transform-origin: calc(100% - 24px) -8px;
+        margin: 0;
+        border: 0;
+        border-radius: 28px;
+        background: none;
+        box-shadow: 0 18px 50px rgb(0 0 0 / 0.42);
+      }
+      #lTrazi .telo {
+        position: static;
+        max-height: calc(100vh - var(--t) - var(--vt) - 72px - max(var(--tast) + 12px, var(--b) + 92px));
+        padding: 8px;
+        -webkit-mask-image: none;
+        mask-image: none;
+      }
+      #lTrazi .stav {
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 16px;
+      }
+      #lTrazi .stav:active {
+        background: rgb(255 255 255 / 0.1);
+      }
+      #lTrazi .stav b {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      #lTrazi :is(.stav span, .tih) {
+        font-size: 15px;
+        color: var(--mutes);
+      }
+      #lTrazi .tih {
+        padding: 6px 12px;
       }
       #sledeci {
         min-height: 72px; /* mesto se čuva dok se događaji računaju, da spisak ne poskoči */
         margin-top: 8px;
       }
-      .noc {
-        padding: 14px 16px 12px;
-        border-radius: 20px;
-                background: var(--raise);
-      }
-      .list .noc h3 {
+      .list #ocena {
         margin: 0 0 4px;
-        font-size: 24px;
       }
-      .izvor {
+      #veceras > p:not(.tih) {
+        margin-top: 18px;
+      }
+      /* red u „Večeras“: slika, ime, kad se vidi, najveća visina, opis i traka noći sa oznakom za sada */
+      .vred {
+        display: grid;
+        grid-template-columns: 52px 1fr auto;
+        gap: 2px 14px;
+        align-items: center;
+        width: 100%;
+        margin-bottom: 10px;
+        padding: 14px 16px 16px;
+        border-radius: 22px;
+        background: var(--panel);
+        text-align: left;
+        line-height: 1.3;
+      }
+      .vred.bez {
+        grid-template-columns: 1fr;
+      }
+      .vred b {
+        display: block;
+        font-size: 19px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      .vred small,
+      .vred .opis {
         font-size: 15px;
+        color: var(--mute);
+      }
+      .vred em {
+        font-style: normal;
+        font-size: 17px;
+        font-weight: 600;
+        text-align: right;
+      }
+      .vred em small {
+        display: block;
+        font-size: 13px;
+        font-weight: 400;
+      }
+      .vred .opis {
+        grid-column: 1 / -1;
+        margin-top: 8px;
+      }
+      .vred .noc {
+        grid-column: 1 / -1;
+        position: relative;
+        height: 4px;
+        margin-top: 12px;
+        border-radius: 2px;
+        background: rgb(255 255 255 / 0.1);
+      }
+      .vred .noc s {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-radius: 2px;
+        background: rgb(255 255 255 / 0.55);
+      }
+      .vred .noc u {
+        position: absolute;
+        top: -4px;
+        width: 3px;
+        height: 12px;
+        margin-left: -1px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      :root[data-crveno] .vred .noc {
+        background: var(--traka);
+      }
+      :root[data-crveno] .vred .noc s {
+        background: var(--mute);
+      }
+      .slicica {
+        position: relative;
+        display: block;
+        width: 52px;
+        height: 52px;
+        border-radius: 26px;
+        overflow: hidden;
+      }
+      .slicica > * {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .slicica.telo-s {
+        background: url(t-tela.webp) 0 0 / 500% 500%;
+      }
+      .slicica.zvezda {
+        background: radial-gradient(closest-side, #fff 14%, var(--z) 26%, color-mix(in srgb, var(--z) 28%, transparent) 42%, transparent);
+      }
+      /* slike su u boji, pa ih crveni sloj pretvori u crvene; bez isolation, da se množi i sa podlogom reda */
+      :root[data-crveno] .slicica::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: #ff2a14;
+        mix-blend-mode: multiply;
       }
       .izbor {
+        --n: 3;
+        position: relative;
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
-        margin: 4px 0 0;
+        margin: 12px 0 0;
+        padding: 4px;
+        border-radius: 26px;
+        background: var(--raise);
       }
       .izbor .dug {
+        z-index: 1; /* reč iznad bele oznake */
+        min-height: 44px;
+        border-radius: 22px;
         padding: 0 4px;
+        font-size: 16px;
+        color: var(--mute);
+        background: none;
+      }
+      .izbor .dug {
+        transition: color 0.14s, scale 0.16s ease-out;
       }
       .izbor [aria-pressed='true'] {
-        background: var(--accent);
         color: var(--on);
       }
-      .stav.uskoro b {
+      .izbor:not(:has([aria-pressed='true'])) > .ozn {
+        opacity: 0;
+      }
+      .stav.uskoro b,
+      .vred.uskoro b {
         color: var(--accent);
       }
       .znacka {
@@ -964,7 +1754,9 @@
         border-radius: 10px;
         background: var(--raise);
         color: var(--ink);
-        font: 500 14px/1.3 -apple-system, 'SF Pro Text', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.3;
         vertical-align: 2px;
       }
       .stav .bel {
@@ -1008,13 +1800,20 @@
       }
       .list h3 {
         font-size: 22px;
-        margin: 24px 0 6px;
+        margin: 28px 0 6px;
       }
       .list p {
         margin: 6px 0;
       }
       .tih {
         color: var(--mute);
+        font-size: 15px;
+      }
+      .telo > h3:first-child {
+        margin-top: 0;
+      }
+      p:has(+ .vred) {
+        margin-bottom: 12px !important;
       }
       .stav {
         display: block;
@@ -1026,6 +1825,61 @@
       }
       .stav b {
         font-size: 19px;
+      }
+      .pk {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        min-height: 60px;
+        margin-top: 8px;
+        padding: 10px 0;
+        text-align: left;
+        line-height: 1.3;
+      }
+      .pk > span:first-child {
+        flex: 1;
+      }
+      .pk small {
+        display: block;
+        margin-top: 3px;
+        color: var(--mute);
+        font-size: 15px;
+      }
+      /* kuglica se rastegne u pravcu kretanja, pa skupi */
+      .pre {
+        position: relative;
+        flex: none;
+        width: 56px;
+        height: 34px;
+        border-radius: 17px;
+        background: #3d4454;
+        transition: background-color 0.26s;
+      }
+      .pre i {
+        position: absolute;
+        top: 3px;
+        bottom: 3px;
+        left: 3px;
+        right: 25px;
+        border-radius: 14px;
+        background: #fff;
+        transition: background-color 0.2s, left 0.19s var(--e), right 0.22s var(--e) 0.11s;
+      }
+      [aria-checked='true'] > .pre {
+        background: var(--accent);
+      }
+      [aria-checked='true'] > .pre i {
+        left: 25px;
+        right: 3px;
+        background: var(--on);
+        transition: background-color 0.2s, right 0.19s var(--e), left 0.22s var(--e) 0.11s;
+      }
+      :root[data-crveno] [aria-checked='false'] > .pre {
+        background: var(--dugme);
+      }
+      :root[data-crveno] [aria-checked='false'] > .pre i {
+        background: var(--mute);
       }
       .polje {
         width: 100%;
@@ -1046,7 +1900,8 @@
       textarea.polje {
         height: 92px;
         padding: 10px 14px;
-        font: 16px/1.4 ui-monospace, monospace;
+        font-size: 16px;
+        line-height: 1.4;
         color: var(--ink);
         resize: none;
       }
@@ -1071,38 +1926,30 @@
         border-radius: 50%;
         background: var(--palac);
       }
-      /* traka iza doba dana pokazuje dan, sumrak i noć, vidi bojiDan() u nebo.js */
-      #minut {
-        background: none;
-      }
-      #minut::-webkit-slider-runnable-track {
-        height: 14px;
-        border-radius: 7px;
-        background: var(--dan, var(--traka));
-      }
-      #minut::-moz-range-track {
-        height: 14px;
-        border-radius: 7px;
-        background: var(--dan, var(--traka));
-      }
-      #minut::-webkit-slider-thumb {
-        margin-top: -7px;
-      }
       a {
         color: var(--accent);
       }
       /* isti uslov kao SIROKO u nebo.js: spisak levo, kartica desno, sredina neba slobodna */
       @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
-        .list {
+        .list:not(#lTrazi) {
           left: max(20px, var(--l));
           right: auto;
           width: min(420px, 50vw);
           margin: 0;
           top: calc(var(--t) + var(--vt) + 72px);
           bottom: max(20px, var(--tast));
-          padding-bottom: 0;
-          border-radius: 24px;
+          border-radius: 30px;
           border-width: 1px;
+          overflow: hidden;
+        }
+        .telo {
+          inset: 0;
+          padding-bottom: 28px;
+          -webkit-mask-image: none;
+          mask-image: none;
+        }
+        #lTrazi .telo {
+          max-height: calc(100vh - var(--t) - var(--vt) - 72px - max(var(--tast), 0px) - 12px);
         }
         #dole {
           justify-items: end;
@@ -1111,51 +1958,55 @@
           max-width: min(480px, 43vw);
           margin-right: var(--r);
         }
-        /* na širokom ekranu traka ne ide preko cele širine, da je spisak ne pokrije */
-        #dole > #dok {
-          width: calc(100% - var(--r));
-          max-width: min(480px, 43vw);
-          margin-bottom: calc(var(--b) + 10px);
-          padding: 4px 6px;
-          border-width: 1px;
-          border-radius: 24px;
+        #dole > :is(#dok, #akc) {
+          max-width: min(400px, 43vw);
+        }
+        #vreme {
+          max-width: min(440px, 50vw);
         }
         #kartica {
           max-height: max(46vh, 100vh - 160px);
         }
+        #dole > #kartica[data-panel] {
+          left: max(20px, var(--l));
+          right: auto;
+          width: min(420px, 50vw);
+          max-width: none;
+          margin: 0;
+          top: calc(var(--t) + var(--vt) + 72px);
+          bottom: 20px;
+          padding-bottom: 0;
+          border-radius: 30px;
+          border-width: 1px;
+        }
+        #kartica[data-panel]::after {
+          height: 30px;
+        }
+      }
+      /* položen telefon: iznad dugmeta nema mesta, pa je prozor levo */
+      @media (orientation: landscape) and (max-height: 500px) {
+        #dole > #propust {
+          position: fixed;
+          left: var(--l);
+          bottom: 12px;
+          width: min(440px, 50vw);
+          max-width: none;
+          margin: 0;
+          transform-origin: 110% 80%;
+        }
+        #propB .veliki {
+          margin: 2px 0 4px;
+          font-size: 40px;
+        }
       }
     </style>
-    <section id="lTrazi" class="list" aria-label="Pretraga" hidden>
-      <header>
-        <h2>Traži na nebu</h2>
-        <button class="x" aria-label="Zatvori">
-          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
-        </button>
-      </header>
-      <div class="telo">
-        <!-- „search“ u name i opisi bez reči „ime“ i „grad“: da iPhone ne nudi podatke iz kontakta -->
-        <input
-          id="upit"
-          name="search-nebo"
-          class="polje"
-          type="search"
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="off"
-          spellcheck="false"
-          enterkeyhint="search"
-          placeholder="Saturn, Orion, stanica"
-          aria-label="Pretraga neba"
-        />
-        <div id="nadjeno"></div>
-      </div>
+    <section id="lTrazi" class="list prozor" aria-label="Rezultati pretrage" hidden>
+      <i class="staklo"></i>
+      <div class="telo" id="nadjeno"></div>
     </section>
     <section id="lVece" class="list" aria-label="Šta se vidi večeras" hidden>
       <header>
-        <h2>Šta se vidi večeras</h2>
-        <button class="x" aria-label="Zatvori">
-          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
-        </button>
+        <h2>Večeras</h2>
       </header>
       <div class="telo" id="veceras"></div>
     </section>
@@ -1192,12 +2043,9 @@
       </header>
       <div class="telo" id="zapis"></div>
     </section>
-    <section id="lJos" class="list" aria-label="Podešavanja" hidden>
+    <section id="lJos" class="list" aria-label="Još" hidden>
       <header>
-        <h2>Podešavanja</h2>
-        <button class="x" aria-label="Zatvori">
-          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
-        </button>
+        <h2>Još</h2>
       </header>
       <div class="telo">
         <h3>Moj dnevnik</h3>
@@ -1222,17 +2070,9 @@
         </p>
         <div id="gradovi"></div>
         <h3>Muzika</h3>
-        <div class="redd"><button id="muzika" class="dug" aria-pressed="true">Isključi muziku</button></div>
-        <p class="tih">Tiha muzika kreće na prvi dodir. Na iPhone-u ćuti kad je telefon u tihom režimu.</p>
+        <button id="muzika" class="pk" role="switch" aria-checked="true"><span>Tiha muzika<small>Kreće na prvi dodir. Na iPhone-u ćuti kad je telefon u tihom režimu.</small></span><span class="pre"><i></i></span></button>
         <h3>Koliko zvezda</h3>
-        <input
-          id="gust"
-          type="range"
-          min="2.5"
-          max="6.5"
-          step="0.1"
-          aria-label="Najslabije zvezde koje se crtaju"
-        />
+        <div id="gust" class="prs" role="slider" tabindex="0" aria-valuemin="2.5" aria-valuemax="6.5" aria-label="Najslabije zvezde koje se crtaju"></div>
         <p id="gustT" class="tih"></p>
         <div class="redd"><button id="gustProp" class="dug">Šta propuštam</button></div>
         <h3>Praćenje telefona</h3>
@@ -1240,19 +2080,9 @@
           Kompas u telefonu ume da pogreši nekoliko stepeni. Uključi <b>Prati</b>, pa poravnaj mapu po objektu
           koji sigurno prepoznaješ.
         </p>
-        <div class="redd">
-          <button id="porav" class="dug">Poravnaj po zvezdi</button>
-          <button id="kam" class="dug" aria-pressed="false">Uključi kameru</button>
-        </div>
-        <p class="tih">
-          Kroz kameru se noću vide Mesec i možda najsjajnije planete. Zvezde su za nju preslabe, pa slika bez
-          Meseca izgleda crno.
-        </p>
-        <div class="redd"><button id="merenja" class="dug" aria-pressed="false">Prikaži merenja</button></div>
-        <p class="tih">
-          Dok mapa prati telefon, levo gore ispisuje azimut, visinu i podatke kompasa. Korisno za proveru
-          tačnosti.
-        </p>
+        <div class="redd"><button id="porav" class="dug">Poravnaj po zvezdi</button></div>
+        <button id="kam" class="pk" role="switch" aria-checked="false"><span>Kamera umesto nacrtanog neba<small>Noću se vide Mesec i možda najsjajnije planete. Zvezde su za nju preslabe, pa slika bez Meseca izgleda crno.</small></span><span class="pre"><i></i></span></button>
+        <button id="merenja" class="pk" role="switch" aria-checked="false"><span>Prikaži merenja<small>Dok mapa prati telefon, levo gore ispisuje azimut, visinu i podatke kompasa. Korisno za proveru tačnosti.</small></span><span class="pre"><i></i></span></button>
         <h3>Svemirska stanica</h3>
         <p id="tleSad"></p>
         <details>
@@ -1297,11 +2127,11 @@
           System Scope (CC BY 4.0), na osnovu NASA podataka. Slike Marsovih i Jupiterovih satelita: USGS
           Astrogeology i NASA, a Saturnovih: NASA/JPL-Caltech/SSI/LPI. Slike maglina, jata i galaksija:
           NOIRLab/NSF/AURA (CC BY 4.0), isečene, a autor piše uz svaku sliku. Slika stanice: NASA. Kopno na Zemlji:
-          Natural Earth. Slova: Alegreya (Juan Pablo del Peral, Huerta Tipográfica), Baloo 2 (Ek Type),
+          Natural Earth. Slova: Public Sans (The Public Sans Project Authors),
           <a href="s-licenca.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Muzika je
           napravljena programom za ovu aplikaciju.
         </p>
-        <p class="tih">Verzija 1.43</p>
+        <p class="tih">Verzija 1.44</p>
       </div>
     </section>
 
@@ -1313,6 +2143,7 @@
     <script src="astronomy.browser.min.js"></script>
     <script src="satellite.min.js"></script>
     <script src="planete3d.js"></script>
+    <script src="prsten.js"></script>
     <script src="nebo.js"></script>
     <script src="dnevnik.js"></script>
     <script src="muzika.js"></script>
