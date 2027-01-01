@@ -532,6 +532,21 @@
   }
 
   document.getElementById('bDeca').onclick = () => udji();
+
+  // iPhone dugme utisne čim ga prst dotakne, i kad se strana samo skroluje. Zato se pritisak pokaže tek kad prst
+  // miruje 90 ms, a čim skrol krene (pointercancel) nestane.
+  let pritisak;
+  const ceka = da => {
+    clearTimeout(pritisak);
+    el.toggleAttribute('data-ceka', da);
+  };
+  el.addEventListener('pointerdown', e => {
+    ceka(e.pointerType === 'touch');
+    pritisak = setTimeout(ceka, 90, false);
+  });
+  el.addEventListener('pointerup', () => ceka(false));
+  el.addEventListener('pointercancel', () => ceka(true));
+
   addEventListener('keydown', e => {
     if (el.hidden) return;
     if (e.target.id === 'dklizac' && /^Arrow(Left|Right)$/.test(e.key)) e.preventDefault();

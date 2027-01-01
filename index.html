@@ -172,7 +172,8 @@
         cursor: pointer;
         transition: opacity 0.15s, scale 0.4s cubic-bezier(0.34, 1.8, 0.64, 1); /* povratak malo prebaci, kao opruga */
       }
-      button:active {
+      /* data-ceka: u „Svemiru“ se pritisak pokaže tek kad prst miruje, vidi deca.js */
+      button:not(:where([data-ceka] *)):active {
         opacity: 0.65;
         scale: 0.95;
         transition-duration: 0.1s;
@@ -187,7 +188,7 @@
         transition: translate 0.4s cubic-bezier(0.34, 1.8, 0.64, 1), box-shadow 0.4s cubic-bezier(0.34, 1.8, 0.64, 1),
           background-color 0.2s;
       }
-      button:not(:where(.stav, .lop, .foto)):active {
+      button:not(:where(.stav, .lop, .foto, [data-ceka] *)):active {
         opacity: 1;
         scale: none;
         translate: 0 var(--dub);
@@ -195,7 +196,7 @@
         transition-duration: 0.05s;
       }
       /* gornja ivica spuštenog dugmeta i dalje prima dodir, inače bi se klik tu izgubio */
-      button:not(:where(.stav, .lop, .foto)):active::after {
+      button:not(:where(.stav, .lop, .foto, [data-ceka] *)):active::after {
         content: '';
         position: absolute;
         inset: calc(-1 * var(--dub)) 0 0;
@@ -1273,7 +1274,7 @@
           <a href="s-licenca.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Muzika je
           napravljena programom za ovu aplikaciju.
         </p>
-        <p class="tih">Verzija 1.40</p>
+        <p class="tih">Verzija 1.41</p>
       </div>
     </section>
 
