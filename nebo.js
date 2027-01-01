@@ -527,15 +527,15 @@
   const PAL = {
     plavo: {
       zv: ['#a8c3ff', '#d3dfff', '#fbfaff', '#fff0d6', '#ffd29c', '#ffb07a'],
-      lin: 'rgba(150,178,255,.38)',
-      linS: 'rgba(255,190,165,.95)',
-      saz: 'rgba(176,196,255,.82)',
-      ime: '#e6eaff',
-      tlo: '#05080f',
-      str: '#c3cdf0',
-      cilj: '#ffb093',
-      mw: '150,170,235',
-      dub: '#9fd8e8',
+      lin: 'rgba(220,226,238,.26)',
+      linS: 'rgba(122,224,169,.95)',
+      saz: 'rgba(214,220,232,.78)',
+      ime: '#eef0f4',
+      tlo: '#07090d',
+      str: '#c9ced8',
+      cilj: '#4fce8a',
+      mw: '190,196,210',
+      dub: '#b9c0cc',
     },
     crveno: {
       zv: ['#ff5a48', '#ff5a48', '#ff6a58', '#ff6a58', '#ff5040', '#ff4030'],
@@ -591,7 +591,7 @@
     sprMW = magla();
     sprSj = {};
     kod.toggleAttribute('data-crveno', S.crveno);
-    document.querySelector('meta[name=theme-color]').content = S.crveno ? '#080000' : '#0a1026';
+    document.querySelector('meta[name=theme-color]').content = S.crveno ? '#080000' : '#11141b';
     $('crveno').setAttribute('aria-pressed', S.crveno);
     prljavo = true;
   }
@@ -600,9 +600,9 @@
   const mes = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
   const rgb = c => `rgb(${c})`;
   const NEBO = [
-    [-18, [6, 10, 26], [20, 33, 70]],
-    [-10, [9, 15, 40], [38, 52, 104]],
-    [-4, [18, 32, 78], [98, 92, 142]],
+    [-18, [8, 10, 14], [22, 26, 34]],
+    [-10, [13, 17, 26], [46, 54, 70]],
+    [-4, [28, 41, 66], [106, 112, 132]],
     [2, [30, 66, 128], [128, 150, 190]],
     [12, [32, 80, 150], [112, 158, 204]],
   ];
@@ -618,7 +618,7 @@
     const [a, b] = [NEBO[i], NEBO[i + 1]],
       t = Math.max(0, Math.min(1, (sunAlt - a[0]) / (b[0] - a[0])));
     const grad = (1 - meko(2.5, 6.5, gustP)) * (1 - meko(-9, 1, sunAlt)); // gradska svetla se vide samo noću
-    return [mes(mes(a[1], b[1], t), [34, 36, 52], grad * 0.8), mes(mes(a[2], b[2], t), [88, 72, 70], grad)];
+    return [mes(mes(a[1], b[1], t), [36, 37, 42], grad * 0.8), mes(mes(a[2], b[2], t), [84, 77, 72], grad)];
   }
 
   const brdo = az =>
@@ -860,7 +860,7 @@
                 p[0] + 9,
                 p[1] + (i === 1 ? -12 : 0),
                 pal.cilj,
-                '700 15px "Alegreya Sans",sans-serif'
+                '700 15px -apple-system,system-ui,sans-serif'
               );
             ist.add(h);
           }
@@ -918,7 +918,7 @@
       const p = pr(mss.h);
       if (naEkranu(p)) {
         g.globalAlpha = mss.sunce ? 1 : 0.45;
-        g.fillStyle = pal.cilj;
+        g.fillStyle = S.cilj === mss ? pal.cilj : pal.ime;
         g.fillRect(p[0] - 2.5, p[1] - 2.5, 5, 5);
         g.fillRect(p[0] - 9, p[1] - 1, 18, 2);
         g.globalAlpha = 1;
@@ -928,13 +928,13 @@
     }
     tlo(altF, nagib, dij);
     // natpisi
-    const F1 = '500 16px "Alegreya Sans",sans-serif',
+    const F1 = '500 16px -apple-system,system-ui,sans-serif',
       F2 = 'italic 500 18px Alegreya,Georgia,serif';
     if (S.cilj) znak();
     const krije = o => S.misija?.krije(o);
     for (const [o, p, r] of imena)
       if (o.h[2] > -0.01 && (S.linije || o === S.cilj) && !krije(o))
-        natpis(o === mss ? 'MSS' : o.ime, p[0] + r + 6, p[1], pal.ime, '700 17px "Alegreya Sans",sans-serif');
+        natpis(o === mss ? 'MSS' : o.ime, p[0] + r + 6, p[1], pal.ime, '700 17px -apple-system,system-ui,sans-serif');
     if (N && S.linije) {
       const gz = 1.35 + Math.max(0, Math.log2(75 / S.fov)) * 1.7,
         gr = S.fov > 85 ? 1 : S.fov > 45 ? 2 : 3,
@@ -999,7 +999,7 @@
       q = pr(t),
       u = q ? Math.atan2(q[1] - p[1], q[0] - p[0]) : 0,
       sv = S.crveno ? '#ff6a58' : '#fdf6e3',
-      ta = S.crveno ? '#3a0906' : '#2c3557';
+      ta = S.crveno ? '#3a0906' : '#2a2e38';
     g.globalAlpha = 0.55 * o.osv;
     g.drawImage(sjaj(sv), p[0] - r * 4, p[1] - r * 4, r * 8, r * 8);
     g.globalAlpha = 1;
@@ -1114,7 +1114,7 @@
           p[0],
           p[1],
           pal.str,
-          (i % 2 ? '500 15px' : '700 18px') + ' "Alegreya Sans",sans-serif',
+          (i % 2 ? '500 15px' : '700 18px') + ' -apple-system,system-ui,sans-serif',
           'center'
         );
     }
@@ -1167,7 +1167,7 @@
       cx,
       cy + (Math.sin(u) > 0.3 && k < 60 ? -40 : S.cilj === mss ? 42 : 0),
       pal.cilj,
-      '700 19px "Alegreya Sans",sans-serif',
+      '700 19px -apple-system,system-ui,sans-serif',
       'center',
       true
     );
@@ -1179,6 +1179,8 @@
     inH = 0,
     zadnji = 0,
     proslo = 0;
+  let bilo = [S.az, S.alt, S.fov],
+    mrda = 0;
   const granica = () => {
     S.alt = Math.max(-45, Math.min(90, S.alt));
     S.az = (S.az + 360) % 360;
@@ -1208,6 +1210,11 @@
     if (S.prati) glatko(dt);
     if (tece) pomeriVreme(dt, t);
     proslo = t;
+    // dok se nebo pomera, dugmad izblede, a vrate se kad stane; uz „Prati“ tek iznad 12° u sekundi, da ne trepere od ruke
+    const brz = Math.hypot(raz(S.az, bilo[0]) * Math.cos(S.alt * R), S.alt - bilo[1], S.fov - bilo[2]) / dt;
+    bilo = [S.az, S.alt, S.fov];
+    if (!let_ && !mirno && brz > (S.prati ? 0.012 : 0)) mrda = t + 300;
+    kod.toggleAttribute('data-mrda', t < mrda);
     const gc = S.proba ?? S.gust;
     if (gustP !== gc) {
       gustP = mirno || Math.abs(gc - gustP) < 0.01 ? gc : gustP + (gc - gustP) * 0.15;
@@ -1881,6 +1888,7 @@
       z = Math.abs(S.pomak) < 3e4,
       datum = dat(d) + (d.getFullYear() === new Date().getFullYear() ? '' : ` ${d.getFullYear()}.`);
     $('satV').textContent = (z ? 'Sada, ' : datum + ', ') + hm(d);
+    $('sat').toggleAttribute('data-tada', !z);
     $('satG').textContent = S.mesto.ime + (sunAlt > -4 ? (sunAlt > -0.83 ? ', dan' : ', sumrak') : '');
     $('datum').textContent = datum;
     $('datS').textContent = hm(d) + (tece ? `, ${BRZINE[korak][0]} u sekundi` : '');

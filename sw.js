@@ -1,6 +1,6 @@
 // Čuva aplikaciju u telefonu da radi bez interneta. Pri svakoj izmeni fajlova povećaj broj verzije.
 // Slike i slova se uzimaju iz prethodne verzije u telefonu, zato izmenjena slika mora da dobije novo ime.
-const V = 'mapa-neba-43',
+const V = 'mapa-neba-44',
   F = [
     './',
     'index.html',
@@ -71,11 +71,7 @@ const V = 'mapa-neba-43',
     'manifest.webmanifest',
     'ikona-180.png',
     'ikona-512.png',
-    's-alegreya.woff2',
     's-alegreya-kosa.woff2',
-    's-alegreya-sans-400.woff2',
-    's-alegreya-sans-500.woff2',
-    's-alegreya-sans-700.woff2',
     's-baloo-2.woff2',
     's-licenca.txt',
   ];
