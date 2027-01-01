@@ -579,15 +579,16 @@
   function pocetna() {
     const z = X.mem.get('zvezdice', 0);
     okvir(`<div class="dstr"><div class="dpoc"><h1>Svemir</h1>
-    <button class="dkar" data-k="u" style="--k:#33278f"><b>Sunčev sistem</b><span>Gde je ko baš sada?</span><canvas></canvas></button>
+    <button class="dkar" data-k="u" style="--k:#33278f"><b>Sunčev sistem</b><span>Gde je ko baš sada?</span><i><canvas></canvas></i></button>
+    <h2 class="dza">Za mališane</h2>
+    <button class="dkar" data-k="p" style="--k:#d63a1e"><b>Planete</b><span>Obiđi ih redom i zavrti svaku</span><i><canvas></canvas></i></button>
+    <button class="dkar" data-k="v" style="--k:#6b1d52"><b>Veličina</b><span>Koliko je svemir velik?</span><i><canvas></canvas></i></button>
+    <button class="dkar" data-k="s" style="--k:#17307a"><b>Priče</b><span>Ko živi među zvezdama?</span><i><canvas></canvas></i></button>
     <button class="dkar" data-k="m" style="--k:#14532d"><b>Misije</b><span>${
       Object.keys(X.mem.get('nalepnice', {})).length
         ? `Nalepnice: ${Object.keys(X.mem.get('nalepnice', {})).length} od ${__misije.MISIJE.length}`
         : 'Pronađi i osvoji nalepnice'
-    }</span><canvas></canvas></button>
-    <button class="dkar" data-k="p" style="--k:#d63a1e"><b>Planete</b><span>Obiđi ih redom i zavrti svaku</span><canvas></canvas></button>
-    <button class="dkar" data-k="s" style="--k:#17307a"><b>Priče</b><span>Ko živi među zvezdama?</span><canvas></canvas></button>
-    <button class="dkar" data-k="v" style="--k:#6b1d52"><b>Veličina</b><span>Koliko je svemir velik?</span><canvas></canvas></button>
+    }</span><i><canvas></canvas></i></button>
     <button class="dkar" data-k="k" style="--k:#0b6660"><b>Kviz</b><span>${
       z
         ? `Imaš ${z} ${
@@ -598,28 +599,28 @@
               : 'zvezdica'
           }`
         : 'Skupi svih osam zvezdica'
-    }</span><canvas></canvas></button></div></div>`);
-    const [sis, mis, ...c] = [...el.querySelectorAll('canvas')].map(c => platno(c, 190));
-    c[2].style.mixBlendMode = 'screen';
+    }</span><i><canvas></canvas></i></button></div></div>`);
+    const [sis, pla, vel, pri, mis, kvi] = [...el.querySelectorAll('canvas')].map(c => platno(c, 190));
+    vel.style.mixBlendMode = 'screen';
     __sistem.slicica(sis);
     __misije.slicica(mis);
     let a = 0;
     petlja((t, d) => {
       a += d * 0.012;
-      planeta(c[0], 'saturn', a, 1.02, t);
-      sazv(c[1], 'Ori', 1, t);
-      c[2].getContext('2d').clearRect(0, 0, c[2].width, c[2].width);
+      planeta(pla, 'saturn', a, 1.02, t);
+      sazv(pri, 'Ori', 1, t);
+      vel.getContext('2d').clearRect(0, 0, vel.width, vel.width);
       galaksija(
-        c[2].getContext('2d'),
+        vel.getContext('2d'),
         'g-put',
-        (95 * c[2].width) / 190,
-        (95 * c[2].width) / 190,
-        (118 * c[2].width) / 190,
+        (95 * vel.width) / 190,
+        (95 * vel.width) / 190,
+        (118 * vel.width) / 190,
         t,
         0.62,
         true
       );
-      planeta(c[3], 'zemlja', a, 0.8, t);
+      planeta(kvi, 'zemlja', a, 0.8, t);
     });
     q('[data-k=u]').onclick = () => __sistem.otvori();
     q('[data-k=m]').onclick = __misije.album;

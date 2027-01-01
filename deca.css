@@ -97,9 +97,24 @@
 #deca .dpoc h1 {
   font-size: clamp(46px, 14vw, 68px);
 }
+/* „Za mališane“ sa linijom sa obe strane */
+#deca .dza {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 26px;
+  margin-top: 8px;
+}
+.dza::before,
+.dza::after {
+  content: '';
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+}
 .dkar {
   position: relative;
-  overflow: hidden;
   min-height: 112px;
   flex: 1;
   max-height: 220px;
@@ -120,6 +135,13 @@
   display: block;
   margin-top: 6px;
   font-weight: 500;
+}
+/* sliku seče ovaj okvir, a ne kartica: kartica bi odsekla i ::after koji čuva klik na gornjoj ivici */
+.dkar i {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
 }
 .dkar canvas {
   position: absolute;
