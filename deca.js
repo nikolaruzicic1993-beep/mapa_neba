@@ -494,7 +494,9 @@
     q('[data-x]').onclick = izadji;
   }
 
-  function udji() {
+  // strana: šta se prvo otvara, npr. misije posle osvojene nalepnice
+  function udji(strana = pocetna) {
+    X.S.misija?.kraj();
     X.iskljuciPracenje();
     X.zatvori();
     slikaU('g-put');
@@ -505,7 +507,7 @@
     X.S.cilj = null;
     X.S.pauza = true;
     el.hidden = false;
-    pocetna();
+    strana();
     if (X.mirno) return;
     const r = document.getElementById('bDeca').getBoundingClientRect(),
       gde = ` at ${r.x + r.width / 2}px ${r.y + r.height / 2}px)`; // otvara se iz dugmeta koje je pritisnuto
@@ -529,7 +531,7 @@
     if (o) X.izaberi(o);
   }
 
-  document.getElementById('bDeca').onclick = udji;
+  document.getElementById('bDeca').onclick = () => udji();
   addEventListener('keydown', e => {
     if (el.hidden) return;
     if (e.target.id === 'dklizac' && /^Arrow(Left|Right)$/.test(e.key)) e.preventDefault();
@@ -563,6 +565,11 @@
     const z = X.mem.get('zvezdice', 0);
     okvir(`<div class="dstr"><div class="dpoc"><h1>Svemir</h1>
     <button class="dkar" data-k="u" style="--k:#33278f"><b>Sunčev sistem</b><span>Gde je ko baš sada?</span><canvas></canvas></button>
+    <button class="dkar" data-k="m" style="--k:#14532d"><b>Misije</b><span>${
+      Object.keys(X.mem.get('nalepnice', {})).length
+        ? `Nalepnice: ${Object.keys(X.mem.get('nalepnice', {})).length} od ${__misije.MISIJE.length}`
+        : 'Pronađi i osvoji nalepnice'
+    }</span><canvas></canvas></button>
     <button class="dkar" data-k="p" style="--k:#d63a1e"><b>Planete</b><span>Obiđi ih redom i zavrti svaku</span><canvas></canvas></button>
     <button class="dkar" data-k="s" style="--k:#17307a"><b>Priče</b><span>Ko živi među zvezdama?</span><canvas></canvas></button>
     <button class="dkar" data-k="v" style="--k:#6b1d52"><b>Veličina</b><span>Koliko je svemir velik?</span><canvas></canvas></button>
@@ -577,9 +584,10 @@
           }`
         : 'Skupi svih osam zvezdica'
     }</span><canvas></canvas></button></div></div>`);
-    const [sis, ...c] = [...el.querySelectorAll('canvas')].map(c => platno(c, 190));
+    const [sis, mis, ...c] = [...el.querySelectorAll('canvas')].map(c => platno(c, 190));
     c[2].style.mixBlendMode = 'screen';
     __sistem.slicica(sis);
+    __misije.slicica(mis);
     let a = 0;
     petlja((t, d) => {
       a += d * 0.012;
@@ -599,6 +607,7 @@
       planeta(c[3], 'zemlja', a, 0.8, t);
     });
     q('[data-k=u]').onclick = () => __sistem.otvori();
+    q('[data-k=m]').onclick = __misije.album;
     q('[data-k=v]').onclick = velicine;
     q('[data-k=p]').onclick = () => planete(0);
     q('[data-k=s]').onclick = price;
@@ -2219,5 +2228,5 @@
     pitanje();
   }
 
-  window.__deca = { okvir, petlja, ik, naNebo, pocetna, udji, planete, velicine };
+  window.__deca = { okvir, petlja, ik, naNebo, pocetna, udji, planete, velicine, planeta, sazv, platno };
 }

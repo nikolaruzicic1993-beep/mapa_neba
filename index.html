@@ -179,7 +179,7 @@
       }
       /* Dugme kao taster: boja je u --k, ivica ispod je ista boja potamnjena. Pritisnuto legne na ivicu.
          Redovi spiska i planeta koja se okreće prstom nisu tasteri. */
-      button:not(:where(.stav, .lop)) {
+      button:not(:where(.stav, .lop, .foto)) {
         --k: var(--dugme);
         position: relative;
         background: var(--k);
@@ -187,7 +187,7 @@
         transition: translate 0.4s cubic-bezier(0.34, 1.8, 0.64, 1), box-shadow 0.4s cubic-bezier(0.34, 1.8, 0.64, 1),
           background-color 0.2s;
       }
-      button:not(:where(.stav, .lop)):active {
+      button:not(:where(.stav, .lop, .foto)):active {
         opacity: 1;
         scale: none;
         translate: 0 var(--dub);
@@ -195,7 +195,7 @@
         transition-duration: 0.05s;
       }
       /* gornja ivica spuštenog dugmeta i dalje prima dodir, inače bi se klik tu izgubio */
-      button:not(:where(.stav, .lop)):active::after {
+      button:not(:where(.stav, .lop, .foto)):active::after {
         content: '';
         position: absolute;
         inset: calc(-1 * var(--dub)) 0 0;
@@ -316,6 +316,17 @@
       #sat[aria-expanded='true'] svg {
         transform: rotate(180deg);
       }
+      /* najuži telefoni: datum i sat staju u jedan red */
+      @media (max-width: 350px) {
+        #sat {
+          column-gap: 2px;
+          padding: 4px 8px 4px 12px;
+        }
+        #sat b {
+          font-size: 14.5px;
+          white-space: nowrap;
+        }
+      }
       .krug {
         width: 48px;
         height: 48px;
@@ -413,6 +424,7 @@
       #vreme,
       #propust,
       #kartica,
+      #misija,
       #traka {
         border-radius: 22px;
         padding: 14px 16px;
@@ -425,6 +437,7 @@
          Safari ne poznaje prefers-reduced-transparency, pa staklo ne sme da zavisi od uslova sa „not“ (greška u 1.27). */
       #dok,
       #traka,
+      #misija,
       #vreme,
       #propust,
       #kartica,
@@ -432,7 +445,7 @@
         background: var(--panel);
       }
       @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-        :root:not([data-crveno]) :is(#dok, #traka, #vreme, #propust, #kartica, .list) {
+        :root:not([data-crveno]) :is(#dok, #traka, #misija, #vreme, #propust, #kartica, .list) {
           --boja: rgb(20 28 60 / 0.58);
           background: linear-gradient(rgb(255 255 255 / 0.1), transparent 48px) var(--boja);
           -webkit-backdrop-filter: blur(18px) saturate(1.6) brightness(0.75);
@@ -440,14 +453,14 @@
           box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.1);
         }
         /* slika sa kamere ume da bude bela, pa tekst traži tamniju podlogu */
-        :root:not([data-crveno]):has(#kamera:not([hidden])) :is(#dok, #traka, #vreme, #propust, #kartica, .list) {
+        :root:not([data-crveno]):has(#kamera:not([hidden])) :is(#dok, #traka, #misija, #vreme, #propust, #kartica, .list) {
           --boja: rgb(20 28 60 / 0.75);
         }
         :root:not([data-crveno]) .list .polje {
           background: rgb(255 255 255 / 0.1);
         }
         @media (prefers-reduced-transparency: reduce) {
-          :root:not([data-crveno]) :is(#dok, #traka, #vreme, #propust, #kartica, .list) {
+          :root:not([data-crveno]) :is(#dok, #traka, #misija, #vreme, #propust, #kartica, .list) {
             --boja: var(--panel);
           }
         }
@@ -506,6 +519,70 @@
         align-items: center;
         text-align: center;
       }
+      #vreme .red p {
+        margin: 0;
+        line-height: 1.25;
+      }
+      #vreme .red span {
+        display: block;
+        color: var(--mute);
+      }
+      .skok,
+      .pusti {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 6px;
+        margin: 4px 0 14px;
+      }
+      .skok .dug {
+        padding: 0;
+        font-size: 16px;
+        white-space: nowrap;
+      }
+      #sada {
+        margin-bottom: 14px;
+      }
+      .pusti {
+        grid-template-columns: 1fr 1fr auto;
+        gap: 8px;
+        margin: 0 0 var(--dub);
+      }
+      .pusti .dug {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 0 10px;
+      }
+      .pusti svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+      .pusti [aria-pressed='true'] {
+        --k: var(--accent);
+        color: var(--on);
+      }
+      #brzina {
+        display: grid;
+        gap: 0;
+        min-width: 84px;
+        line-height: 1.15;
+        text-align: center;
+      }
+      #brzina small {
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--mute);
+      }
+      /* dok vreme teče ostaje samo ono što treba, da se vidi što više neba */
+      #vreme.tece :is(#danM, #danP, #skok, #sada) {
+        display: none;
+      }
+      #vreme.tece .red {
+        grid-template-columns: 1fr;
+      }
       .dug {
         border-radius: 22px;
         padding: 0 18px;
@@ -524,8 +601,17 @@
       .list .redd + p {
         margin-top: 12px;
       }
-      #traka p {
+      #traka p,
+      #misija p {
         margin: 0;
+      }
+      #misija b {
+        display: block;
+        font: 600 24px/1.15 Alegreya, Georgia, serif;
+      }
+      /* dete u misiji nema šta drugo da pritisne osim neba i dva dugmeta */
+      :root[data-misija] :is(#dok, #gore) {
+        display: none;
       }
       #traka .redd:empty {
         display: none;
@@ -559,6 +645,56 @@
         height: 112px;
         margin: 34px -6px 0 8px;
       }
+      #kartica .redd {
+        gap: 10px 8px;
+      }
+      #kartica .redd .dug {
+        padding: 0 12px;
+      }
+      #kartica .foto {
+        overflow: hidden;
+        border-radius: 20px;
+        margin-right: 0;
+        box-shadow: 0 0 0 1px var(--line);
+      }
+      #kartica .foto img {
+        display: block;
+        width: 100%;
+      }
+      #kartica .foto[aria-expanded='true'] {
+        float: none;
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: 14px 0;
+      }
+      #kartica .boja {
+        background: radial-gradient(closest-side, #fff 14%, var(--z) 26%, color-mix(in srgb, var(--z) 28%, transparent) 42%, transparent);
+      }
+      /* slike planeta, maglina i zvezda su svetle, pa ih u crvenom režimu nema */
+      :root[data-crveno] #kartica :is(.lik, .autor) {
+        display: none;
+      }
+      #kartica .deci {
+        margin: 12px 0 0;
+        padding: 10px 14px;
+        border-radius: 16px;
+        background: rgb(255 207 51 / 0.13);
+      }
+      #kartica .deci b {
+        display: block;
+        color: #ffcf33;
+      }
+      :root[data-crveno] #kartica .deci {
+        background: var(--raise);
+      }
+      :root[data-crveno] #kartica .deci b {
+        color: var(--accent);
+      }
+      #kartica .autor {
+        font-size: 14px;
+        margin-top: 12px;
+      }
       #kartica .pod {
         color: var(--mute);
         margin: 3px 0 0;
@@ -568,7 +704,7 @@
         margin: 8px 0 0;
       }
       #kartica .opis {
-        margin: 8px 0 0;
+        margin: 10px 0 0;
       }
       button.x {
         position: absolute;
@@ -635,14 +771,33 @@
         <p></p>
         <div class="redd"></div>
       </div>
+      <section id="misija" aria-label="Misija" aria-live="polite" hidden>
+        <p></p>
+        <div class="redd"></div>
+      </section>
       <section id="kartica" aria-live="polite" hidden></section>
       <section id="vreme" aria-label="Vreme prikaza" hidden>
         <div class="red">
-          <button class="dug" id="danM" aria-label="Dan ranije">−1 dan</button><b id="datum"></b>
+          <button class="dug" id="danM" aria-label="Dan ranije">−1 dan</button>
+          <p><b id="datum"></b><span id="datS"></span></p>
           <button class="dug" id="danP" aria-label="Dan kasnije">+1 dan</button>
         </div>
         <input id="minut" type="range" min="0" max="1439" step="5" aria-label="Doba dana" />
+        <div class="skok" id="skok" role="group" aria-label="Brzi skok kroz vreme">
+          <button class="dug" data-h="-6" aria-label="6 sati ranije">−6 h</button>
+          <button class="dug" data-h="-3" aria-label="3 sata ranije">−3 h</button>
+          <button class="dug" data-h="-1" aria-label="1 sat ranije">−1 h</button>
+          <button class="dug" data-h="1" aria-label="1 sat kasnije">+1 h</button>
+          <button class="dug" data-h="3" aria-label="3 sata kasnije">+3 h</button>
+          <button class="dug" data-h="6" aria-label="6 sati kasnije">+6 h</button>
+        </div>
         <button class="dug g" id="sada" style="width: 100%">Vrati na sada</button>
+        <!-- poslednji red, da ostane pod prstom kad se ostali sklone -->
+        <div class="pusti">
+          <button class="dug" data-smer="-1" aria-pressed="false"></button>
+          <button class="dug" data-smer="1" aria-pressed="false"></button>
+          <button class="dug" id="brzina"><small>Brzina</small><b></b></button>
+        </div>
       </section>
       <section id="propust" aria-label="Šta propuštam" hidden>
         <button class="x" aria-label="Zatvori">
@@ -739,10 +894,10 @@
         overscroll-behavior: contain;
         padding: 0 20px calc(var(--b) + 28px);
       }
-      #lDog h2 {
+      :is(#lDog, #lZapis) h2 {
         margin-right: auto;
       }
-      #dogNazad {
+      :is(#dogNazad, #zapNazad) {
         flex: none;
         width: 44px;
         height: 44px;
@@ -752,8 +907,84 @@
         min-height: 72px; /* mesto se čuva dok se događaji računaju, da spisak ne poskoči */
         margin-top: 8px;
       }
+      .noc {
+        padding: 14px 16px 12px;
+        border-radius: 20px;
+        background: linear-gradient(160deg, rgb(255 176 147 / 0.2), rgb(120 150 255 / 0.12));
+      }
+      :root[data-crveno] .noc {
+        background: var(--raise);
+      }
+      .list .noc h3 {
+        margin: 0 0 4px;
+        font-size: 24px;
+      }
+      .izvor {
+        font-size: 15px;
+      }
+      .izbor {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin: 4px 0 0;
+      }
+      .izbor .dug {
+        padding: 0 4px;
+      }
+      .izbor [aria-pressed='true'] {
+        --k: var(--accent);
+        color: var(--on);
+      }
       .stav.uskoro b {
         color: var(--accent);
+      }
+      .znacka {
+        margin-left: 8px;
+        padding: 2px 9px;
+        border-radius: 10px;
+        background: rgb(255 176 147 / 0.18);
+        color: var(--accent);
+        font: 500 14px/1.3 'Alegreya Sans', sans-serif;
+        vertical-align: 2px;
+      }
+      .stav .bel {
+        display: block;
+        margin-top: 4px;
+        color: var(--ink);
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
+      #zapis label {
+        display: block;
+        margin-top: 14px;
+        color: var(--mute);
+      }
+      #zapis .polje {
+        display: block;
+        margin-top: 4px;
+        color: var(--ink);
+      }
+      #zapis textarea {
+        height: 110px;
+        font: inherit;
+      }
+      #zapis .izbor .dug {
+        font-size: clamp(13px, 4.1vw, 15px);
+        padding: 0;
+      }
+      /* iPhone bi inače polje za datum raširio preko ivice i tekst stavio na sredinu */
+      #zapKad {
+        -webkit-appearance: none;
+        appearance: none;
+        min-width: 0;
+        min-height: 50px;
+      }
+      #zapKad::-webkit-date-and-time-value {
+        text-align: left;
+      }
+      #zapGr {
+        color: var(--accent);
+        font-weight: 700;
       }
       .list h3 {
         font-size: 22px;
@@ -819,6 +1050,25 @@
         border: 0;
         border-radius: 50%;
         background: var(--accent);
+      }
+      /* traka iza doba dana pokazuje dan, sumrak i noć, vidi bojiDan() u nebo.js */
+      #minut {
+        background: none;
+      }
+      #minut::-webkit-slider-runnable-track {
+        height: 14px;
+        border-radius: 7px;
+        background: var(--dan, var(--line));
+        box-shadow: inset 0 0 0 1px var(--odsjaj);
+      }
+      #minut::-moz-range-track {
+        height: 14px;
+        border-radius: 7px;
+        background: var(--dan, var(--line));
+        box-shadow: inset 0 0 0 1px var(--odsjaj);
+      }
+      #minut::-webkit-slider-thumb {
+        margin-top: -7px;
       }
       a {
         color: var(--accent);
@@ -892,6 +1142,27 @@
       </header>
       <div class="telo" id="dogadjaji"></div>
     </section>
+    <section id="lDnev" class="list" aria-label="Moj dnevnik" hidden>
+      <header>
+        <h2>Moj dnevnik</h2>
+        <button class="x" aria-label="Zatvori">
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <div class="telo" id="dnevnik"></div>
+    </section>
+    <section id="lZapis" class="list" aria-label="Zapis u dnevniku" hidden>
+      <header>
+        <button id="zapNazad" class="krug" aria-label="Nazad">
+          <svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <h2 id="zapIme"></h2>
+        <button class="x" aria-label="Zatvori">
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <div class="telo" id="zapis"></div>
+    </section>
     <section id="lJos" class="list" aria-label="Podešavanja" hidden>
       <header>
         <h2>Podešavanja</h2>
@@ -900,6 +1171,9 @@
         </button>
       </header>
       <div class="telo">
+        <h3>Moj dnevnik</h3>
+        <p class="tih">Sve što pronađeš na nebu, sa datumom i beleškom.</p>
+        <div class="redd"><button id="bDnev" class="dug">Otvori dnevnik</button></div>
         <h3>Lokacija</h3>
         <p id="lokSad"></p>
         <div class="redd"><button id="gps" class="dug g">Moja lokacija</button></div>
@@ -982,18 +1256,24 @@
           jedinica) je prosečna udaljenost Zemlje od Sunca, oko 150 miliona km.
         </p>
         <p class="tih">
+          Sjaj se meri magnitudom (mag): što je broj manji, objekat je sjajniji. Najslabije zvezde koje oko vidi na
+          planini imaju oko 6,5, u gradu oko 4, a Venera ide i do -4,9.
+        </p>
+        <p class="tih">
           Zvezde: HYG baza (David Nash, CC BY-SA 4.0). Linije sazvežđa i Mlečni put: d3-celestial (Olaf Frohn,
           BSD). Položaji planeta: Astronomy Engine (Don Cross, MIT). Putanje kometa, asteroida, letelica i malih
           satelita: NASA/JPL Horizons i SBDB. Putanja stanice: satellite.js (MIT).
           Vremenska prognoza: Open-Meteo.com (CC BY 4.0). Meteorski rojevi: kalendar Međunarodne meteorske
           organizacije (IMO). Magnetno odstupanje: model WMM, preko paketa geomagnetism. Slike planeta: Solar
           System Scope (CC BY 4.0), na osnovu NASA podataka. Slike Marsovih i Jupiterovih satelita: USGS
-          Astrogeology i NASA, a Saturnovih: NASA/JPL-Caltech/SSI/LPI. Kopno na Zemlji: Natural Earth. Slova: Alegreya i
+          Astrogeology i NASA, a Saturnovih: NASA/JPL-Caltech/SSI/LPI. Slike maglina, jata i galaksija:
+          NOIRLab/NSF/AURA (CC BY 4.0), isečene, a autor piše uz svaku sliku. Slika stanice: NASA. Kopno na Zemlji:
+          Natural Earth. Slova: Alegreya i
           Alegreya Sans (Juan Pablo del Peral, Huerta Tipográfica), Baloo 2 (Ek Type),
           <a href="s-licenca.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Muzika je
           napravljena programom za ovu aplikaciju.
         </p>
-        <p class="tih">Verzija 1.39</p>
+        <p class="tih">Verzija 1.40</p>
       </div>
     </section>
 
@@ -1001,13 +1281,16 @@
     <section id="deca" aria-label="Svemir" hidden></section>
 
     <script src="tekstovi.js"></script>
+    <script src="katalog.js"></script>
     <script src="astronomy.browser.min.js"></script>
     <script src="satellite.min.js"></script>
     <script src="planete3d.js"></script>
     <script src="nebo.js"></script>
+    <script src="dnevnik.js"></script>
     <script src="muzika.js"></script>
     <script src="deca-tekstovi.js"></script>
     <script src="deca.js"></script>
+    <script src="misije.js"></script>
     <script src="sistem-tela.js"></script>
     <script src="sistem.js"></script>
   </body>

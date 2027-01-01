@@ -1,0 +1,152 @@
+// Dnevnik posmatranja: spisak zapisa i njihovo pisanje. Sve ostaje u telefonu (localStorage, ključ „nebo.dnevnik“).
+{
+  const X = window.__nebo,
+    { esc, S } = X,
+    $ = id => document.getElementById(id),
+    telo = $('dnevnik'),
+    forma = $('zapis');
+  const STATUS = { nadjeno: 'Pronađeno', posmatrano: 'Posmatrano', snimljeno: 'Fotografisano' };
+
+  const citaj = () => {
+    const l = X.mem.get('dnevnik', []);
+    return Array.isArray(l) ? l : [];
+  };
+
+  // mem.set ćuti kad upis ne uspe, a ovde korisnik mora da sazna da zapis nije sačuvan
+  function upisi(l) {
+    X.mem.set('dnevnik', l);
+    return JSON.stringify(citaj()) === JSON.stringify(l);
+  }
+
+  // vrednost za polje „datetime-local“, po satu telefona
+  const zaPolje = t => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+
+  function otvori() {
+    X.otvori('lDnev');
+    const l = citaj().sort((a, b) => b.t - a.t || b.id - a.id),
+      razlicitih = new Set(l.map(z => z.o)).size;
+    let mesec = '',
+      h = l.length
+        ? `<p class="tih">Zapisa: ${l.length}. Različitih objekata: ${razlicitih}.</p>`
+        : '<p>Ovde se čuva sve što pronađeš na nebu.</p><p class="tih">Dodirni planetu, zvezdu ili sazvežđe na mapi, pa na kartici izaberi <b>U dnevnik</b>.</p><div class="redd"><button class="dug g" data-vece>Šta mogu da vidim večeras?</button></div>';
+    for (const z of l) {
+      const d = new Date(z.t),
+        m = d.toLocaleDateString('sr-Latn-RS', { month: 'long', year: 'numeric' });
+      if (m !== mesec) h += `<h3>${esc(X.cap(m))}</h3>`;
+      mesec = m;
+      h += `<button class="stav" data-z="${esc(z.id)}"><b>${esc(z.ime)}${
+        STATUS[z.status] ? `<i class="znacka">${STATUS[z.status]}</i>` : ''
+      }</b><span>${esc(z.tip)}. ${esc(X.cap(X.dat(d)))} u ${X.hm(d)}${
+        z.mesto ? ', ' + esc(z.mesto) : ''
+      }</span>${z.beleska ? `<span class="bel">${esc(z.beleska)}</span>` : ''}</button>`;
+    }
+    telo.innerHTML =
+      h +
+      `<p class="tih izvor" style="margin-top: 20px">Dnevnik postoji samo u ovom telefonu, ne šalje se nikuda.${
+        matchMedia('(display-mode: standalone)').matches || navigator.standalone
+          ? ''
+          : ' Dodaj aplikaciju na početni ekran i piši u njoj, jer Safari ume da obriše podatke sajta koji nedelju dana ne otvoriš.'
+      }</p>`;
+    telo
+      .querySelectorAll('[data-z]')
+      .forEach(b => (b.onclick = () => pisi(citaj().find(z => String(z.id) === b.dataset.z))));
+    const v = telo.querySelector('[data-vece]');
+    if (v) v.onclick = () => $('bVece').click();
+  }
+
+  // nov zapis o objektu sa kartice
+  function nov(o) {
+    const sad = Date.now();
+    pisi({
+      o: o.id,
+      ime: o.ime,
+      tip: X.podnaslov(o),
+      t: Math.min(sad, X.vreme().getTime()), // budućnost može da se gleda na mapi, ali ne i da se zapiše
+      mesto: X.mem.get('mesto') ? S.mesto.ime : '',
+      status: 'posmatrano',
+      beleska: '',
+    });
+  }
+
+  function pisi(z) {
+    if (!z) return otvori();
+    X.otvori('lZapis');
+    $('zapIme').textContent = z.ime;
+    let status = z.status;
+    forma.scrollTop = 0;
+    forma.innerHTML = `<p class="tih">${esc(z.tip)}</p>
+      <div class="izbor" role="group" aria-label="Šta je urađeno">${Object.entries(STATUS)
+        .map(([k, t]) => `<button class="dug" data-s="${k}">${t}</button>`)
+        .join('')}</div>
+      <label>Kada<input class="polje" type="datetime-local" id="zapKad" value="${zaPolje(z.t)}" /></label>
+      <label>Gde<input class="polje" type="text" id="zapGde" name="search-posmatranje" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Nije obavezno" value="${esc(
+        z.mesto
+      )}" /></label>
+      <label>Beleška<textarea class="polje" id="zapBel" name="search-beleska" maxlength="2000" autocomplete="off" placeholder="Kako je izgledalo? Ko je bio sa tobom?">${esc(
+        z.beleska
+      )}</textarea></label>
+      <p id="zapGr" role="alert" hidden></p>
+      <div class="redd"><button class="dug g" data-cuvaj>Sačuvaj</button>${
+        z.id
+          ? '<button class="dug" data-tada>Pokaži nebo tada</button><button class="dug" data-brisi>Obriši</button>'
+          : ''
+      }</div>`;
+    const dugmad = forma.querySelectorAll('[data-s]'),
+      oznaci = () => dugmad.forEach(b => b.setAttribute('aria-pressed', b.dataset.s === status));
+    oznaci();
+    dugmad.forEach(
+      b =>
+        (b.onclick = () => {
+          status = status === b.dataset.s ? '' : b.dataset.s;
+          oznaci();
+        })
+    );
+    const greska = t => {
+      $('zapGr').textContent = t;
+      $('zapGr').hidden = false;
+    };
+    // čita zapise neposredno pre upisa, da se ne izgubi ono što je dodato u drugom prozoru
+    const sacuvaj = izmena => {
+      const ok = upisi(izmena(citaj()));
+      if (!ok) greska('Nije sačuvano. Telefon nema mesta ili je uključeno privatno pregledanje.');
+      return ok;
+    };
+    forma.querySelector('[data-cuvaj]').onclick = () => {
+      const t = new Date($('zapKad').value).getTime();
+      if (!Number.isFinite(t)) return greska('Upiši datum i vreme.');
+      const n = {
+        ...z,
+        id: z.id ?? Date.now(),
+        t,
+        mesto: $('zapGde').value.trim(),
+        beleska: $('zapBel').value.trim(),
+        status,
+      };
+      if (!sacuvaj(l => [...l.filter(x => x.id !== n.id), n])) return;
+      if (z.id) return otvori();
+      navigator.storage?.persist?.().catch(() => {}); // da pregledač ne briše podatke kad mu ponestane mesta
+      X.zatvori();
+      X.poruka(`${z.ime}: sačuvano u dnevnik.`, [['Otvori dnevnik', otvori]]);
+    };
+    $('zapNazad').onclick = () => {
+      if (z.id) otvori();
+      else X.izaberi(X.poId[z.o]);
+    };
+    if (!z.id) return;
+    forma.querySelector('[data-tada]').onclick = () => {
+      X.postaviVreme(new Date(z.t));
+      if (X.poId[z.o]) X.izaberi(X.poId[z.o]);
+      else X.zatvori();
+    };
+    const b = forma.querySelector('[data-brisi]');
+    b.onclick = () => {
+      if (!b.dataset.siguran) {
+        b.dataset.siguran = 1;
+        b.textContent = 'Dodirni opet da obrišeš';
+      } else if (sacuvaj(l => l.filter(x => x.id !== z.id))) otvori();
+    };
+  }
+
+  $('bDnev').onclick = otvori;
+  window.__dnevnik = { otvori, nov, citaj };
+}
