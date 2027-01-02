@@ -1312,16 +1312,6 @@
       :root[data-crveno] #kartica :is(.lik, .autor) {
         display: none;
       }
-      #kartica .deci {
-        margin: 12px 0 0;
-        padding: 10px 14px;
-        border-radius: 16px;
-        background: var(--raise);
-      }
-      #kartica .deci b {
-        display: block;
-        color: var(--ink);
-      }
       #kartica .autor {
         font-size: 14px;
         margin-top: 12px;
@@ -1652,6 +1642,11 @@
         min-height: 72px; /* mesto se čuva dok se događaji računaju, da spisak ne poskoči */
         margin-top: 8px;
       }
+      /* ceo red, da se ne čita kao „još događaja“ uz dugme iznad */
+      #veceSve {
+        width: 100%;
+        margin-top: 18px;
+      }
       .list #ocena {
         margin: 0 0 4px;
       }
@@ -1788,8 +1783,8 @@
       .izbor [aria-pressed='true'] {
         color: var(--on);
       }
-      /* ime mesta u rečenici; dodirno polje je više od reda */
-      #veceMesto {
+      /* dugme u rečenici; dodirno polje je više od reda */
+      .urec {
         margin: -12px 0;
         padding: 12px 0;
         color: var(--ink);
@@ -2132,10 +2127,6 @@
         <div id="gradovi"></div>
         <h3>Muzika</h3>
         <button id="muzika" class="pk" role="switch" aria-checked="true"><span>Tiha muzika<small>Kreće na prvi dodir. Na iPhone-u ćuti kad je telefon u tihom režimu.</small></span><span class="pre"><i></i></span></button>
-        <h3>Koliko zvezda</h3>
-        <div id="gust" class="prs" role="slider" tabindex="0" aria-valuemin="2.5" aria-valuemax="6.5" aria-label="Najslabije zvezde koje se crtaju"></div>
-        <p id="gustT" class="tih"></p>
-        <div class="redd"><button id="gustProp" class="dug">Šta propuštam</button></div>
         <h3>Praćenje telefona</h3>
         <p>
           Kompas u telefonu ume da pogreši nekoliko stepeni. Uključi <b>Prati</b>, pa poravnaj mapu po objektu
@@ -2192,7 +2183,7 @@
           <a href="s-licenca.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Muzika je
           napravljena programom za ovu aplikaciju.
         </p>
-        <p class="tih">Verzija 1.48</p>
+        <p class="tih">Verzija 1.49</p>
       </div>
     </section>
 

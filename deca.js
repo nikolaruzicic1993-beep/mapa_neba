@@ -625,6 +625,12 @@
               : 'zvezdica'
           }`
         : 'Skupi svih osam zvezdica'
+    )}
+    ${kar(
+      'z',
+      'Da li znaš?',
+      'Zanimljivosti o zvezdama',
+      '<svg viewBox="0 0 100 100" fill="none" stroke="var(--ink)" stroke-width="11" stroke-linecap="round"><path d="M30 34a20 20 0 1 1 30 17c-7 4-10 8-10 15"/><path d="M50 86h.01" stroke="var(--accent)" stroke-width="14"/></svg>'
     )}</div></div>`);
     q('.dstr').scrollTop = skrol;
     const [sis, pla, vel, pri, kvi] = [...el.querySelectorAll('canvas')].map(c =>
@@ -653,6 +659,7 @@
     q('[data-k=p]').onclick = () => planete(0);
     q('[data-k=s]').onclick = price;
     q('[data-k=k]').onclick = kviz;
+    q('[data-k=z]').onclick = znas;
   }
 
   // ---------- planete ----------
@@ -853,6 +860,44 @@
         if (k !== undefined && crtajPl(k)) st[k].g = 1;
       }
     }, true);
+  }
+
+  // ---------- da li znaš ----------
+  // Izmešane zanimljivosti iz kataloga. Mesto se pamti, pa se nijedna ne ponovi dok ne prođu sve.
+  let cinjenice = [],
+    koja = 0;
+  function znas() {
+    const ima = Object.keys(KATALOG).filter(id => KATALOG[id].deca && X.poId[id]);
+    if (ima.length !== cinjenice.length) {
+      // prvi put, ili su u međuvremenu stigle zvezde
+      cinjenice = ima
+        .map(id => [Math.random(), id])
+        .sort((a, b) => a[0] - b[0])
+        .map(x => x[1]);
+      koja = 0;
+    }
+    okvir(
+      `<div class="dplan tam"><article class="dpl dzn" style="${svod(
+        '#5b7fd6'
+      )}"><div><h2>Da li znaš?</h2><span class="dsl"></span><div class="dcin"><div aria-live="polite"><b></b><p></p></div><button class="db g" data-j>Još jedna</button></div><button class="db" data-g>Gde je na nebu?</button><small></small></div></article></div>`,
+      pocetna
+    );
+    const pisi = () => {
+      const o = X.poId[cinjenice[koja]],
+        { deca, slika } = KATALOG[o.id],
+        okv = q('.dsl');
+      okv.innerHTML = X.slicica(o, X.vreme(), 480);
+      okv.querySelectorAll('[data-saz]').forEach(c => sazv(c, c.dataset.saz));
+      q('.dcin b').textContent = o.ime;
+      q('.dcin p').textContent = deca;
+      q('small').innerHTML = slika ? X.autorSlike(o) : '';
+    };
+    pisi();
+    q('[data-j]').onclick = () => {
+      koja = (koja + 1) % cinjenice.length;
+      pisi();
+    };
+    q('[data-g]').onclick = () => naNebo(cinjenice[koja], znas);
   }
 
   // ---------- priče ----------
@@ -2273,5 +2318,5 @@
     pitanje();
   }
 
-  window.__deca = { okvir, petlja, ik, naNebo, pocetna, udji, planete, velicine, planeta, sazv, platno };
+  window.__deca = { okvir, petlja, ik, naNebo, pocetna, udji, planete, znas, velicine, planeta, sazv, platno };
 }
