@@ -1,6 +1,6 @@
 // Čuva aplikaciju u telefonu da radi bez interneta. Pri svakoj izmeni fajlova povećaj broj verzije.
 // Slike i slova se uzimaju iz prethodne verzije u telefonu, zato izmenjena slika mora da dobije novo ime.
-const V = 'mapa-neba-52',
+const V = 'mapa-neba-53',
   F = [
     './',
     'index.html',

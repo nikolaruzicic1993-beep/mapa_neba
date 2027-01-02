@@ -135,7 +135,7 @@
     i = 0,
     sled = 0,
     ugasi = 0,
-    hoce = X.mem.get('muzika', true);
+    hoce = X.mem.get('muzika', false);
   const pisi = () => dug.setAttribute('aria-checked', hoce);
 
   const glasnoca = (v, za) => {

@@ -793,9 +793,6 @@
             vrsta('letelica').filter(t => t.oko),
             redT
           );
-      if (!u && koja !== 1)
-        h +=
-          '<p>Daljine su od Zemlje. Tačke u pojasu između Marsa i Jupitera, uz Jupiterovu putanju i iza Neptuna su pravi asteroidi. Komete imaju rep samo dok su blizu Sunca, a dužina repa je približna. Planete i veliki sateliti su tačni i za daleke datume, a mesta malih satelita, kometa i asteroida su posle 2031. približna. AJ je prosečna daljina od Zemlje do Sunca, oko 150 miliona km.</p>';
       lista.innerHTML = h;
       lista.scrollTop = 0;
     }

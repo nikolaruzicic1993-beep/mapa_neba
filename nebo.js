@@ -2841,7 +2841,8 @@
         'M31',
       ]
         .map(i => poId[i])
-        .filter(Boolean);
+        .filter(Boolean)
+        .sort((a, b) => gore(b) - gore(a)); // prvo ono što je sada iznad horizonta
     else
       l = O.map(o => {
         let n = 9;
@@ -3918,7 +3919,7 @@
   function pisiTle() {
     const s = sat ? starost(Date.now()) : 99,
       n = Math.round(s);
-    $('tleSad').textContent = `Podaci o putanji su stari ${
+    $('tleSad').textContent = `Podaci o putanji svemirske stanice su stari ${
       s < 1 ? 'manje od jednog dana' : br(n) + (n % 10 === 1 && n % 100 !== 11 ? ' dan' : ' dana')
     }. ${s > 10 ? 'Vreme prelaza može da odstupi, osveži ih.' : 'Dovoljno su sveži.'}`;
   }
@@ -3941,6 +3942,7 @@
       : 'Kao sa planine, sve što oko može da vidi.';
 
   function mesto(ime, la, lo) {
+    prekiniLokaciju(); // ručno izabran grad je važniji od odgovora koji još nije stigao
     S.mesto = { ime, la, lo };
     mem.set('mesto', S.mesto);
     novoMesto();
@@ -3949,6 +3951,9 @@
     prelaziK = '';
     postaviVreme(S.pomak ? vreme() : null);
     if (!$('lJos').hidden) pisiPod();
+    // lokacija može da stigne i dok je otvoreno nešto drugo
+    if (!$('lVece').hidden) veceras(!$('veceJos')?.hidden);
+    if (!$('lDog').hidden) sviDogadjaji();
   }
 
   function gradovi() {
@@ -3992,10 +3997,26 @@
 
   $('grad').oninput = gradovi;
 
-  function gps() {
-    const pre = S.mesto; // ako se mesto u međuvremenu izabere ručno, zakasneo odgovor se zanemaruje
-    const lose = () =>
-      S.mesto === pre &&
+  const TRAZIM = 'Tražim lokaciju...';
+  let trazenje = null; // traženje koje traje; dok traje, drugi dodir ne radi ništa
+  const stanjeGps = n => ($('gps').dataset.st = n); // 0 miruje, 1 traži, 2 našao
+
+  function prekiniLokaciju() {
+    if (!trazenje) return;
+    trazenje = null;
+    stanjeGps(0);
+    if ($('traka').querySelector('p').textContent === TRAZIM) skloniPoruku();
+  }
+
+  // uPoruci: pozvano iz prve poruke, koja svoje dugme skloni čim se dodirne, pa tok piše u poruci
+  function gps(uPoruci) {
+    if (trazenje) return;
+    const ovo = (trazenje = {}); // zakasneo odgovor prekinutog traženja se zanemaruje
+    stanjeGps(1);
+    if (uPoruci) poruka(TRAZIM, [], true);
+    const lose = () => {
+      if (trazenje !== ovo) return;
+      prekiniLokaciju();
       poruka('Lokacija ovde nije dostupna. Izaberi grad sa spiska.', [
         [
           'Izaberi grad',
@@ -4006,24 +4027,35 @@
           },
         ],
       ]);
+    };
     if (!navigator.geolocation) return lose();
     navigator.geolocation.getCurrentPosition(
       p => {
-        if (S.mesto !== pre) return;
+        if (trazenje !== ovo) return;
         const { latitude: la, longitude: lo } = p.coords,
           c = GRADOVI.map(c => [c, Math.hypot(c[1] - la, (c[2] - lo) * Math.cos(la * R))]).sort(
             (x, y) => x[1] - y[1]
           )[0];
         mesto(c[1] < 0.15 ? c[0][0] : 'Moja lokacija', la, lo);
-        zatvori();
-        poruka('Nebo je sada tačno za tvoju lokaciju.');
+        const javi = () => poruka('Nebo je sada tačno za tvoju lokaciju.');
+        if ($('lJos').hidden) return javi();
+        // kvačica se vidi na tren, pa se „Još“ zatvori ako je i dalje otvoreno
+        trazenje = ovo;
+        $('gps').querySelector('b').textContent = S.mesto.ime;
+        stanjeGps(2);
+        setTimeout(() => {
+          if (trazenje !== ovo) return; // za to vreme je izabran drugi grad
+          prekiniLokaciju();
+          if (!$('lJos').hidden) zatvori();
+          javi();
+        }, 700);
       },
       lose,
       { timeout: 12000, maximumAge: 6e5 }
     );
   }
 
-  $('gps').onclick = gps;
+  $('gps').onclick = () => gps();
   $('tleOk').onclick = () => {
     const o = tleIz($('tle').value);
     if (o) {
@@ -4592,7 +4624,7 @@
     poruka(
       `Ovo je nebo iznad grada ${S.mesto.ime}. Gde si ti?`,
       [
-        ['Moja lokacija', gps],
+        ['Moja lokacija', () => gps(true)],
         [
           'Drugi grad',
           () => {
