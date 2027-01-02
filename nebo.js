@@ -1731,13 +1731,13 @@
   vv?.addEventListener('scroll', tastatura);
 
   // ---------- kartica ----------
-  const izlaz = (o, smer) => {
+  const izlaz = (o, smer, od = vreme()) => {
     let b = o.body;
     if (o.e) {
       A.DefineStar('Star1', ((o.ra + 360) % 360) / 15, o.de, 1000);
       b = 'Star1';
     }
-    const r = A.SearchRiseSet(b, posm, smer, vreme(), 1.1);
+    const r = A.SearchRiseSet(b, posm, smer, od, 1.1);
     return r && r.date;
   };
 
@@ -2016,9 +2016,8 @@
     if (p) t = new Date(p.od.t);
     else if (o !== mss) {
       const svetlo = o.id !== 'Sun' && o.id !== 'Moon' && sunAlt > -5,
-        n = o.id !== 'Sun' && noc();
-      if (svetlo || altOd(horOd(o)) < Math.min(12, dovoljnoVisoko(o)))
-        t = (n && prozor(o, ...n, dovoljnoVisoko(o))?.vrh[2]) || najvise(o).t;
+        nisko = altOd(horOd(o)) < Math.min(12, dovoljnoVisoko(o));
+      if (svetlo || nisko) t = najvisa(o).t;
     }
     if (t) postaviVreme(t);
     S.cilj = o;
@@ -2039,18 +2038,18 @@
       x = d => ((d - zalazak) / (zora - zalazak)) * w,
       y = a => 104 - (Math.max(0, a) / 90) * 98,
       na = (px, py) => `${px.toFixed(1)} ${py.toFixed(1)}`,
-      delovi = [[]];
-    let naj = [-90];
+      delovi = [[]],
+      naj = najviseNocu(o),
+      imaNaj = naj[0] >= 1; // objekat koji se vidi samo u sumrak ima krivu, ali ne i natpis
     for (let i = 0; i <= 80; i++) {
       const d = new Date(+zalazak + ((zora - zalazak) * i) / 80),
         [a] = altU(o, d);
-      if (a > naj[0]) naj = [a, d];
       if (a >= 0) delovi.at(-1).push([x(d), y(a)]);
       else if (delovi.at(-1).length) delovi.push([]);
     }
-    if (naj[0] < 1) return '';
-    const l = delovi.filter(d => d.length > 1),
-      crta = d => 'M' + d.map(p => na(...p)).join('L'),
+    const l = delovi.filter(d => d.length > 1);
+    if (!l.length) return '';
+    const crta = d => 'M' + d.map(p => na(...p)).join('L'),
       sad = vreme(),
       xs = sad > zalazak && sad < zora ? x(sad) : null,
       as = xs !== null && altU(o, sad)[0],
@@ -2059,21 +2058,23 @@
       if (d > zalazak && d.getHours() % 3 === 0 && x(d) > 10 && x(d) < w - 10)
         sati.push(`<text x="${x(d).toFixed(1)}" y="123">${dva(d.getHours())}</text>`);
     // natpis je iznad krive, a ispod nje kad gore nema mesta; pomeren je od oznake za sada
-    let xn = Math.max(46, Math.min(w - 50, x(naj[1])));
+    let xn = Math.max(46, Math.min(w - 50, x(naj[2])));
     if (xs !== null && Math.abs(xn - xs) < 46) xn = xs + (xn < xs && xs > 100 ? -50 : xs > w - 100 ? -50 : 50);
-    const slika = `viewBox="0 0 ${w} 128"`;
-    return `<div class="kriva"><svg ${slika} role="img" aria-label="Visina tokom noći, najviše ${Math.round(naj[0])} stepeni u ${hm(
-      naj[1]
-    )}"><path fill="var(--ink)" opacity=".06" d="M0 4H${x(mrak).toFixed(1)}V104H0ZM${x(b).toFixed(1)} 4H${w}V104H${x(b).toFixed(
+    const slika = `viewBox="0 0 ${w} 128"`,
+      opis = imaNaj ? `, najviše ${Math.round(naj[0])} stepeni u ${hm(naj[2])}` : '',
+      natpis = imaNaj
+        ? `<text class="naj" x="${xn.toFixed(1)}" y="${(
+            y(naj[0]) + (naj[0] > 80 ? 42 : naj[0] > 72 ? 24 : -12)
+          ).toFixed(1)}">${Math.round(naj[0])}° u ${hm(naj[2])}</text>`
+        : '';
+    return `<div class="kriva"><svg ${slika} role="img" aria-label="Visina tokom noći${opis}"><path fill="var(--ink)" opacity=".06" d="M0 4H${x(mrak).toFixed(1)}V104H0ZM${x(b).toFixed(1)} 4H${w}V104H${x(b).toFixed(
       1
     )}Z"/><path d="M0 104H${w}" stroke="var(--ink)" opacity=".22"/>${sati.join('')}</svg><svg class="lin" ${slika} aria-hidden="true">${l
       .map(
         d =>
           `<path fill="var(--ink)" opacity=".09" d="${crta(d)}L${na(d.at(-1)[0], 104)}L${na(d[0][0], 104)}Z"/><path fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="${crta(d)}"/>`
       )
-      .join('')}</svg><svg class="lin" ${slika} aria-hidden="true"><text class="naj" x="${xn.toFixed(1)}" y="${(
-      y(naj[0]) + (naj[0] > 80 ? 42 : naj[0] > 72 ? 24 : -12)
-    ).toFixed(1)}">${Math.round(naj[0])}° u ${hm(naj[1])}</text>${
+      .join('')}</svg><svg class="lin" ${slika} aria-hidden="true">${natpis}${
       xs === null
         ? ''
         : `<path d="M${xs.toFixed(1)} 4V104" stroke="var(--accent)" stroke-width="2"/>${
@@ -2120,9 +2121,9 @@
     if (o !== mss) {
       const iz = izlaz(o, 1),
         za = izlaz(o, -1),
-        v = najvise(o);
+        v = najvisa(o);
       if (iznad && za) red.push(['Zalazi', kad(za)]);
-      else if (iznad && !iz && !za) red.push(['Zalazi', 'nikad, vidi se cele noći']);
+      else if (iznad && !iz && !za) red.push(['Zalazi', 'nikad, uvek je iznad horizonta']);
       if (v.alt > 0) {
         red.push(['Najviše', `${kad(v.t)}, ${Math.round(v.alt)}°`]);
         if (!iznad && !panel) dug.push(['v', 'Pokaži tada', v.t]);
@@ -2887,29 +2888,105 @@
     return [h.altitude, h.azimuth];
   };
 
-  function prozor(o, a, b, min) {
+  // ispod koje visine se objekat ne računa kao vidljiv
+  const dovoljnoVisoko = o =>
+    ({ Moon: 2, Mercury: 3 }[o.id] ?? { zvezda: 15, duboko: 20, sazvezdje: 25 }[o.vrsta] ?? 8);
+
+  // Venera i Merkur se vide i četvrt sata pre mraka i posle njega
+  const rubNoci = o => (o.id === 'Venus' || o.id === 'Mercury' ? 9e5 : 0);
+
+  // Najviša tačka dok je noćas mračno: [visina, azimut, vreme], ili null gde mrak ne pada.
+  // Važi za celu noć, i kad je vrh već prošao, pa je svuda isti minut kad god se pita.
+  function najviseNocu(o) {
+    const n = okvirNoci();
+    if (!n) return null;
+    if (n.vrhovi.has(o)) return n.vrhovi.get(o);
+    const rub = rubNoci(o),
+      prvi = Math.floor((n.mrak - rub) / 6e4), // računa se u celim minutima
+      zadnji = Math.floor((+n.b + rub) / 6e4),
+      visina = m => altU(o, new Date(m * 6e4))[0];
+    let naj = prvi,
+      h = visina(prvi);
+    for (let m = prvi; m < zadnji; ) {
+      m = Math.min(m + 20, zadnji);
+      const v = visina(m);
+      if (v > h) {
+        h = v;
+        naj = m;
+      }
+    }
+    // vrh je između dva susedna koraka: interval se sužava dok ne ostane jedan minut
+    let l = Math.max(prvi, naj - 20),
+      d = Math.min(zadnji, naj + 20);
+    while (l < d) {
+      const s = Math.floor((l + d) / 2);
+      if (visina(s) < visina(s + 1)) l = s + 1;
+      else d = s;
+    }
+    const t = new Date(l * 6e4),
+      vrh = [...altU(o, t), t];
+    n.vrhovi.set(o, vrh);
+    return vrh;
+  }
+
+  // Za karticu i „Pokaži na nebu“. Objekat koji noću uopšte ne izlazi ima samo najvišu tačku danju.
+  function najvisa(o) {
+    const v = najviseNocu(o);
+    return v && v[0] > 0 ? { t: v[2], alt: v[0] } : najvise(o);
+  }
+
+  // Od kada do kada se objekat vidi između a i b. Najviša tačka je uvek za celu noć.
+  function prozor(o, a, b) {
+    const min = dovoljnoVisoko(o),
+      rub = rubNoci(o),
+      // ako je već mrak, a je sadašnji trenutak, pa se ne ide unazad
+      prvi = Math.abs(a - okvirNoci().mrak) < 6e4 ? a - rub : +a,
+      zadnji = +b + rub,
+      iznad = t => altU(o, new Date(t))[0] > min,
+      // trenutak prelaska preko praga, u sekundu
+      prag = (dole, gore) => {
+        while (Math.abs(gore - dole) > 1e3) {
+          const s = (dole + gore) / 2;
+          if (iznad(s)) gore = s;
+          else dole = s;
+        }
+        return gore;
+      };
     let od = null,
       do_ = null,
-      vrh = [-90];
-    for (let t = +a; t <= +b; t += 6e5) {
-      const [h, az] = altU(o, new Date(t));
-      if (h > min) {
-        od ??= new Date(t);
-        do_ = new Date(t);
-      }
-      if (h > vrh[0]) vrh = [h, az, new Date(t)];
+      pre = null;
+    for (let t = prvi; ; t = Math.min(t + 6e5, zadnji)) {
+      const sada = iznad(t);
+      if (sada && od === null) od = pre === null ? t : prag(pre, t);
+      if (sada) do_ = t;
+      else if (do_ !== null && do_ === pre) do_ = prag(t, pre);
+      if (t >= zadnji) break;
+      pre = t;
     }
-    return od && { od, do_, vrh, odP: +od === +a, doK: +b - +do_ < 6e5 };
+    return (
+      od !== null && {
+        od: new Date(od),
+        do_: new Date(do_),
+        vrh: najviseNocu(o),
+        odP: od === prvi,
+        doK: zadnji - do_ < 6e5,
+        odMraka: iznad(Math.min(prvi, +okvirNoci().mrak)), // već se videlo kad je pao mrak
+      }
+    );
   }
 
   const opseg = w =>
-    w.odP
+    'vidi se ' +
+    (w.odP
       ? w.doK
-        ? 'cele noći'
+        ? w.odMraka
+          ? 'cele noći'
+          : 'do zore'
         : 'do ' + hm(w.do_)
-      : 'od ' + hm(w.od) + (w.doK ? ' do zore' : ' do ' + hm(w.do_));
-  const najboljeU = w => `Najbolje oko ${hm(w.vrh[2])}, ${gdeJe(w.vrh[1], w.vrh[0])}`;
-  const kadSe = w => `${opseg(w)}. ${najboljeU(w)}`;
+      : 'od ' + hm(w.od) + (w.doK ? ' do zore' : ' do ' + hm(w.do_)));
+  // „najviše“ je najveća visina, a „najbolje“ (samo za zvezde) računa i veče i mesečinu
+  const najviseU = w => `Najviše oko ${hm(w.vrh[2])}, ${gdeJe(w.vrh[1], w.vrh[0])}`;
+  const kadSe = w => `${opseg(w)}. ${najviseU(w)}`;
 
   async function oblaci() {
     // prognoza oblačnosti po satu za okolinu mesta; važi sat vremena
@@ -3227,7 +3304,7 @@
   function preporuke(a, b) {
     const veceU11 = new Date(a).setHours(23, 0, 0, 0),
       ve = Math.min(+b, Math.max(+a + 144e5, veceU11)), // do kada traje veče, posle je „kasnije noćas“
-      M = prozor(telo.Moon, a, b, 2),
+      M = prozor(telo.Moon, a, b),
       os = A.Illumination('Moon', a).phase_fraction,
       mesecina = t => (M && t >= M.od && t <= M.do_ ? os : 0),
       oko = [],
@@ -3236,20 +3313,17 @@
       tamnije = [];
     for (const k of ['Moon', 'Venus', 'Jupiter', 'Mars', 'Saturn', 'Mercury', 'Uranus', 'Neptune']) {
       const o = telo[k],
-        rub = k === 'Venus' || k === 'Mercury',
-        w =
-          k === 'Moon'
-            ? M
-            : prozor(o, rub ? new Date(+a - 9e5) : a, rub ? new Date(+b + 9e5) : b, k === 'Mercury' ? 3 : 8);
+        w = k === 'Moon' ? M : prozor(o, a, b);
       if (!w) continue;
+      const visina = w.vrh[2] < a ? altU(o, a)[0] : w.vrh[0]; // ako je vrh prošao, računa se koliko je sada visoko
       const trag =
           k === 'Moon' ? `${cap(faza(a))}, osvetljeno ${Math.round(os * 100)}%` : KATALOG[k].trag,
         x = {
           o,
           w,
-          m: granicaNeba(w.vrh[0], 0) - o.mag + 1.5,
+          m: granicaNeba(visina, 0) - o.mag + 1.5,
           tekst: `${trag}. ${cap(kadSe(w))}`,
-          opis: `${trag}. ${najboljeU(w)}`, // za red u spisku, gde vreme već piše pored imena
+          opis: `${trag}. ${najviseU(w)}`, // za red u spisku, gde vreme već piše pored imena
         };
       (w.od > ve ? kasnije : k === 'Uranus' || k === 'Neptune' ? dvogled : oko).push(x);
     }
@@ -3315,11 +3389,11 @@
       mesec: !M
         ? 'Mesec se noćas ne vidi, pa je nebo tamnije.'
         : M.od > ve
-        ? `Mesec izlazi tek oko ${hm(M.od)}, do tada je nebo tamnije.`
+        ? `Mesec izlazi tek oko ${hm(izlaz(telo.Moon, 1, a) ?? M.od)}, do tada je nebo tamnije.`
         : os < 0.25
         ? 'Mesec je tanak i skoro ne smeta.'
         : M.do_ - a < 72e5
-        ? `Mesec zalazi oko ${hm(M.do_)}, posle toga je nebo tamnije.`
+        ? `Mesec zalazi oko ${hm(izlaz(telo.Moon, -1, a) ?? M.do_)}, posle toga je nebo tamnije.`
         : `Mesec je osvetljen ${Math.round(os * 100)}%, pa se slabije zvezde teže vide.`,
       smeta: !!M && os > 0.5 && M.od < ve - 36e5 && M.do_ - a > 72e5,
       os,
@@ -3364,19 +3438,23 @@
       : `<span class="slicica zvezda" style="--z:${PAL.plavo.zv[o.boja ?? 1]}"></span>`;
   }
 
-  // ispod koje visine se objekat ne računa kao vidljiv
-  const dovoljnoVisoko = o =>
-    ({ Moon: 2, Mercury: 3 }[o.id] ?? { zvezda: 15, duboko: 20, sazvezdje: 25 }[o.vrsta] ?? 8);
-
   // Cela noć, od zalaska do izlaska Sunca; gde Sunce ne zalazi, od mraka do zore.
+  // Pamti se dok se ne promene minut ili mesto, zajedno sa najvišim tačkama (`vrhovi`).
+  let okvir = {};
   function okvirNoci() {
+    const minut = Math.floor(vreme() / 6e4);
+    if (okvir.minut !== minut || okvir.mesto !== posm) okvir = { minut, mesto: posm, noc: izracunajOkvir() };
+    return okvir.noc;
+  }
+
+  function izracunajOkvir() {
     const nn = noc();
     if (!nn) return null;
     const [a, b] = nn,
       zora = A.SearchRiseSet('Sun', posm, 1, b, 1)?.date ?? b,
       vecer = A.SearchRiseSet('Sun', posm, -1, new Date(+b - 864e5), 1)?.date,
       zalazak = vecer && vecer < a ? vecer : a;
-    return { a, b, zora, zalazak, mrak: noc(zalazak)?.[0] ?? a };
+    return { b, zora, zalazak, mrak: noc(zalazak)?.[0] ?? a, vrhovi: new Map() };
   }
 
   // sazvežđa na sličicama crta deo „Svemir“, koji se učitava posle mape
@@ -3410,12 +3488,12 @@
       { zora, zalazak, mrak } = okvirNoci(),
       gdeU = d => (((d - zalazak) / (zora - zalazak)) * 100).toFixed(1),
       traka = o => {
-        const w = prozor(o, mrak < a ? mrak : a, b, dovoljnoVisoko(o));
+        const w = prozor(o, mrak < a ? mrak : a, b);
         return `<span class="noc">${
           w ? `<s style="left:${gdeU(w.od)}%;right:${(100 - gdeU(w.do_)).toFixed(1)}%"></s>` : ''
         }${sad > zalazak && sad < zora ? `<u style="left:${gdeU(sad)}%"></u>` : ''}</span>`;
       },
-      red = ({ o, w = prozor(o, a, b, dovoljnoVisoko(o)), opis, tekst }) =>
+      red = ({ o, w = prozor(o, a, b), opis, tekst }) =>
         `<button class="vred" data-id="${esc(o.id)}">${slicica(o, a)}<span><b>${esc(o.ime)}</b>${
           w ? `<small>${cap(opseg(w))}</small>` : ''
         }</span>${w ? `<em>${Math.round(w.vrh[0])}°<small>najviše</small></em>` : ''}<span class="opis">${esc(
@@ -4267,6 +4345,7 @@
     ispisi,
     oNebu,
     prozor,
+    dovoljnoVisoko,
     altU,
     kad,
     azimut: o => azOd(horOd(o)),

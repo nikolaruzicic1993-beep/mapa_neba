@@ -19,7 +19,7 @@ const D_PLANETE = [
     [
       'Sunce je zvezda! Izgleda veliko samo zato što nam je mnogo bliže od svih drugih zvezda.',
       'U Sunce bi stalo više od milion Zemalja.',
-      'Sunčevoj svetlosti treba oko osam minuta da stigne do nas. Važno: nikad ne gledaj pravo u Sunce, to boli oči!',
+      'Sunčevoj svetlosti treba oko osam minuta da stigne do nas. Važno: nikad ne gledaj pravo u Sunce! Može zauvek da ti ošteti oči, čak i ako ništa ne boli.',
     ],
   ],
   [

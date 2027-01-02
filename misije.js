@@ -152,11 +152,11 @@
     return n && typeof n === 'object' ? n : {};
   };
 
-  // najsjajnija zvezda koja je u tom trenutku bar 12° visoko
+  // najsjajnija zvezda koja je u tom trenutku dovoljno visoko
   const najsjajnija = t => {
     let n = null;
     for (const o of Object.values(X.poId))
-      if (o.vrsta === 'zvezda' && o.mag < 2 && (!n || o.mag < n.mag) && X.altU(o, t)[0] > 12) n = o;
+      if (o.vrsta === 'zvezda' && o.mag < 2 && (!n || o.mag < n.mag) && X.altU(o, t)[0] > X.dovoljnoVisoko(o)) n = o;
     return n && n.id;
   };
 
@@ -169,7 +169,7 @@
     const [a, b] = nn,
       sad = X.vreme(),
       mrak = a <= sad,
-      kada = d => `${d.getHours() >= 12 ? 'Večeras' : 'Noćas'} od ${X.hm(d)}`;
+      kada = d => `Vidi se od ${X.hm(d)}`;
     if (m.ids === 'zvezda') {
       const t = mrak ? sad : new Date(+a + 36e5),
         id = najsjajnija(t);
@@ -191,19 +191,23 @@
     }
     let naj = null;
     for (const id of m.ids) {
-      const w = X.prozor(X.poId[id], a, b, 12);
+      const w = X.prozor(X.poId[id], a, b);
       if (!w) continue;
       if (!naj || w.od < naj.w.od) naj = { ids: [id, ...(naj?.ids ?? [])], w };
       else naj.ids.push(id);
     }
-    if (!naj) return ne('Ovih noći se ne vidi');
+    if (!naj) {
+      const nisko = m.ids.some(id => X.altU(X.poId[id], mrak ? sad : a)[0] > 0);
+      return ne(nisko ? 'Noćas je prenisko' : 'Ovih noći se ne vidi');
+    }
     const { w } = naj,
-      sada = mrak && w.odP;
+      sada = mrak && w.odP,
+      zaSat = +w.od + 36e5;
     return {
       ids: naj.ids,
       sada,
       od: +w.od,
-      t: sada ? sad : new Date(Math.min(+w.vrh[2], +w.od + 36e5)),
+      t: sada ? sad : new Date(w.vrh[2] > w.od ? Math.min(+w.vrh[2], zaSat) : zaSat), // vrh je možda već prošao
       tekst: sada ? 'Može sada' : kada(w.od),
     };
   }
