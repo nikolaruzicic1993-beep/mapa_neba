@@ -507,6 +507,9 @@ const SISTEM = [
   ],
 ];
 
+// Prečnik u km. Odavde ga uzimaju i kartica na mapi i „Veličina“, da svuda piše isti broj.
+const precnikTela = k => 2 * SISTEM.find(t => t[0] === k)[3];
+
 const SISTEM_VRSTE = {
   zvezda: ['Zvezda', 'Zvezda'],
   planeta: ['Planeta', 'Planete'],

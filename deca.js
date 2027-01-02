@@ -501,7 +501,7 @@
   // strana: šta se prvo otvara, npr. misije posle osvojene nalepnice
   function udji(strana = pocetna) {
     X.S.misija?.kraj();
-    X.iskljuciPracenje();
+    X.pauzirajPracenje();
     X.zatvori();
     slikaU('g-put');
     slikaU('g-andromeda');
@@ -539,10 +539,11 @@
     X.osvezi();
   }
 
-  function naNebo(id) {
+  // nazad: strana „Svemira“ na koju vraća strelica sa kartice
+  function naNebo(id, nazad) {
     izadji();
     const o = X.poId[id];
-    if (o) X.izaberi(o);
+    if (o) X.izaberi(o, true, () => udji(nazad));
   }
 
   document.getElementById('bDeca').onclick = () => udji();
@@ -806,7 +807,7 @@
         s.v = Math.min(1.1, s.v + 0.45);
       };
       const g = q('[data-g]', e);
-      if (g) g.onclick = () => naNebo(g.dataset.g);
+      if (g) g.onclick = () => naNebo(g.dataset.g, () => planete(i));
     });
     const novi = i => {
       if (i === sad || !kar[i]) return;
@@ -871,10 +872,9 @@
     });
   }
 
-  function prica(i) {
+  function prica(i, s = 0) {
     const [k, sz, nas, boja, str] = D_PRICE[i];
-    let s = 0,
-      kol = 0;
+    let kol = s / (str.length - 1);
     okvir(
       `<div class="dcit tam" style="${svod(boja)}"><canvas aria-hidden="true"></canvas><div><h2>${esc(
         nas
@@ -898,7 +898,7 @@
         (s === str.length - 1 ? '<button class="db g" data-g>Pronađi na nebu</button>' : '');
       vezZvuk(q('.dred'));
       const g = q('[data-g]');
-      if (g) g.onclick = () => naNebo('s.' + sz);
+      if (g) g.onclick = () => naNebo('s.' + sz, () => prica(i, s));
       if (X.mirno) {
         c.height = 0;
         vel();

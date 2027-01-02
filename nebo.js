@@ -1843,7 +1843,8 @@
       ? 'treba tamno nebo'
       : 'treba dvogled';
 
-  let spisak = null; // spisak iz kog je kartica otvorena, za povratak
+  let spisak = null, // spisak iz kog je kartica otvorena, za povratak
+    uSvemir = null; // objekat do kog se došlo iz „Svemira“ i funkcija koja vraća na isto mesto
 
   // ---------- red koji preraste u karticu ----------
   // Spisak i kartica menjaju hidden odmah, kao i inače. Ono što treba da se vidi dok traje pokret drži data-duh.
@@ -1931,8 +1932,13 @@
     };
   }
 
+  // iz: panel sa spiskom, ili funkcija koja vraća u „Svemir“
   function izaberi(o, idi = true, iz = null, red = null) {
     prekiniRast();
+    if (typeof iz === 'function') {
+      uSvemir = { o, vrati: iz };
+      iz = null;
+    } else if (iz || (o && o !== uSvemir?.o)) uSvemir = null; // isti objekat zadrži povratak i kad se kartica skloni zbog vremena
     S.cilj = o;
     spisak = iz && { p: iz, skrol: iz.querySelector('.telo').scrollTop, pomak: S.pomak };
     prljavo = true;
@@ -1973,6 +1979,9 @@
       leti(p ? horV(p.vrh.az, p.vrh.alt) : horOd(o));
     }
   }
+
+  // strelica na kartici, „nazad“ na Androidu i Escape
+  const saKartice = () => (spisak ? naSpisak() : uSvemir.vrati());
 
   function naSpisak() {
     const { p, skrol, pomak, izDogadjaja } = spisak,
@@ -2208,10 +2217,10 @@
         ? ''
         : '<button class="x" aria-label="Zatvori karticu"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
     }${
-      spisak
-        ? `<button class="nazad" aria-label="Nazad na spisak: ${spisak.p.getAttribute(
-            'aria-label'
-          )}"><svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>`
+      spisak || uSvemir
+        ? `<button class="nazad" aria-label="${
+            spisak ? 'Nazad na spisak: ' + spisak.p.getAttribute('aria-label') : 'Nazad u Svemir'
+          }"><svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>`
         : ''
     }${
       kat.slika
@@ -2251,7 +2260,7 @@
       };
     nacrtajSazvezdja(k);
     if (!panel) k.querySelector('.x').onclick = () => spusti(k);
-    if (spisak) k.querySelector('.nazad').onclick = naSpisak;
+    if (spisak || uSvemir) k.querySelector('.nazad').onclick = saKartice;
     if (lik && !S.crveno) {
       // mala 3D slika na kartici; P3 se čita tek kad kartica stigne, jer pravljenje modela zastane
       const c = document.createElement('canvas'),
@@ -2575,8 +2584,8 @@
       S.misija.odustani();
       return true;
     }
-    if (spisak && !$('kartica').hidden) {
-      naSpisak();
+    if ((spisak || uSvemir) && !$('kartica').hidden) {
+      saKartice();
       return true;
     }
     if (!$('lDog').hidden) {
@@ -4077,13 +4086,20 @@
     prljavo = true;
   }
 
+  // „Svemir“ prekriva nebo: senzori rade dalje, da poravnanje ostane, a uključivanje koje je u toku se prekida.
+  function pauzirajPracenje() {
+    if (!S.prati) return iskljuciPracenje();
+    if (S.kam) kamera(false);
+    skloniPoruku();
+  }
+
   $('prati').onclick = () => {
     zatvori();
     S.prati ? iskljuciPracenje() : ukljuciPracenje();
   };
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden || !S.prati) return;
+    if (document.hidden || !pokret) return; // važi i dok misija prstom drži praćenje na pauzi
     const b = poravnato;
     poravnato = false;
     yaw = null;
@@ -4203,7 +4219,7 @@
         t.onmute = t.onended = proveriKameru;
         v.hidden = false;
         await v.play();
-        if (!pokret) throw 0;
+        if (!pokret || S.pauza) throw 0; // u međuvremenu je ugašeno praćenje ili otvoren „Svemir“
         S.kam = true;
         zatvori();
         if (S.pomak) postaviVreme(null);
@@ -4213,7 +4229,7 @@
         v.srcObject?.getTracks().forEach(t => t.stop());
         v.srcObject = null;
         v.hidden = true;
-        if (pokret) {
+        if (pokret && !S.pauza) {
           zatvori();
           poruka('Kamera ovde nije dostupna ili nije dozvoljena.');
         }
@@ -4328,6 +4344,7 @@
     mirno,
     meko,
     iskljuciPracenje,
+    pauzirajPracenje,
     zatvori,
     osvezi: () => (prljavo = true),
     S,

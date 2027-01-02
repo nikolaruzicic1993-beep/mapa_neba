@@ -57,14 +57,15 @@
   // nov zapis o objektu sa kartice
   const ima = id => citaj().some(z => z.o === id);
 
-  function nov(o) {
+  // uzivo: viđeno je upravo sada, pa se ne gleda vreme izabrano na mapi
+  function nov(o, uzivo) {
     const sad = Date.now(),
       saKartice = !$('kartica').hidden && { iz: X.izSpiska() };
     pisi({
       o: o.id,
       ime: o.ime,
       tip: X.podnaslov(o),
-      t: Math.min(sad, X.vreme().getTime()), // budućnost može da se gleda na mapi, ali ne i da se zapiše
+      t: uzivo ? sad : Math.min(sad, X.vreme().getTime()), // budućnost može da se gleda na mapi, ali ne i da se zapiše
       mesto: X.mem.get('mesto') ? S.mesto.ime : '',
       status: 'posmatrano',
       beleska: '',

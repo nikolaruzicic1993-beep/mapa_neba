@@ -2,22 +2,23 @@
 // „trag“ je kako da se prepozna na nebu, za preporuke u „Večeras“.
 // Ključ je oznaka objekta na mapi. Što nije poznato, izostavlja se, i taj red se na kartici ne pojavi.
 // Prečnici zvezda i jata su zaokruženi, prema Vikipediji (januar 2027).
+const precnikKm = k => precnikTela(k).toLocaleString('sr-Latn-RS', { maximumFractionDigits: 0 }) + ' km';
 const KATALOG = {
-  'Sun': { precnik: '1.392.700 km, kao 109 Zemalja u nizu' },
-  'Moon': { precnik: '3.474 km, oko četvrtine Zemljinog' },
+  'Sun': { precnik: `${precnikKm('sunce')}, kao 109 Zemalja u nizu` },
+  'Moon': { precnik: `${precnikKm('mesec')}, oko četvrtine Zemljinog` },
   'Mercury': {
     trag: 'Mirna tačka nisko u sumraku, kratko se vidi',
-    precnik: '4.879 km, malo veći od Mesečevog',
+    precnik: `${precnikKm('merkur')}, malo veći od Mesečevog`,
   },
-  'Venus': { trag: 'Najsjajnija tačka na nebu, bela i mirna', precnik: '12.104 km, skoro kao Zemljin' },
-  'Mars': { trag: 'Crvenkasta tačka koja ne treperi', precnik: '6.779 km, oko pola Zemljinog' },
+  'Venus': { trag: 'Najsjajnija tačka na nebu, bela i mirna', precnik: `${precnikKm('venera')}, skoro kao Zemljin` },
+  'Mars': { trag: 'Crvenkasta tačka koja ne treperi', precnik: `${precnikKm('mars')}, oko pola Zemljinog` },
   'Jupiter': {
     trag: 'Veoma sjajna bela tačka koja ne treperi',
-    precnik: '139.822 km, kao 11 Zemalja u nizu',
+    precnik: `${precnikKm('jupiter')}, kao 11 Zemalja u nizu`,
   },
-  'Saturn': { trag: 'Mirna žućkasta tačka', precnik: '116.464 km bez prstenova, kao 9 Zemalja u nizu' },
-  'Uranus': { trag: 'Kroz dvogled sitna tačka, malo zelenkasta', precnik: '50.724 km, kao 4 Zemlje u nizu' },
-  'Neptune': { trag: 'Kroz dvogled jedva vidljiva tačka', precnik: '49.244 km, skoro kao 4 Zemlje u nizu' },
+  'Saturn': { trag: 'Mirna žućkasta tačka', precnik: `${precnikKm('saturn')} bez prstenova, kao 9 Zemalja u nizu` },
+  'Uranus': { trag: 'Kroz dvogled sitna tačka, malo zelenkasta', precnik: `${precnikKm('uran')}, kao 4 Zemlje u nizu` },
+  'Neptune': { trag: 'Kroz dvogled jedva vidljiva tačka', precnik: `${precnikKm('neptun')}, skoro kao 4 Zemlje u nizu` },
   'mss': {
     naziv: 'International Space Station, ISS',
     precnik: '109 m, duža je od fudbalskog terena',

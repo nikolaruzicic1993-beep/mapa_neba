@@ -265,7 +265,7 @@ const PLANETE = {
   Mars: ['Mars', 'Crvena planeta. Boja joj je od rđe, tačnije oksida gvožđa u prašini.', 'planeta'],
   Jupiter: [
     'Jupiter',
-    'Najveća planeta Sunčevog sistema. I kroz običan dvogled možeš da vidiš četiri njegova meseca.',
+    'Najveća planeta Sunčevog sistema. I kroz običan dvogled možeš da vidiš četiri njegova satelita.',
     'planeta',
   ],
   Saturn: [

@@ -212,6 +212,17 @@
     };
   }
 
+  // misije su uvek za pravo sadašnje nebo, a vreme izabrano na mapi se ne dira
+  function stanjeSada(m) {
+    const { pomak } = S;
+    S.pomak = 0;
+    try {
+      return stanje(m);
+    } finally {
+      S.pomak = pomak;
+    }
+  }
+
   // ---------- nalepnice ----------
   const zvezdaP = new Path2D('M12 2l3 6.6 7.1.8-5.3 4.8 1.5 7L12 17.6 5.7 21.2l1.5-7L1.9 9.4l7.1-.8z');
   const nalepnica = (m, ima, nova) =>
@@ -245,9 +256,8 @@
 
   // ---------- strane ----------
   function album() {
-    if (S.pomak) X.postaviVreme(null); // misije su uvek za pravo sadašnje nebo
     const ima = osvojene(),
-      st = MISIJE.map(stanje),
+      st = MISIJE.map(stanjeSada),
       n = MISIJE.filter(m => ima[m.k]).length,
       // sledeća je ona koja najpre može, među jednakima ona koja je ranije u albumu
       sledeca = MISIJE.reduce(
@@ -289,7 +299,7 @@
   const imaSenzore = typeof DeviceOrientationEvent !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
   function zadatak(m) {
-    const st = stanje(m),
+    const st = stanjeSada(m),
       kad = osvojene()[m.k],
       moze = st.ids.length > 0,
       tel = moze && imaSenzore;
@@ -340,7 +350,7 @@
     if (telefonom)
       q('[data-dnev]').onclick = () => {
         q('[data-x]').click();
-        window.__dnevnik.nov(telefonom);
+        window.__dnevnik.nov(telefonom, true);
       };
   }
 
@@ -349,7 +359,7 @@
 
   function kreni(m, st, telefonom) {
     q('[data-x]').click(); // izlaz na mapu
-    const pre = { pomak: S.pomak, linije: S.linije },
+    const pre = { pomak: S.pomak, linije: S.linije, prati: S.prati, fov: S.fov },
       objekti = st.ids.map(id => X.poId[id]),
       velik = objekti[0].vrsta === 'sazvezdje',
       zove = m.ids === 'zvezda' || m.ids.length > 1 ? o => `${m.ime}: ${o.ime}` : o => o.ime;
@@ -404,7 +414,10 @@
       S.linije = pre.linije;
       traka.hidden = true;
       delete document.documentElement.dataset.misija;
-      if (S.prati) X.iskljuciPracenje();
+      if (pre.prati) {
+        S.prati = true;
+        S.fov = pre.fov;
+      } else if (telefonom) X.iskljuciPracenje();
       X.postaviVreme(pre.pomak ? new Date(Date.now() + pre.pomak) : null);
     }
     function odustani() {
@@ -436,15 +449,15 @@
     S.linije = true;
     document.documentElement.dataset.misija = '';
     traka.hidden = false;
-    if (telefonom) X.ukljuciPracenje();
-    else {
-      if (!st.sada) X.postaviVreme(st.t);
+    X.postaviVreme(telefonom || st.sada ? null : st.t);
+    if (!telefonom) {
+      S.prati = false; // samo pauza: senzori rade dalje, pa poravnanje ostaje
       // kreće sa druge strane neba, da ima šta da se traži
       S.az = (X.azimut(objekti[0]) + 110) % 360;
       S.alt = 35;
       S.fov = 75;
       X.osvezi();
-    }
+    } else if (!S.prati) X.ukljuciPracenje();
     zadato();
 
     const sat = setInterval(() => {

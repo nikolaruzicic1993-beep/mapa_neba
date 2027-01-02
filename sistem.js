@@ -255,14 +255,11 @@
     const l = [],
       z = T.zemlja.p,
       doNas = duz(zbir(t.p, z, -1));
-    if (t.oko)
-      l.push([
-        'Od ' + GEN[t.oko.k],
-        kilometri(duz(t.rel)),
-      ]);
+    if (t === T.stanica) l.push(['Visina', kilometri(duz(t.rel) - t.oko.r)]);
+    else if (t.oko) l.push(['Od ' + GEN[t.oko.k], kilometri(duz(t.rel))]);
     else if (t !== T.sunce) l.push(['Od Sunca', br(duz(t.p), 2) + ' AJ']);
     if (t !== T.zemlja && t.oko !== T.zemlja) l.push(['Od nas', kilometri(doNas)]);
-    if (t !== T.zemlja) l.push(['Svetlost do nas', svetlost(doNas)]);
+    if (t !== T.zemlja && t !== T.stanica) l.push(['Svetlost do nas', svetlost(doNas)]);
     if (t.o) {
       const { a } = t.o,
         gm = t.o.n ? t.o.n ** 2 * Math.abs(a) ** 3 : t.oko ? (GMP[t.oko.k] * 86400 ** 2) / AJ ** 3 : GM;
@@ -277,7 +274,7 @@
   // ---------- prikaz ----------
   const RAST = 'cubic-bezier(.24,.86,.22,1)',
     PODLOGA = '#0a0d13',
-    GRUPE = ['Planete', 'Meseci', 'Mala tela', 'Letelice'];
+    GRUPE = ['Planete', 'Sateliti', 'Mala tela', 'Letelice'];
 
   // Putanja je tanka bela linija, a iza tela je svetao trag u njegovoj boji koji se gubi, pa se vidi kuda ide.
   function staza(g, l, boja, jaka, Dp, W, H) {
@@ -367,8 +364,13 @@
       : `<i class="te kug${t.vrsta === 'asteroid' ? ' sit' : ''}" style="--k:${t.boja}"></i>`;
   };
 
+  // vreme koje je na mapi neba, u granicama prstena; sistem uvek kreće od njega
+  const pomakNeba = () =>
+    Math.abs(X.S.pomak) < 3e4 ? 0 : ogr(Date.now() + X.S.pomak, POCETAK, KRAJ) - Date.now();
+
+  // mesto: telo i približenje na koje se vraća sa neba.
   // Kartica sa početne strane preraste u ceo ekran: stara strana ostaje ispod dok traje prelaz.
-  function otvori() {
+  function otvori(mesto) {
     const el = document.getElementById('deca'),
       stara = !X.mirno && el.querySelector('.dstr:has(.dpc)'),
       kar = stara && el.querySelector('[data-k=u]').getBoundingClientRect(),
@@ -414,8 +416,8 @@
       put = null, // let do drugog tela
       uvod = null, // pomeraj Sunca od kartice do sredine ekrana, dok kartica raste
       zamah = [0, 0],
-      pomak = 0, // razlika od pravog vremena, ms
-      prePomak = 0,
+      pomak = pomakNeba(), // razlika od pravog vremena, ms
+      prePomak = pomak,
       preT = 0,
       brzina = 0, // koliko puta vreme sada teče brže od pravog, dok ga vodi prsten
       povratak = null,
@@ -585,7 +587,8 @@
       if (nebo && X.poId[nebo])
         info.querySelector('[data-g]').onclick = () => {
           X.postaviVreme(povratak || !pomak ? null : new Date(sada())); // nebo za isti trenutak
-          D.naNebo(nebo);
+          const m = { telo: telo.k, r: put ? put.r : Rv };
+          D.naNebo(nebo, () => otvori(m));
         };
       pisiBrojeve(1);
       prljavo = true;
@@ -599,7 +602,7 @@
         const e = q('.svreme b').children[i];
         if (e.textContent !== s) e.textContent = s;
       });
-      const s = dana ? razmak(dana) : 'uživo, ' + X.hm(d);
+      const s = dana ? razmak(dana) : (pomak ? '' : 'uživo, ') + X.hm(d);
       if (q('.svreme small').textContent !== s) q('.svreme small').textContent = s;
       q('.sdanas').classList.toggle('ne', !pomak || !!povratak);
     }
@@ -664,7 +667,7 @@
       izbor.classList.toggle('ne', !!u);
       let h;
       if (u) {
-        const kljuc = t => X.prost(`${t.ime} ${t.oko ? `${t.oko.ime} ${GEN[t.oko.k]}` : ''} ${SISTEM_VRSTE[t.vrsta].join(' ')}`),
+        const kljuc = t => X.prost(`${t.ime} ${t.oko ? `${t.oko.ime} ${GEN[t.oko.k]}` : ''} ${SISTEM_VRSTE[t.vrsta].join(' ')}${t.vrsta === 'satelit' ? ' mesec meseci' : ''}`),
           prvo = t => !X.prost(t.ime).startsWith(u),
           l = SVA.filter(t => ima(t) && (kljuc(t).startsWith(u) || kljuc(t).includes(' ' + u))).sort(
             (a, b) => prvo(a) - prvo(b)
@@ -1146,7 +1149,7 @@
     }
 
     function velicina() {
-      if (!c.isConnected) return mera.disconnect(); // strana je u međuvremenu zatvorena
+      if (!c.isConnected || dsis.inert) return mera.disconnect(); // strana je zatvorena ili se upravo vraća u karticu
       const o = c.getBoundingClientRect(),
         d = Math.min(2, devicePixelRatio || 1),
         w = Math.round(o.width * d),
@@ -1244,6 +1247,11 @@
     const kreni = () => {
       izracunaj(sada());
       velicina();
+      if (mesto) {
+        telo = T[mesto.telo];
+        sredina = telo.oko && !telo.rel ? telo.oko : telo; // stanica se zna samo mesec dana
+        Rv = Math.max(mesto.r, najblize(sredina));
+      }
       pisi();
       kDan.osvezi();
       if (kar) {
@@ -1252,7 +1260,7 @@
         Rv = polje[2] / Dp / (kar.width * MALI.m);
         uvod = { x: 0, od: [(kar.left + kar.width * MALI.x) * Dp, (kar.top + kar.height * MALI.y) * Dp] };
       }
-      leti(T.sunce, 6.4);
+      if (!mesto) leti(T.sunce, 6.4);
       D.petlja(kadar, true);
       window.__sistem.proba = {
         T,
@@ -1328,7 +1336,7 @@
   function mali(k) {
     ucitaj().catch(() => {}); // da ceo sistem bude spreman kad se kartica dodirne
     const tela = PLANETE.slice(0, 5).map(p => {
-        const s = A.HelioState(TELO[p], new Date()),
+        const s = A.HelioState(TELO[p], new Date(Date.now() + pomakNeba())),
           o = putanjaIz(ekl(s.x, s.y, s.z), ekl(s.vx, s.vy, s.vz), GM);
         return { boja: T[p].boja, l: tackePutanje(o) };
       }),
