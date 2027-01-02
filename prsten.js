@@ -289,6 +289,16 @@
         kreni();
       },
       osvezi: kreni, // vrednost ili boje su promenjene sa strane
+      // prsten se sklanja: ako se još vrti, stane na najbližoj celoj vrednosti
+      zavrsi() {
+        if (rezim !== 'miran' && rezim !== 'uvod') {
+          u = ogr(o.zaok(u / o.px) * o.px, LO, HI);
+          skok = false;
+          javi();
+        }
+        rezim = 'miran';
+        v = 0;
+      },
       // vrednost je promenjena dugmetom dok se prsten još vrteo
       stani() {
         if (rezim !== 'ruka') rezim = 'miran';

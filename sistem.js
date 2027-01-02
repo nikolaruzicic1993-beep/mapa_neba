@@ -250,16 +250,20 @@
     pluton: 'Plutona',
   };
 
+  // red koji se uvek vidi, u dva dela da se na uskom ekranu prelomi između njih
+  function glavno(t) {
+    if (t.oko && !t.rel) return ['Položaj je poznat samo mesec dana unapred', '']; // stanica
+    if (t === T.stanica) return [kilometri(duz(t.rel) - t.oko.r) + ' iznad tla', ''];
+    const d = duz(t === T.zemlja ? t.p : zbir(t.p, T.zemlja.p, -1));
+    return [`${kilometri(d)} od ${t === T.zemlja ? 'Sunca' : 'nas'},`, 'svetlost stiže za ' + svetlost(d)];
+  }
+
+  // ostali podaci, uz „Više“
   function podaci(t) {
-    if (t.oko && !t.rel) return [['Položaj', 'poznat samo mesec dana unapred']]; // stanica
-    const l = [],
-      z = T.zemlja.p,
-      doNas = duz(zbir(t.p, z, -1));
-    if (t === T.stanica) l.push(['Visina', kilometri(duz(t.rel) - t.oko.r)]);
-    else if (t.oko) l.push(['Od ' + GEN[t.oko.k], kilometri(duz(t.rel))]);
-    else if (t !== T.sunce) l.push(['Od Sunca', br(duz(t.p), 2) + ' AJ']);
-    if (t !== T.zemlja && t.oko !== T.zemlja) l.push(['Od nas', kilometri(doNas)]);
-    if (t !== T.zemlja && t !== T.stanica) l.push(['Svetlost do nas', svetlost(doNas)]);
+    if (t.oko && !t.rel) return [];
+    const l = [];
+    if (t.oko && t.oko !== T.zemlja) l.push(['Od ' + GEN[t.oko.k], kilometri(duz(t.rel))]);
+    else if (!t.oko && t !== T.sunce) l.push(['Od Sunca', br(duz(t.p), 2) + ' AJ']);
     if (t.o) {
       const { a } = t.o,
         gm = t.o.n ? t.o.n ** 2 * Math.abs(a) ** 3 : t.oko ? (GMP[t.oko.k] * 86400 ** 2) / AJ ** 3 : GM;
@@ -273,6 +277,7 @@
 
   // ---------- prikaz ----------
   const RAST = 'cubic-bezier(.24,.86,.22,1)',
+    PANEL = 260, // ms, promena visine panela
     PODLOGA = '#0a0d13',
     GRUPE = ['Planete', 'Sateliti', 'Mala tela', 'Letelice'];
 
@@ -377,16 +382,16 @@
       skrol = stara && stara.scrollTop;
     D.okvir(
       `<div class="dsis"><canvas tabindex="0" role="application" aria-label="Sunčev sistem. Prevuci da okreneš, raširi prste ili pritisni plus i minus da približiš. Tela su i na spisku."></canvas>
-      <div class="svreme"><i class="staklo"></i><b><span></span><span></span><span></span></b><small></small></div>
+      <button class="svreme" aria-expanded="false"><i class="staklo"></i><b><span></span><span></span><span></span></b><small></small>${D.ik('M7 10l5 5 5-5')}</button>
       <div class="srazm" aria-hidden="true"><span></span><i></i></div>
       <div class="szum"><button data-plus aria-label="Približi"><i class="staklo"></i>${D.ik(
         'M12 5v14M5 12h14'
       )}</button><button data-minus aria-label="Udalji"><i class="staklo"></i>${D.ik('M5 12h14')}</button></div>
       <button class="sdanas ne" data-danas><i class="staklo"></i><span>Danas</span></button>
       <div class="sdole"><i class="staklo"></i>
-        <div class="srn"><h2>Sunčev sistem</h2><em></em><button data-sve>${D.ik('M4 6h16M4 12h16M4 18h10')}Spisak</button></div>
-        <p></p><dl></dl><div class="sdug"></div>
-        <div class="prs" data-dan role="slider" tabindex="0" aria-label="Datum"></div>
+        <div class="srn"><div><h2>Sunčev sistem</h2><em></em></div><button data-sve>${D.ik('M4 6h16M4 12h16M4 18h10')}Spisak</button></div>
+        <div class="stel"><div class="sred"><span></span><span></span></div><p></p><dl></dl><div class="sdug"></div></div>
+        <div class="prs" data-dan role="slider" tabindex="0" aria-label="Datum" hidden></div>
       </div>
       <div class="ssve" role="dialog" aria-label="Spisak tela" hidden>
         <div class="stra"><i class="staklo"></i><div>${D.ik(
@@ -407,10 +412,14 @@
       g = c.getContext('2d'),
       sve = q('.ssve'),
       info = q('.sdole'),
+      opis = q('.sdole p'),
+      datum = q('.svreme'),
+      prsD = q('[data-dan]'),
       lista = q('.slista'),
       polje_ = q('.stra input'),
       izbor = q('.ssve .izbor');
     let telo = null, // izabrano telo; null je ceo sistem
+      vise = false, // opis i ostali podaci o telu su otvoreni
       sredina = T.sunce, // oko čega se okreće pogled
       Rv = 0.04, // pola vidljive širine, u AJ
       put = null, // let do drugog tela
@@ -427,6 +436,7 @@
       zadnjiTekst = 0,
       Dp = 1,
       polje = [0, 0, 1], // sredina slobodnog dela platna i pola njegove manje strane
+      klizi = null, // polje ide ka novoj sredini, jer je panel promenio visinu
       pogoci = [],
       zaklonjeno = [], // mesta pod dugmadi, gde natpisi ne idu
       ucitava = false;
@@ -550,6 +560,8 @@
 
     function izaberi(t, r) {
       telo = t;
+      vise = false;
+      if (t) X.mem.set('vidSistem', true);
       leti(
         t || T.sunce,
         r ??
@@ -559,7 +571,12 @@
               : blizu(t)
             : 33)
       );
-      pisi();
+      const izmena = () => {
+        sakrijPrsten();
+        pisi();
+      };
+      if (sve.hidden) presloziPanel(izmena);
+      else izmena(); // panel se ne vidi od spiska
       zatvoriSpisak();
     }
 
@@ -570,24 +587,100 @@
       prljavo = true;
     }
 
-    // ---------- tekst ispod slike ----------
+    // ---------- panel ispod slike ----------
+    // Panel odmah dobije novu visinu, pa sa dugmadima iznad sebe dođe na mesto od tamo gde je bio.
+    let pokretP = [];
+    function presloziPanel(izmena) {
+      const delovi = [info, ...['.szum', '.srazm', '.sdanas'].map(q)],
+        vrh = () => delovi.map(e => e.getBoundingClientRect().top),
+        pre = vrh();
+      izmena();
+      pokretP.forEach(a => a.cancel());
+      pokretP = [];
+      if (!B) return;
+      velicina();
+      if (X.mirno) return;
+      const posle = vrh();
+      pokretP = delovi.map((e, i) =>
+        e.animate([{ transform: `translateY(${pre[i] - posle[i]}px)` }, { transform: 'none' }], {
+          duration: PANEL,
+          easing: 'cubic-bezier(.22,.8,.24,1)',
+        })
+      );
+      pokretP[0].onfinish = velicina; // mesta dugmadi za natpise, kad stanu
+    }
+
+    // uz prsten su samo naslov i on, a opis i ostali podaci tek uz „Više“
+    function pisiPanel() {
+      q('.stel').hidden = !prsD.hidden;
+      q('.sred').hidden = !telo;
+      opis.hidden = telo ? !vise : !opis.textContent;
+      q('.sdole dl').hidden = !vise;
+      datum.setAttribute('aria-expanded', !prsD.hidden);
+      const b = q('[data-vise]');
+      if (!b) return;
+      b.setAttribute('aria-expanded', vise);
+      b.firstChild.textContent = vise ? 'Manje' : 'Više';
+    }
+
+    function postaviVise(da) {
+      presloziPanel(() => {
+        vise = da;
+        pisiPanel();
+      });
+      if (vise && !X.mirno) for (const e of [opis, q('.sdole dl')]) e.animate({ opacity: [0, 1] }, 260);
+    }
+
+    function sakrijPrsten() {
+      if (prsD.hidden) return;
+      kDan.zavrsi();
+      prsD.hidden = true;
+    }
+
+    datum.onclick = () => {
+      if (!B) return;
+      presloziPanel(() => {
+        if (prsD.hidden) prsD.hidden = false;
+        else sakrijPrsten();
+        pisiPanel();
+      });
+    };
+
+    // povlačenje prstom: nagore otvara opis, nadole ga skuplja
+    let hvat = null;
+    info.onpointerdown = e => {
+      hvat = e.pointerType !== 'mouse' && telo && prsD.hidden ? e.clientY : null;
+    };
+    info.onpointermove = e => {
+      if (hvat === null || Math.abs(e.clientY - hvat) < 24) return;
+      const gore = e.clientY < hvat;
+      hvat = null;
+      if (gore !== vise) postaviVise(gore);
+    };
+    info.onpointerup = info.onpointercancel = () => (hvat = null);
+
     function pisi() {
-      const nebo = telo && (TELO[telo.k] || (telo === T.stanica && 'mss')),
-        tekst = info.querySelector('p');
-      info.querySelector('h2').textContent = telo ? telo.ime : 'Sunčev sistem';
+      const nebo = telo && (TELO[telo.k] || (telo === T.stanica && 'mss'));
+      const ime = info.querySelector('h2');
+      ime.textContent = telo ? telo.ime : 'Sunčev sistem';
+      ime.classList.toggle('dugo', ime.textContent.length > 13);
       info.querySelector('em').textContent = telo ? SISTEM_VRSTE[telo.vrsta][0] : '';
-      tekst.textContent = telo
+      // objašnjenje samo dok se prvi put ne izabere telo
+      opis.textContent = telo
         ? telo.opis
+        : X.mem.get('vidSistem')
+        ? ''
         : 'Razdaljine i veličine su prave, zato su planete izdaleka samo tačke. Dodirni telo da odeš do njega.';
       info.querySelector('.sdug').innerHTML = `${telo?.o ? '<button data-p></button>' : ''}${
-        nebo && X.poId[nebo] ? '<button data-g>Gde je na nebu?</button>' : ''
-      }`;
-      if (telo && !X.mirno)
-        for (const e of info.querySelectorAll('h2,em,p,.sdug')) e.animate({ opacity: [0, 1] }, 320);
+        nebo && X.poId[nebo] ? '<button data-g>Na nebu</button>' : ''
+      }${telo ? `<button data-vise><span></span>${D.ik('M7 14l5-5 5 5')}</button>` : ''}`;
+      pisiPanel();
+      if (telo && !X.mirno) for (const e of info.querySelectorAll('h2,em,.sdug')) e.animate({ opacity: [0, 1] }, 320);
+      if (telo) q('[data-vise]').onclick = () => postaviVise(!vise);
       if (nebo && X.poId[nebo])
         info.querySelector('[data-g]').onclick = () => {
           X.postaviVreme(povratak || !pomak ? null : new Date(sada())); // nebo za isti trenutak
-          const m = { telo: telo.k, r: put ? put.r : Rv };
+          const m = { telo: telo.k, r: put ? put.r : Rv, vise };
           D.naNebo(nebo, () => otvori(m));
         };
       pisiBrojeve(1);
@@ -609,25 +702,19 @@
       q('.sdanas').classList.toggle('ne', !pomak || !!povratak);
     }
 
-    // skok: izabrano je drugo telo, pa se podaci okrenu u nove
+    // skok: izabrano je drugo telo, pa se glavni red okrene u nov
     function pisiBrojeve(skok) {
       zadnjiTekst = performance.now();
       pisiDatum();
       const dl = info.querySelector('dl'),
-        l = telo ? podaci(telo) : [],
-        blago = e => skok && !X.mirno && e.animate({ opacity: [0, 1] }, 320);
+        l = telo ? podaci(telo) : [];
+      if (telo) glavno(telo).forEach((s, i) => X.ispisi(q('.sred').children[i], s, skok, true, i * 40));
       while (dl.children.length > l.length) dl.lastChild.remove();
       l.forEach(([ime, tekst], i) => {
-        if (!dl.children[i]) {
-          dl.insertAdjacentHTML('beforeend', '<div><dt></dt><dd></dd></div>');
-          blago(dl.lastChild);
-        }
+        if (!dl.children[i]) dl.insertAdjacentHTML('beforeend', '<div><dt></dt><dd></dd></div>');
         const [dt, dd] = dl.children[i].children;
-        if (dt.textContent !== ime) {
-          dt.textContent = ime;
-          blago(dt);
-        }
-        X.ispisi(dd, tekst, skok, true, i * 40);
+        if (dt.textContent !== ime) dt.textContent = ime;
+        if (dd.textContent !== tekst) dd.textContent = tekst;
       });
       if (!telo) return;
       const p = info.querySelector('[data-p]');
@@ -757,6 +844,20 @@
       pokretS[0].onfinish = prekiniSpisak;
     }
 
+    // novi spisak uđe sa strane sa koje je izabrana kartica
+    let pokretK = [];
+    function smerKartica(smer) {
+      pokretK.forEach(a => a.cancel());
+      pokretK = [];
+      if (!smer || X.mirno) return;
+      pokretK = [...lista.children].map(e =>
+        e.animate(
+          { translate: [`${smer * 24}px 0`, '0 0'], opacity: [0, 1] },
+          { duration: 200, easing: 'cubic-bezier(.22,.8,.24,1)' }
+        )
+      );
+    }
+
     q('[data-sve]').onclick = () => B && otvoriSpisak();
     q('[data-zsve]').onclick = zatvoriSpisak;
     polje_.oninput = pisiSpisak;
@@ -764,10 +865,13 @@
     izbor.querySelectorAll('button').forEach(
       (b, i) =>
         (b.onclick = () => {
+          if (i === koja && !polje_.value) return;
+          const smer = Math.sign(i - koja);
           koja = i;
           polje_.value = '';
           X.oznaci(izbor, i);
           pisiSpisak();
+          smerKartica(smer);
         })
     );
     lista.onclick = e => {
@@ -776,7 +880,7 @@
     };
 
     // ---------- datum ----------
-    const kDan = prsten(q('[data-dan]'), {
+    const kDan = prsten(prsD, {
       min: POCETAK / DAN,
       max: KRAJ / DAN,
       px: 1.6,
@@ -799,8 +903,8 @@
         new Date(v * DAN).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'long', year: 'numeric' }),
       ],
     });
-    q('[data-dan]').setAttribute('aria-valuemin', POCETAK / DAN);
-    q('[data-dan]').setAttribute('aria-valuemax', KRAJ / DAN);
+    prsD.setAttribute('aria-valuemin', POCETAK / DAN);
+    prsD.setAttribute('aria-valuemax', KRAJ / DAN);
     q('[data-danas]').onclick = () => {
       kDan.stani();
       if (X.mirno) {
@@ -889,7 +993,9 @@
           naj = t;
         }
       }
-      if (naj && naj !== telo) izaberi(naj);
+      if (!naj) return;
+      if (naj !== telo) izaberi(naj);
+      else if (!prsD.hidden) datum.click(); // već izabrano telo samo skloni prsten
     }
 
     // ---------- crtanje ----------
@@ -1155,9 +1261,10 @@
       const o = c.getBoundingClientRect(),
         d = Math.min(2, devicePixelRatio || 1),
         w = Math.round(o.width * d),
-        h = Math.round(o.height * d);
+        h = Math.round(o.height * d),
+        drugoPlatno = c.width !== w || c.height !== h;
       Dp = d;
-      if (c.width !== w || c.height !== h) {
+      if (drugoPlatno) {
         c.width = w;
         c.height = h;
       }
@@ -1165,17 +1272,20 @@
       const levo = info.offsetLeft,
         desno = levo + info.offsetWidth,
         sa = info.offsetWidth < o.width * 0.7, // položen telefon i računar: tekst je sa strane
-        vr = q('.svreme'),
         [x0, x1, y0, y1] = sa
           ? [desno, o.width, 0, o.height]
-          : [0, o.width, vr.offsetTop + vr.offsetHeight, info.offsetTop];
+          : [0, o.width, datum.offsetTop + datum.offsetHeight, info.offsetTop];
       c.parentNode.style.setProperty('--dole', (sa ? 10 : o.height - y1) + 'px');
       c.parentNode.style.setProperty('--levo', x0 + 'px');
       zaklonjeno = ['.srazm', '.szum', '.svreme', '.sdanas', '[data-n]', '[data-x]'].map(s => {
         const e = q(s).getBoundingClientRect();
         return [e.left - o.left, e.top - o.top, e.right - o.left, e.bottom - o.top].map(x => x * d);
       });
-      polje = [((x0 + x1) / 2) * d, ((y0 + y1) / 2) * d, (Math.min(x1 - x0, y1 - y0) / 2) * d * 0.92];
+      const novo = [((x0 + x1) / 2) * d, ((y0 + y1) / 2) * d, (Math.min(x1 - x0, y1 - y0) / 2) * d * 0.92];
+      if (drugoPlatno || X.mirno) {
+        polje = novo;
+        klizi = null;
+      } else if (novo.some((v, i) => v !== (klizi?.cilj ?? polje)[i])) klizi = { od: polje, cilj: novo, x: 0 };
       prljavo = true;
     }
     const mera = new ResizeObserver(velicina);
@@ -1193,6 +1303,13 @@
           zadnjiTekst = 0;
         }
         kDan.osvezi();
+      }
+      if (klizi) {
+        klizi.x = Math.min(1, klizi.x + d / PANEL);
+        const { od, cilj, x } = klizi;
+        polje = cilj.map((v, i) => v - (v - od[i]) * (1 - x) ** 3);
+        if (x === 1) klizi = null;
+        prljavo = true;
       }
       if (uvod) {
         uvod.x += d / 460;
@@ -1248,14 +1365,14 @@
 
     const kreni = () => {
       izracunaj(sada());
-      velicina();
       if (mesto) {
         telo = T[mesto.telo];
+        vise = mesto.vise;
         sredina = telo.oko && !telo.rel ? telo.oko : telo; // stanica se zna samo mesec dana
         Rv = Math.max(mesto.r, najblize(sredina));
       }
       pisi();
-      kDan.osvezi();
+      velicina(); // tek kad panel ima svoju visinu
       if (kar) {
         // početni pogled je isti kao na kartici
         POZ.nagib = ogr(POZ.nagib, 0.35, 1.15);
@@ -1305,7 +1422,7 @@
       ucitaj()
         .then(() => c.isConnected && kreni())
         .catch(
-          () => (info.querySelector('p').textContent = 'Podaci nisu učitani. Proveri internet, pa pokušaj ponovo.')
+          () => (opis.textContent = 'Podaci nisu učitani. Proveri internet, pa pokušaj ponovo.')
         );
   }
 
