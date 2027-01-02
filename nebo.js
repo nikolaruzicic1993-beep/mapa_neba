@@ -960,7 +960,7 @@
               Jupiter: '#ffe6c0',
               Saturn: '#f3d79a',
               Uranus: '#a9e6ea',
-              Neptune: '#8fb0ff',
+              Neptune: '#a2d2ee',
             }[o.id];
         r = Math.max(2.4, Math.min(6, 4.4 - o.mag * 0.5));
         g.drawImage(sjaj(bo), p[0] - r * 4, p[1] - r * 4, r * 8, r * 8);
@@ -3616,7 +3616,7 @@
       : 'Tamna noć, ako bude vedro';
 
   // ---------- red u „Večeras“ ----------
-  const TELA = ['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Moon']; // redosled u t-likovi.webp
+  const TELA = ['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Moon']; // redosled u t-likovi-2.webp
 
   // osenčeni deo Meseca preko slike, dok se ne nacrta pravi: pola kruga i pola elipse, osvetljena strana je desno dok raste
   function senkaMeseca(t) {

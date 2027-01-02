@@ -1,6 +1,6 @@
 // Čuva aplikaciju u telefonu da radi bez interneta. Pri svakoj izmeni fajlova povećaj broj verzije.
 // Slike i slova se uzimaju iz prethodne verzije u telefonu, zato izmenjena slika mora da dobije novo ime.
-const V = 'mapa-neba-53',
+const V = 'mapa-neba-54',
   F = [
     './',
     'index.html',
@@ -53,8 +53,8 @@ const V = 'mapa-neba-53',
     't-uran.webp',
     't-venera.webp',
     't-zemlja.webp',
-    't-tela.webp',
-    't-likovi.webp',
+    't-tela-2.webp',
+    't-likovi-2.webp',
     't-fobos.webp',
     't-dejmos.webp',
     't-io.webp',

@@ -64,7 +64,7 @@ const SISTEM = [
     'Neptun',
     'planeta',
     24622,
-    '#6f95ff',
+    '#93cdec',
     '',
     'Najdalja planeta. Od otkrića 1846. obišao je Sunce tek jednom.',
   ],
@@ -368,7 +368,7 @@ const SISTEM = [
     2.4,
     '#bfeaff',
     '',
-    'Vraća se na svake 3,3 godine. Suncu je najbliža u februaru 2027.',
+    'Vraća se na svake 3,3 godine. Od njene prašine su jesenji meteori Tauridi.',
   ],
   ['curjumov', 'Čurjumov-Gerasimenko', 'kometa', 2, '#bfeaff', '', 'Na nju je 2014. sletela sonda File.'],
   [
@@ -405,7 +405,7 @@ const SISTEM = [
     0,
     '#bfeaff',
     '',
-    'Nova kometa, otkrivena 2026. Suncu je najbliža sredinom januara 2027.',
+    'Otkrivena je 2026. godine. Možda se nikad neće vratiti.',
   ],
   [
     'bernardineli',
@@ -463,7 +463,7 @@ const SISTEM = [
     111,
     '#c2b2a0',
     '',
-    'Bogata je metalom. Ka njoj putuje istoimena letelica, stiže 2029.',
+    'Bogata je metalom. Ka njoj je 2023. krenula istoimena letelica.',
   ],
   [
     'apofis',
@@ -472,7 +472,7 @@ const SISTEM = [
     0.17,
     '#ffb38a',
     '',
-    'U aprilu 2029. proći će na oko 32.000 km od Zemlje. Neće udariti.',
+    'Najbliži nam je 13. aprila 2029, na oko 32.000 km. Nema opasnosti od udara.',
   ],
   ['benu', 'Benu', 'asteroid', 0.245, '#b0aaa4', '', 'Sonda je 2023. na Zemlju donela njegove komadiće.'],
 

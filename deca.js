@@ -176,10 +176,10 @@
       return (x, y) => mix(a, b, 1 - y / TH + (n(x, y * 2, 4) - 0.5) * 0.3);
     },
     neptun(n) {
-      const a = hex('#2547cf'),
-        b = hex('#5f93ff'),
-        be = hex('#e8f1ff'),
-        t = hex('#17308f');
+      const a = hex('#79b4cd'),
+        b = hex('#b2dcec'),
+        be = hex('#f2faff'),
+        t = hex('#5b98b3');
       return (x, y) => {
         const d = Math.hypot((x - 150) / 15, (y - 78) / 7);
         let c = mix(a, b, n(x, y * 2.5, 4) * 1.3 - 0.1);
@@ -592,7 +592,7 @@
   }
 
   function pocetna() {
-    const z = X.mem.get('zvezdice', 0),
+    const naj = X.mem.get('kvizNaj', 0),
       nal = Object.keys(X.mem.get('nalepnice', {})).length,
       sve = __misije.MISIJE.length,
       kar = (k, ime, tekst, slika = '<canvas></canvas>') =>
@@ -600,7 +600,7 @@
     okvir(`<div class="dstr"><div class="dpoc dpc"><h1>Svemir</h1>
     ${kar('u', 'Sunčev sistem', 'Gde je ko baš sada?')}
     <h2 class="dza">Za mališane</h2>
-    ${kar('p', 'Planete', 'Obiđi ih redom i zavrti svaku')}
+    ${kar('p', 'Planete, Sunce i Mesec', 'Obiđi ih redom i zavrti svaku')}
     ${kar('v', 'Veličina', 'Koliko je svemir velik?')}
     ${kar('s', 'Priče', 'Ko živi među zvezdama?')}
     ${kar(
@@ -616,15 +616,7 @@
     ${kar(
       'k',
       'Kviz',
-      z
-        ? `Imaš ${z} ${
-            z % 10 === 1 && z % 100 !== 11
-              ? 'zvezdicu'
-              : z % 10 > 1 && z % 10 < 5 && (z % 100 < 10 || z % 100 > 20)
-              ? 'zvezdice'
-              : 'zvezdica'
-          }`
-        : 'Skupi svih osam zvezdica'
+      naj ? `Najbolje: ${naj}\u00a0od\u00a08` : 'Skupi svih osam zvezdica'
     )}
     ${kar(
       'z',
@@ -727,11 +719,11 @@
   function planete(i0) {
     okvir(
       `<div class="dplan tam" tabindex="-1">${D_PLANETE.map(
-        ([k, ime, b, r, , id], i) => `<article class="dpl" style="${svod(
+        ([k, ime, b, r, , id, , rec], i) => `<article class="dpl" style="${svod(
           b
         )}" aria-label="${ime}"><div><h2>${ime}</h2><button class="lop" aria-label="Zavrti: ${ime}"><canvas></canvas></button>
     <div class="dcin"><p aria-live="polite"></p><div class="dred"><button class="db g" data-j>Reci mi još</button><span data-s></span></div></div>
-    ${r === 1 ? '' : velicina(k, r) + ime + '</span></div>'}
+    ${r === 1 ? '' : `${velicina(k, r)}${ime}</span></div><p class="drec">${rec}</p>`}
     ${id ? `<button class="db" data-g="${id}">Gde je na nebu?</button>` : ''}</div></article>`
       ).join('')}</div>
     <div class="dstre"><button data-l aria-label="Prethodna">${NAZAD}</button><span></span><button data-d aria-label="Sledeća">${DALJE}</button></div>`,
@@ -917,6 +909,20 @@
     });
   }
 
+  // Ništa ako je sazvežđe na nebu koje mapa pokazuje, inače kad se vidi.
+  function kadSeVidi(o) {
+    const t = X.vreme();
+    if (X.altU(o, t)[0] > 10) return ''; // niže je deo sazvežđa ispod horizonta
+    const nn = X.noc(),
+      w = nn && X.prozor(o, ...nn);
+    if (w) return `Vidi se ${X.kad(w.od).replace(' u ', ' od ')}.`;
+    if (90 - Math.abs(X.S.mesto.la - o.de) < X.dovoljnoVisoko(o)) return 'Sa ove lokacije se ne vidi.';
+    // mesec kad je najviše oko 22 h: Sunce je tada 150° zapadnije, a na 0° je 20. marta
+    const dan = ((((o.ra - 150) % 360) + 360) % 360) / 0.9856,
+      mesec = new Date(2001, 2, 20 + dan).toLocaleDateString('sr-Latn-RS', { month: 'long' });
+    return `Najbolje se vidi u ${mesec.replace(/bar$/, 'br')}u.`;
+  }
+
   function prica(i, s = 0) {
     const [k, sz, nas, boja, str] = D_PRICE[i];
     let kol = s / (str.length - 1);
@@ -933,6 +939,8 @@
           platno(c, r.width, r.height);
       };
     const pisi = () => {
+      const o = X.poId['s.' + sz],
+        kad = s === str.length - 1 && o ? kadSeVidi(o) : '';
       zvuk?.pause();
       q('p').textContent = str[s];
       q('.dstre span').textContent = `${s + 1} od ${str.length}`;
@@ -940,7 +948,11 @@
       q('[data-d]').disabled = s === str.length - 1;
       q('.dred').innerHTML =
         slusaj(k + '-' + (s + 1)) +
-        (s === str.length - 1 ? '<button class="db g" data-g>Pronađi na nebu</button>' : '');
+        (kad
+          ? `<span class="dkad">${kad}</span>`
+          : s === str.length - 1
+          ? '<button class="db g" data-g>Pronađi na nebu</button>'
+          : '');
       vezZvuk(q('.dred'));
       const g = q('[data-g]');
       if (g) g.onclick = () => naNebo('s.' + sz, () => prica(i, s));
@@ -2297,12 +2309,12 @@
       );
     };
     const kraj = () => {
-      X.mem.set('zvezdice', X.mem.get('zvezdice', 0) + tac);
+      X.mem.set('kvizNaj', Math.max(X.mem.get('kvizNaj', 0), tac));
       okvir(
         `<div class="dstr"><div class="dkviz kraj"><h2>${
-          tac === 8 ? 'Svih osam! Pravi astronaut!' : tac > 4 ? 'Odlično, skoro sve!' : 'Lepo putovanje!'
+          tac === 8 ? 'Svih osam! Pravi astronaut!' : tac > 5 ? 'Odlično, skoro sve!' : 'Lepo putovanje!'
         }</h2><canvas></canvas>${zvez()}<p>${
-          tac > 4 ? 'Znaš baš mnogo o svemiru.' : 'Pogledaj planete i priče, pa probaj opet.'
+          tac > 5 ? 'Znaš baš mnogo o svemiru.' : 'Pogledaj planete i priče, pa probaj opet.'
         }</p><div class="dred"><button class="db g" data-o>Igraj ponovo</button><button class="db" data-p>Pogledaj planete</button></div></div></div>`,
         pocetna
       );

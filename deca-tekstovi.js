@@ -7,7 +7,7 @@
 // Primer: const SNIMCI = {'orion-1': 'orion-1.m4a', 'mars-2': 'mars-2.mp3'};
 const SNIMCI = {};
 
-// [oznaka, ime, boja pozadine, širina u odnosu na Zemlju, nagib, id na mapi neba, [tri zanimljivosti]]
+// [oznaka, ime, boja pozadine, širina u odnosu na Zemlju, nagib, id na mapi neba, [tri zanimljivosti], poređenje rečima]
 const D_PLANETE = [
   [
     'sunce',
@@ -21,6 +21,7 @@ const D_PLANETE = [
       'U Sunce bi stalo više od milion Zemalja.',
       'Sunčevoj svetlosti treba oko osam minuta da stigne do nas. Važno: nikad ne gledaj pravo u Sunce! Može zauvek da ti ošteti oči, čak i ako ništa ne boli.',
     ],
+    '109 Zemalja u nizu',
   ],
   [
     'merkur',
@@ -34,6 +35,7 @@ const D_PLANETE = [
       'Najbrži je od svih! Obiđe Sunce za samo 88 dana.',
       'Danju je vreo kao rerna, a noću mnogo hladniji od Severnog pola.',
     ],
+    'Malo više od trećine Zemljine širine',
   ],
   [
     'venera',
@@ -47,6 +49,7 @@ const D_PLANETE = [
       'Okreće se naopako! Na Veneri Sunce izlazi na zapadu.',
       'Na Veneri jedan okret oko sebe traje duže nego cela godina.',
     ],
+    'Skoro ista širina kao Zemljina',
   ],
   [
     'zemlja',
@@ -73,6 +76,7 @@ const D_PLANETE = [
       'Tamo nema vetra, pa su otisci stopala astronauta još uvek tu.',
       'Mesec nam uvek pokazuje istu stranu. Drugu su ljudi prvi put videli tek pomoću svemirske letelice.',
     ],
+    'Oko četvrtine Zemljine širine',
   ],
   [
     'mars',
@@ -86,6 +90,7 @@ const D_PLANETE = [
       'Na Marsu je planina više od dva puta viša od najviše planine na Zemlji.',
       'Tamo se voze roboti sa Zemlje i šalju nam slike. A zalazak Sunca na Marsu je plav!',
     ],
+    'Oko pola Zemljine širine',
   ],
   [
     'jupiter',
@@ -99,6 +104,7 @@ const D_PLANETE = [
       'Vidiš li crvenu pegu? To je oluja veća od cele Zemlje.',
       'Ogroman je, a vrti se najbrže. Dan na Jupiteru traje samo oko deset sati.',
     ],
+    '11 Zemalja u nizu',
   ],
   [
     'saturn',
@@ -112,6 +118,7 @@ const D_PLANETE = [
       'Saturn je toliko lagan da bi plutao u vodi. Samo nema toliko velike kade!',
       'Saturn ima više od dvesta meseca.',
     ],
+    '9 Zemalja u nizu, bez prstenova',
   ],
   [
     'uran',
@@ -125,11 +132,12 @@ const D_PLANETE = [
       'U njegovim oblacima je gas koji smrdi na pokvarena jaja. Fuj!',
       'I Uran ima prstenove, ali su tamni i tanki, pa se teško vide.',
     ],
+    '4 Zemlje u nizu',
   ],
   [
     'neptun',
     'Neptun',
-    '#1c37a8',
+    '#1b6688',
     3.9,
     28,
     'Neptune',
@@ -138,6 +146,7 @@ const D_PLANETE = [
       'Toliko je daleko da mu jedan krug oko Sunca traje 165 godina.',
       'Naučnici su prvo izračunali gde bi Neptun trebalo da bude, pa ga tek onda našli teleskopom.',
     ],
+    'Skoro 4 Zemlje u nizu',
   ],
 ];
 
@@ -265,7 +274,7 @@ const D_KVIZ = [
     'Koja je ovo planeta?',
     'Neptun',
     ['Mars', 'Saturn'],
-    'Neptun je tamnoplav i najdalji od Sunca.',
+    'Neptun je najdalji od Sunca.',
     'p:neptun',
   ],
   ['Šta je ovo?', 'Mesec', ['Sunce', 'Jupiter'], 'Mesec je siv i pun kratera.', 'p:mesec'],
@@ -323,10 +332,10 @@ const D_KVIZ = [
     'Na Mesecu nema vazduha, pa ni vetra da ih izbriše.',
   ],
   [
-    'Šta vidiš u sredini Orionovog pojasa?',
-    'Tri zvezde u nizu',
-    ['Jednu veliku planetu', 'Pun mesec'],
-    'Tri zvezde jedna do druge čine pojas.',
+    'Kako prepoznaješ Orionov pojas?',
+    'Po tri zvezde u nizu',
+    ['Po crvenoj planeti', 'Po slovu W'],
+    'Tri sjajne zvezde stoje jedna do druge, kao kopče na pojasu.',
   ],
 ];
 
@@ -337,110 +346,110 @@ const D_KOPNO =
 // Koliko je svemir velik? [oznaka, ime, širina u metrima, pomeraj u odnosu na sledeći, boja neba, veličina rečima, tekst]
 // Snimci glasa: 'velicina-1', 'velicina-2' ... (redni broj koraka)
 const D_VELICINA = [
-  ['dete', 'Ti', 1.2, 'oko 1 metar', 'Ovo si ti! Odavde krećemo na najduže putovanje na svetu.'],
+  ['dete', 'Ti', 1.2, 'visina oko 1 metar', 'Ovo si ti! Odavde krećemo na najduže putovanje na svetu.'],
   [
     'kit',
     'Plavi kit',
     30,
-    'oko 30 metara',
+    'dugačak oko 30 metara',
     'Najveća životinja koja je ikada živela. Da bi bila duga kao kit, 25 dece mora da legne u red.',
   ],
   [
     'toranj',
     'Avalski toranj',
     204,
-    'oko 200 metara',
+    'visok oko 200 metara',
     'Sedam plavih kitova, jedan na drugom, i eto te na vrhu tornja.',
   ],
   [
     'planina',
     'Mont Everest',
     8849,
-    'skoro 9 kilometara',
+    'visok skoro 9 kilometara',
     'Najviša planina na svetu. Avalski toranj bi stao u nju više od četrdeset puta.',
   ],
   [
     'mesec',
     'Mesec',
     precnikTela('mesec') * 1e3,
-    'oko 3.500 kilometara',
+    'širok oko 3.500 kilometara',
     'Pravo u svemir! Oko celog Meseca bi autom vozio nekoliko dana, bez spavanja.',
   ],
   [
     'zemlja',
     'Zemlja',
     precnikTela('zemlja') * 1e3,
-    'oko 12.700 kilometara',
+    'široka oko 12.700 kilometara',
     'Naša kuća. Tu su svi ljudi, sve životinje i sva mora.',
   ],
   [
     'jupiter',
     'Jupiter',
     precnikTela('jupiter') * 1e3,
-    'oko 140.000 kilometara',
+    'širok oko 140.000 kilometara',
     'Najveća planeta. Jedanaest Zemalja bi stalo u red preko njega.',
   ],
   [
     'sunce',
     'Sunce',
     precnikTela('sunce') * 1e3,
-    'oko 1,4 miliona kilometara',
+    'široko oko 1,4 miliona kilometara',
     'Preko Sunca bi stalo 109 Zemalja u jednom redu.',
   ],
   [
     'staza',
     'Zemljin put oko Sunca',
     2.992e11,
-    'oko 300 miliona kilometara',
+    'širok oko 300 miliona kilometara',
     'Kad bi autom krenuo do Sunca, vozio bi oko 170 godina. A Zemlja ceo ovaj krug obiđe za godinu dana.',
   ],
   [
     'sistem',
     'Sunčev sistem',
     9.0e12,
-    'oko 9 milijardi kilometara',
+    'širok oko 9 milijardi kilometara',
     'Osam planeta i jedno Sunce. Svetlost, najbrža stvar u svemiru, ovo prelazi za oko osam sati.',
   ],
   [
     'komsija',
     'Najbliža druga zvezda',
     8.03e16,
-    'oko 4 svetlosne godine od nas',
+    'daleko oko 4 svetlosne godine',
     'Zove se Proksima. Svetlost do nje putuje četiri godine, a naše letelice bi putovale desetinama hiljada godina.',
   ],
   [
     'zvezde',
     'Zvezde sa našeg neba',
     1.9e19,
-    'oko 2.000 svetlosnih godina',
+    'širina oko 2.000 svetlosnih godina',
     'Skoro sve zvezde koje vidiš golim okom su ovde. Svetlost sa Rigela krenula je ka nama još u doba vitezova.',
   ],
   [
     'galaksija',
     'Mlečni put',
     9.5e20,
-    'oko 100.000 svetlosnih godina',
+    'širok oko 100.000 svetlosnih godina',
     'Naša galaksija. U njoj je više od sto milijardi zvezda, a Sunce je samo jedna od njih.',
   ],
   [
     'grupa',
     'Galaksije u komšiluku',
     9.5e22,
-    'oko 10 miliona svetlosnih godina',
+    'širina oko 10 miliona svetlosnih godina',
     'Ovde je i Andromedina galaksija. Nju možeš da vidiš golim okom, kad je nebo baš mračno.',
   ],
   [
     'lanijakea',
     'Lanijakea',
     4.9e24,
-    'oko 500 miliona svetlosnih godina',
+    'široka oko 500 miliona svetlosnih godina',
     'Naš ogromni grad od sto hiljada galaksija. Ime je havajsko i znači beskrajno nebo.',
   ],
   [
     'svemir',
     'Ceo svemir koji vidimo',
     8.8e26,
-    'oko 93 milijarde svetlosnih godina',
+    'širok oko 93 milijarde svetlosnih godina',
     'Svaka tačkica je gomila galaksija. A negde unutra, na jednoj maloj plavoj planeti, sediš ti.',
   ],
 ];

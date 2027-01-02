@@ -303,7 +303,7 @@
 .dpl .lop {
   touch-action: none;
   cursor: grab;
-  width: min(74vw, 34vh, 330px, max(160px, 100dvh - var(--t) - var(--b) - 552px));
+  width: min(74vw, 34vh, 330px, max(132px, 100dvh - var(--t) - var(--b) - 580px));
   aspect-ratio: 1;
   border-radius: 50%;
 }
@@ -343,6 +343,10 @@
   border-radius: 50%;
   background: var(--ink);
   flex: none;
+}
+.drec {
+  font-size: 18px;
+  line-height: 1.2;
 }
 .dstre {
   position: absolute;
@@ -974,6 +978,15 @@
   pointer-events: none;
   text-shadow: 0 0 6px #0a0d13;
 }
+.srazm small {
+  display: block;
+  max-width: 100px; /* desno je „Danas“ */
+  margin-bottom: 6px;
+  font-size: inherit;
+}
+.srazm small[hidden] {
+  display: none;
+}
 .srazm i {
   display: block;
   height: 6px;
@@ -1231,7 +1244,7 @@
   }
   .dpl .lop {
     grid-column: 1;
-    grid-row: 1 / span 4;
+    grid-row: 1 / span 5;
     align-self: center;
     width: min(52vh, 28vw);
   }

@@ -138,11 +138,12 @@ void main(){
     }
     k = mix(vec3(dot(k, vec3(.3, .59, .11))), k, zas);
     if (vrsta == 4 && zas > 1.) k = mix(k, k * vec3(1.02, .58, .4), smoothstep(1., .5, length((vec2(fract(w.x), w.y) - vec2(.3643, .611)) / vec2(.027, .028))) * .75); // Crvena pega
+    if (vrsta == 4 && zas < 1.) k *= vec3(1.48, 1.88, 1.98); // Neptun je bled i zelenkastoplav, samo malo plavlji od Urana (Irwin i saradnici, 2024)
     if (vrsta == 5) k *= mix(vec3(.94, .97, 1.), vec3(1.14, 1.1, 1.06), smoothstep(.2, .9, q.y)) * (1. + .025 * sin(q.y * 20.)); // svetliji pol
     // oblaci i pege, jači nego u stvarnosti: bez njih se na skoro jednobojnim planetama okretanje ne vidi
     if (vrsta == 3 || vrsta == 5 || (vrsta == 4 && zas <= 1.)) {
       float m = mrlja(w, vec2(.2, .36), vec2(.11, .035)) + mrlja(w, vec2(.47, .62), vec2(.13, .04)) + mrlja(w, vec2(.78, .42), vec2(.12, .035));
-      k = vrsta == 4 ? k + m * .2 : k * (1. - m * .32);
+      k = vrsta == 4 ? k + m * .12 : k * (1. - m * .32);
     }
     float d = dot(Q, L), g = dot(N, L), dn = smoothstep(-.12, .22, g), sv = max(d, 0.) * dn;
     vec3 col;
@@ -226,7 +227,7 @@ void main(){
       jupiter: [4, 3, 3, 0, [1, 0.86, 0.7], 0.34, null, 0, 1.4],
       saturn: [3, 20, 17, 0, [1, 0.9, 0.66], 0.28, 't-prsten.png'],
       uran: [5, -98, 15, 0, [0.62, 0.97, 1], 0.6],
-      neptun: [4, 28, 8, 0, [0.4, 0.62, 1], 0.8],
+      neptun: [4, 28, 8, 0, [0.58, 0.86, 1], 0.6, null, 0, 0.14],
     };
   const tek = {},
     SVETLO = [-0.55, 0.42, 0.72].map(v => v / Math.hypot(-0.55, 0.42, 0.72));
