@@ -93,9 +93,9 @@
       <p id="zapGr" role="alert" hidden></p>
       <div class="redd"><button class="dug g" data-cuvaj>Sačuvaj</button>${
         z.id
-          ? '<button class="dug" data-tada>Pokaži nebo tada</button><button class="dug" data-brisi>Obriši</button>'
-          : ''
-      }</div>`;
+          ? '<button class="dug" data-tada>Pokaži nebo tada</button></div><button class="dug" data-brisi><span>Obriši</span><i></i><span aria-hidden="true">Obriši</span></button>'
+          : '</div>'
+      }`;
     const dugmad = forma.querySelectorAll('[data-s]'),
       oznaci = () => X.oznaci(forma.querySelector('.izbor'), Object.keys(STATUS).indexOf(status));
     oznaci();
@@ -150,12 +150,83 @@
       if (X.poId[z.o]) X.izaberi(X.poId[z.o]);
       else X.zatvori();
     };
-    const b = forma.querySelector('[data-brisi]');
-    b.onclick = () => {
-      if (!b.dataset.siguran) {
-        b.dataset.siguran = 1;
-        b.textContent = 'Dodirni opet da obrišeš';
-      } else if (sacuvaj(l => l.filter(x => x.id !== z.id))) otvori();
+    drziZaBrisanje(forma.querySelector('[data-brisi]'), () => sacuvaj(l => l.filter(x => x.id !== z.id)) && otvori());
+  }
+
+  // Posle držanja je ispod prsta već nešto drugo, pa podizanje prsta ne sme to da pritisne.
+  function bezKlika() {
+    const guta = e => {
+        e.stopPropagation();
+        e.preventDefault();
+      },
+      kraj = () => removeEventListener('click', guta, true);
+    addEventListener('click', guta, true);
+    addEventListener('pointerup', () => setTimeout(kraj, 400), { once: true });
+    addEventListener('pointerdown', kraj, { once: true, capture: true });
+  }
+
+  // Dugme se puni dok se drži i briše tek kad se napuni; kad se pusti ranije, isprazni se. Tastatura i čitač ekrana
+  // pošalju samo click, bez prsta, pa se za njih pritisne dvaput.
+  function drziZaBrisanje(b, obrisi) {
+    const [dole, popuna, gore] = b.children;
+    let p = 0, // koliko je puno, od 0 do 1
+      drzi = null, // gde je prst spušten
+      pusten = -1e9,
+      kadar = 0,
+      pre = 0,
+      natpis = 0,
+      siguran = false;
+    const tekst = t => (dole.textContent = gore.textContent = t),
+      crtaj = () => {
+        const v = X.mirno ? +!!drzi : p;
+        popuna.style.transform = `scaleX(${v})`;
+        gore.style.clipPath = `inset(0 ${100 - v * 100}% 0 0)`;
+      };
+    const korak = t => {
+      kadar = 0;
+      if (!b.isConnected || b.closest('[hidden]')) return; // strana je zatvorena usred držanja
+      const d = Math.min(50, t - pre);
+      pre = t;
+      p = Math.max(0, Math.min(1, p + (drzi ? d / 900 : -d / 200)));
+      if (p === 1) {
+        drzi = null;
+        bezKlika();
+        obrisi(); // ako upis ne uspe, dugme ostaje i isprazni se
+      }
+      crtaj();
+      if (drzi || p) kadar = requestAnimationFrame(korak);
+    };
+    const kreni = () => {
+      if (kadar) return;
+      pre = performance.now();
+      kadar = requestAnimationFrame(korak);
+    };
+    const pusti = e => {
+      if (!drzi) return;
+      drzi = null;
+      pusten = e.timeStamp;
+      kreni();
+      tekst('Drži da obrišeš');
+      natpis = setTimeout(tekst, 1600, 'Obriši');
+    };
+    b.onpointerdown = e => {
+      if (e.button || !e.isPrimary) return;
+      clearTimeout(natpis);
+      tekst('Obriši');
+      siguran = false;
+      drzi = [e.clientX, e.clientY];
+      kreni();
+    };
+    b.onpointermove = e => {
+      if (drzi && Math.hypot(e.clientX - drzi[0], e.clientY - drzi[1]) > 10) pusti(e);
+    };
+    b.onpointerup = b.onpointercancel = b.onpointerleave = pusti;
+    b.oncontextmenu = e => e.preventDefault();
+    b.onclick = e => {
+      if (e.timeStamp - pusten < 500) return; // click posle prsta
+      if (siguran) return obrisi();
+      siguran = true;
+      tekst('Pritisni opet da obrišeš');
     };
   }
 

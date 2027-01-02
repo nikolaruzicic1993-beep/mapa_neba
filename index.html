@@ -874,6 +874,7 @@
       }
       #traka {
         animation: digni 0.3s var(--e);
+        touch-action: pan-y; /* vodoravno je vuče prst, vidi „poruka se sklanja prstom“ u nebo.js */
       }
       /* bez opacity, jer bi ugasio staklo */
       @keyframes digni {
@@ -2049,12 +2050,44 @@
         font-size: clamp(13px, 4.1vw, 15px);
         padding: 0;
       }
+      /* puni se dok se drži, vidi drziZaBrisanje() u dnevnik.js */
+      #zapis [data-brisi] {
+        --opas: #ff6b5e;
+        position: relative;
+        display: block;
+        width: 100%;
+        min-height: 54px;
+        margin-top: 20px;
+        border-radius: 27px;
+        overflow: hidden;
+        color: var(--opas);
+        touch-action: pan-y;
+      }
+      :root[data-crveno] #zapis [data-brisi] {
+        --opas: var(--ink);
+      }
+      #zapis [data-brisi] > i {
+        position: absolute;
+        inset: 0;
+        background: var(--opas);
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+      }
+      #zapis [data-brisi] > i + span {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: var(--on);
+        clip-path: inset(0 100% 0 0);
+      }
       /* iPhone bi inače polje za datum raširio preko ivice i tekst stavio na sredinu */
       #zapKad {
         -webkit-appearance: none;
         appearance: none;
         min-width: 0;
         min-height: 50px;
+        font-variant-numeric: normal; /* cifre jednake širine ovde deluju razmaknuto, kao na pisaćoj mašini */
       }
       #zapKad::-webkit-date-and-time-value {
         text-align: left;
@@ -2410,7 +2443,7 @@
             <dt>Muzika</dt><dd>napravljena programom za ovu aplikaciju</dd>
           </dl>
         </div></div></div></div>
-        <p class="tih">Verzija 1.54</p>
+        <p class="tih">Verzija 1.55</p>
       </div>
     </section>
 

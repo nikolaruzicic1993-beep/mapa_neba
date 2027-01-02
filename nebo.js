@@ -1706,7 +1706,7 @@
     p.addEventListener(
       'touchstart',
       e => {
-        if (e.touches.length > 1 || e.target.closest('input,textarea,.prs')) return;
+        if (e.touches.length > 1 || e.target.closest('input,textarea,.prs,[data-brisi]')) return;
         const t = e.touches[0];
         hvat = {
           x: t.clientX,
@@ -4094,6 +4094,7 @@
 
   function poruka(t, dug = [], drzi) {
     skloniPoruku();
+    smiriPoruku(drzi);
     const el = $('traka');
     el.hidden = false;
     el.querySelector('p').textContent = t;
@@ -4111,8 +4112,99 @@
         return b;
       })
     );
+    rokPoruke();
+  }
+
+  // ---------- poruka se sklanja prstom ----------
+  // Levo ili desno. Ne važi za poruke koje moraju da ostanu (drzi). Bez opacity, jer bi ugasio staklo.
+  const por = { x: 0, v: 0, kadar: 0, prst: null, drzi: false, pusten: -1e9 };
+
+  function rokPoruke() {
     clearTimeout(porT);
-    if (!drzi) porT = setTimeout(() => (el.hidden = true), dug.length ? 12000 : 5000);
+    if (!por.drzi)
+      porT = setTimeout(() => ($('traka').hidden = true), $('traka').querySelector('button') ? 12000 : 5000);
+  }
+
+  function pomeriPoruku(x) {
+    por.x = x;
+    $('traka').style.transform = x ? `translateX(${x}px) rotate(${x / 60}deg)` : '';
+  }
+
+  // nova poruka koristi isti element, pa prekida pokret prethodne
+  function smiriPoruku(drzi) {
+    cancelAnimationFrame(por.kadar);
+    por.v = 0;
+    por.prst = null;
+    por.drzi = !!drzi;
+    pomeriPoruku(0);
+  }
+
+  // smer: 1 ili -1 odleti sa ekrana, 0 vrati na mesto
+  function pustiPoruku(smer) {
+    const el = $('traka');
+    let pre = performance.now();
+    const korak = t => {
+      if (el.hidden) return smiriPoruku(por.drzi);
+      let { x } = por;
+      for (let d = Math.min(40, t - pre); d > 0; d -= 4) {
+        const h = Math.min(4, d);
+        por.v += (smer ? smer * 0.004 : -0.00032 * x - 0.03 * por.v) * h;
+        x += por.v * h;
+      }
+      pre = Math.max(pre, t);
+      pomeriPoruku(x);
+      const r = el.getBoundingClientRect();
+      if (smer && (mirno || r.left > innerWidth || r.right < 0)) {
+        skloniPoruku();
+        return smiriPoruku();
+      }
+      if (!smer && (mirno || (Math.abs(x) < 0.4 && Math.abs(por.v) < 0.02))) {
+        smiriPoruku();
+        return rokPoruke();
+      }
+      por.kadar = requestAnimationFrame(korak);
+    };
+    mirno ? korak(pre) : (por.kadar = requestAnimationFrame(korak));
+  }
+
+  {
+    const el = $('traka');
+    el.addEventListener('pointerdown', e => {
+      if (por.drzi || por.prst || e.button) return;
+      cancelAnimationFrame(por.kadar); // uhvaćena u pokretu
+      clearTimeout(porT);
+      por.v = 0;
+      por.prst = { id: e.pointerId, od: e.clientX - por.x, x: e.clientX, t: e.timeStamp, vuce: por.x !== 0 };
+    });
+    el.addEventListener('pointermove', e => {
+      const p = por.prst;
+      if (p?.id !== e.pointerId) return;
+      if (!p.vuce) {
+        if (Math.abs(e.clientX - p.od) < 8) return; // još može da bude običan dodir na dugme
+        p.vuce = true;
+        p.od = p.x = e.clientX;
+      }
+      if (!el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId);
+      por.v = por.v * 0.4 + ((e.clientX - p.x) / Math.max(4, e.timeStamp - p.t)) * 0.6;
+      p.x = e.clientX;
+      p.t = e.timeStamp;
+      pomeriPoruku(e.clientX - p.od);
+    });
+    const pusti = e => {
+      const p = por.prst;
+      if (p?.id !== e.pointerId) return;
+      por.prst = null;
+      if (!p.vuce) return rokPoruke();
+      por.pusten = e.timeStamp;
+      if (e.type === 'pointercancel' || e.timeStamp - p.t > 80) por.v = 0; // prst je stao pre puštanja
+      const kraj = por.x + por.v * 200;
+      pustiPoruku(e.type === 'pointerup' && Math.abs(kraj) > el.offsetWidth * 0.4 ? Math.sign(kraj) : 0);
+    };
+    // na celoj strani, jer miš može da se pusti i pored poruke
+    addEventListener('pointerup', pusti);
+    addEventListener('pointercancel', pusti);
+    // posle prevlačenja koje je krenulo sa dugmeta stigne i click
+    el.addEventListener('click', e => e.timeStamp - por.pusten < 500 && e.stopPropagation(), true);
   }
 
   // ---------- praćenje telefona ----------
