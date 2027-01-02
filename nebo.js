@@ -4092,6 +4092,7 @@
     prljavo = true;
   } // krstić bez dugmeta „Poravnaj“ nema smisla
 
+  // drzi: true ostaje dok se ne odgovori, 'prst' ne nestaje sama, ali može da se skloni prstom
   function poruka(t, dug = [], drzi) {
     skloniPoruku();
     smiriPoruku(drzi);
@@ -4116,7 +4117,7 @@
   }
 
   // ---------- poruka se sklanja prstom ----------
-  // Levo ili desno. Ne važi za poruke koje moraju da ostanu (drzi). Bez opacity, jer bi ugasio staklo.
+  // Levo ili desno. Ne važi za poruke koje moraju da ostanu (drzi je true). Bez opacity, jer bi ugasio staklo.
   const por = { x: 0, v: 0, kadar: 0, prst: null, drzi: false, pusten: -1e9 };
 
   function rokPoruke() {
@@ -4135,7 +4136,7 @@
     cancelAnimationFrame(por.kadar);
     por.v = 0;
     por.prst = null;
-    por.drzi = !!drzi;
+    por.drzi = drzi;
     pomeriPoruku(0);
   }
 
@@ -4159,7 +4160,7 @@
         return smiriPoruku();
       }
       if (!smer && (mirno || (Math.abs(x) < 0.4 && Math.abs(por.v) < 0.02))) {
-        smiriPoruku();
+        smiriPoruku(por.drzi);
         return rokPoruke();
       }
       por.kadar = requestAnimationFrame(korak);
@@ -4170,7 +4171,7 @@
   {
     const el = $('traka');
     el.addEventListener('pointerdown', e => {
-      if (por.drzi || por.prst || e.button) return;
+      if (por.drzi === true || por.prst || e.button) return;
       cancelAnimationFrame(por.kadar); // uhvaćena u pokretu
       clearTimeout(porT);
       por.v = 0;
@@ -4395,7 +4396,7 @@
           navigator.standalone ? 'je' : 'ga'
         } nagore, otvori ponovo, pa dodirni Prati i Dozvoli.`,
         [['U redu', () => {}]],
-        true
+        'prst'
       );
     poruka(
       `${
@@ -4406,7 +4407,7 @@
           : 'Dozvoli ih u podešavanjima sajta, levo od adrese, pa osveži stranicu.'
       } Nebo i dalje možeš da pomeraš prstom.`,
       [['U redu', () => {}]],
-      true
+      'prst'
     );
   }
 
