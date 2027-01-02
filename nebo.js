@@ -1277,15 +1277,17 @@
     if (S.prati) nisan = null; // objekat je izašao sa ekrana, pa se ponovo traži
     if (S.cilj === mss && h[2] <= 0) return;
     // strelica ka objektu van slobodnog dela; meri se od njegove sredine, jer sredinu ekrana pokriva kartica
-    const nag = 2 * Math.atan((H / 2 - sredinaNeba()) / 2 / F),
+    // na širokom ekranu je kartica desno, pa strelica i natpis stoje levo od nje
+    const desno = SIROKO.matches && !$('kartica').hidden ? $('kartica').getBoundingClientRect().left : W,
+      nag = 2 * Math.atan((H / 2 - sredinaNeba()) / 2 / F),
       napred = dot(h, P.f),
       gore = dot(h, P.u),
       x = dot(h, P.r),
       y = napred * Math.sin(nag) - gore * Math.cos(nag),
       u = Math.atan2(y, x),
-      cx = (levo + W) / 2,
+      cx = (levo + desno) / 2,
       cy = (gd + dd) / 2,
-      a = (W - levo) / 2 - m,
+      a = (desno - levo) / 2 - m,
       b = Math.max(40, (dd - gd) / 2 - 20),
       k = Math.min(a / Math.abs(Math.cos(u) || 1e-6), b / Math.abs(Math.sin(u) || 1e-6), 150),
       X = cx + Math.cos(u) * k,

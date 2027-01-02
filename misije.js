@@ -47,7 +47,7 @@
       slika: 's:UMa',
       boja: '#17307a',
       trag: 'Traži velika kola: četiri zvezde su kola, a tri su drška.',
-      nagrada: 'Velika kola nikad ne zalaze. Kod nas mogu da se vide svake vedre noći u godini.',
+      nagrada: 'Kod nas Velika kola nikad ne zalaze. U proleće su uveče visoko iznad glave, a u jesen nisko na severu.',
     },
     {
       k: 'severnjaca',
