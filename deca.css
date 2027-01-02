@@ -740,10 +740,14 @@
   font-size: 16px;
   font-weight: 600;
 }
-.svreme b :first-child {
+.svreme b > :first-child .st {
+  left: auto;
+  right: 0;
+}
+.svreme b > :first-child {
   text-align: right;
 }
-.svreme b :last-child {
+.svreme b > :last-child {
   text-align: left;
 }
 .svreme small {

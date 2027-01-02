@@ -21,7 +21,7 @@
 
     let u = o.cit() * o.px, // položaj u tačkama
       v = 0, // tačaka u sekundi
-      rezim = 'miran', // ruka, klizi, opruga
+      rezim = 'miran', // ruka, klizi, opruga, uvod
       cilj = 0,
       put = 0,
       traje = 0,
@@ -64,6 +64,13 @@
     let skok = false; // dodirnuto je mesto sa strane, prsten ide do njega
     const javi = () => o.post(ogr(u, LO, HI) / o.px, skok ? cilj / o.px : undefined);
 
+    // uvod samo pomera sliku, pa prst i strelice kreću od prave vrednosti
+    const prekiniUvod = () => {
+      if (rezim !== 'uvod') return;
+      rezim = 'miran';
+      u = o.cit() * o.px;
+    };
+
     function kreni() {
       if (kadar) return;
       pre = performance.now();
@@ -99,6 +106,12 @@
           rezim = 'miran';
         }
         javi();
+      } else if (rezim === 'uvod') {
+        proslo += proteklo;
+        const q = ogr(proslo / 1.3, 0, 1);
+        u = o.cit() * o.px;
+        u += (u - 60 < LO ? 60 : -60) * Math.sin(Math.PI * q) ** 2;
+        if (q === 1) rezim = 'miran';
       } else if (rezim === 'miran') u = o.cit() * o.px;
       const cp = rezim === 'ruka' ? 1 : 0;
       pritisak = MIRNO || Math.abs(cp - pritisak) < 0.01 ? cp : pritisak + (cp - pritisak) * (1 - Math.exp(-dt * 14));
@@ -173,7 +186,7 @@
       }
       c.fillStyle = crveno ? '#ff4a36' : '#d4f25a';
       c.fillRect(m - 1.5, 3 - pritisak * 2, 3, TELO - 6 + pritisak * 4);
-      const [broj, tekst] = o.aria(ogr(u, LO, HI) / o.px);
+      const [broj, tekst] = o.aria(rezim === 'uvod' ? o.cit() : ogr(u, LO, HI) / o.px);
       el.setAttribute('aria-valuenow', broj);
       el.setAttribute('aria-valuetext', tekst);
     }
@@ -184,6 +197,7 @@
 
     el.addEventListener('pointerdown', e => {
       if (prst) return;
+      prekiniUvod();
       el.setPointerCapture(e.pointerId);
       const x = naX(e);
       prst = {
@@ -245,6 +259,7 @@
         kraj = { Home: LO, End: HI }[e.key];
       if (!d && !Number.isFinite(kraj)) return;
       e.preventDefault();
+      prekiniUvod();
       const od = rezim === 'opruga' ? cilj / o.px : o.cit();
       cilj = d ? ogr(o.zaok(od + d * o.kor) * o.px, LO, HI) : kraj;
       krutost = 16;
@@ -266,6 +281,13 @@
     }).observe(el);
 
     const ja = {
+      // sam se malo zavrti i vrati, vrednost se ne menja
+      zavrti() {
+        if (MIRNO || rezim !== 'miran') return;
+        rezim = 'uvod';
+        proslo = -0.35; // dok se prozor otvori
+        kreni();
+      },
       osvezi: kreni, // vrednost ili boje su promenjene sa strane
       // vrednost je promenjena dugmetom dok se prsten još vrteo
       stani() {

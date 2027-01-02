@@ -313,41 +313,75 @@
         display: grid;
         place-items: center;
       }
-      #sat {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-right: auto;
-        height: 48px;
-        border-radius: 24px;
-        padding: 0 14px 0 18px;
-        text-align: left;
-        line-height: 1.2;
+      /* uživo samo ikonica; kad je vreme pomereno popunjeno je, da se odmah vidi da ovo nije sadašnje nebo */
+      #sat[data-pomereno] {
+        flex: 0 1 auto; /* na najužem telefonu se skrati godina */
+        width: auto;
+        padding: 0 14px;
+        line-height: 1.15;
+        color: var(--on);
+      }
+      #sat[data-pomereno] svg,
+      #sat:not([data-pomereno]) > span {
+        display: none;
+      }
+      #sat[data-pomereno] .staklo::after {
+        border-color: transparent;
+        background: var(--accent);
+      }
+      @media (max-width: 359px) {
+        #sat[data-pomereno] {
+          padding: 0 6px;
+        }
       }
       #sat > span {
-        overflow: hidden;
+        max-width: 100%;
+        text-align: center;
+        white-space: nowrap;
       }
-      #sat b,
-      #sat small {
+      #sat :is(b, small) {
         display: block;
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
       }
       #sat b {
-        font-size: 16px;
-        font-weight: 600;
+        font-size: 17px;
       }
       #sat small {
         font-size: 13px;
-        color: var(--mutes);
+        font-weight: 600;
       }
-      #sat svg {
-        flex: none;
-        color: var(--mutes);
+      #crveno {
+        margin-left: auto;
       }
-      #sat[aria-expanded='true'] svg {
-        rotate: 180deg;
+      /* dok je otvoren panel, vreme i „Sada“ su u njemu */
+      #gore:has(~ #dole > #vreme:not([hidden])) :is(#sat, #naSada) {
+        visibility: hidden;
+      }
+      /* natpis uz ikonicu za linije, samo prvi put */
+      .nat {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 50%;
+        translate: -50%;
+        padding: 6px 12px;
+        border-radius: 16px;
+        background: var(--panel);
+        border: 1px solid var(--ivica);
+        font-size: 14px;
+        font-weight: 600;
+        pointer-events: none;
+        animation: nat 3.2s both;
+      }
+      @keyframes nat {
+        0%,
+        100% {
+          opacity: 0;
+        }
+        8%,
+        90% {
+          opacity: 1;
+        }
       }
       /* sazvežđe na dugmetu se crta od zvezde do zvezde, kao i ono na nebu */
       #linije path {
@@ -473,11 +507,14 @@
       aria-label="Mapa neba. Prevuci prstom ili koristi strelice za pomeranje, plus i minus za zum."
     ></canvas>
     <header id="gore">
-      <button id="sat" aria-expanded="false" aria-controls="vreme">
-        <i class="staklo"></i><span><b id="satV"></b><small id="satG"></small></span>
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 5l4 4 4-4" />
-        </svg>
+      <button id="sat" class="krug" aria-expanded="false" aria-controls="vreme">
+        <i class="staklo"></i>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.400 2" /></svg>
+        <span><small id="satG"></small><b id="satV"></b></span>
+      </button>
+      <button id="naSada" class="krug" aria-label="Vrati na sada" hidden>
+        <i class="staklo"></i>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 4.500v5h5M5 9.500a8 8 0 1 1-1 4" /></svg>
       </button>
       <button id="crveno" class="krug" aria-pressed="false" aria-label="Crveni noćni režim">
         <i class="staklo"></i>
@@ -549,7 +586,7 @@
         --gu: 0.72;
         --zm: 28px;
         --i: 0;
-        --n: 4;
+        --n: 3;
         position: relative;
         z-index: 1; /* kartica pri zatvaranju klizi iza dugmadi */
         isolation: isolate;
@@ -570,10 +607,16 @@
         right: calc(4px + (100% - 8px) / var(--n) * (var(--n) - 1 - var(--i)));
         border-radius: 22px;
         background: var(--glavno);
-        transition: left 0.23s var(--e), right 0.26s var(--e) 0.09s;
+        transition: left 0.23s var(--e), right 0.26s var(--e) 0.09s, opacity 0.16s;
       }
       [data-smer='d'] > .ozn {
-        transition: right 0.23s var(--e), left 0.26s var(--e) 0.09s;
+        transition: right 0.23s var(--e), left 0.26s var(--e) 0.09s, opacity 0.16s;
+      }
+      [data-smer=''] > .ozn {
+        transition: opacity 0.16s;
+      }
+      :is(#dok, .izbor):not(:has([aria-pressed='true'])) > .ozn {
+        opacity: 0;
       }
       #dok .ozn {
         border-radius: 29px;
@@ -611,7 +654,7 @@
         position: relative;
         height: 52px;
       }
-      :root:has(.list:not([hidden]), #kartica:not([hidden]), #misija:not([hidden]), #traka:not([hidden])) #akc {
+      :root:has(.list:not([hidden]), #kartica:not([hidden]), #misija:not([hidden]), #traka:not([hidden]), #vreme:not([hidden])) #akc {
         display: none;
       }
       #akc button {
@@ -625,12 +668,12 @@
       }
       #bProp {
         left: 0;
-        width: calc(100% - 136px);
+        width: 150px;
       }
       /* „Prati“ se raširi i piše kuda gledaš */
       #akc #prati {
         right: 0;
-        width: 128px;
+        width: calc(100% - 158px);
         transition: width 0.32s var(--e), scale 0.16s ease-out;
       }
       #akc #prati[aria-pressed='true'] {
@@ -720,6 +763,13 @@
       :root[data-mir] #gore button:not(#traX) > :not(.staklo) {
         opacity: 0.4;
       }
+      /* pomereno vreme ostaje vidljivo, ali bez svetle podloge */
+      :root[data-mir] #sat[data-pomereno] {
+        color: var(--accent);
+      }
+      :root[data-mir] #gore #sat[data-pomereno] > span {
+        opacity: 0.8;
+      }
       :root[data-mir] #dok button svg {
         opacity: 0.36;
       }
@@ -739,8 +789,7 @@
       #kartica,
       #misija,
       #traka,
-      #propust,
-      #vreme > div:last-child {
+      #propust {
         padding: 16px 18px;
       }
       /* prozori i poruke stoje iznad neba, pa su od stakla; kartica i spiskovi su neprovidni */
@@ -758,17 +807,19 @@
         box-shadow: 0 18px 50px rgb(0 0 0 / 0.42);
       }
       #vreme {
-        position: fixed;
-        top: calc(var(--t) + 72px);
-        left: var(--l);
-        transform-origin: 70px -8px;
+        padding: 10px 8px 8px 18px;
+        transform-origin: 0 0;
       }
       #propust {
-        transform-origin: calc(50% - 68px) calc(100% + 30px);
+        transform-origin: 75px calc(100% + 30px);
       }
       /* dok se zatvara ne gura ono što se otvara na njegovom mestu */
+      #vreme[hidden],
       #propust[hidden] {
         position: absolute;
+        bottom: 78px;
+      }
+      #propust[hidden] {
         bottom: 142px;
       }
       /* Prozor raste iz dugmeta koje ga je otvorilo. Atribut hidden se menja odmah, a na ekranu ostaje dok se ne smanji.
@@ -803,11 +854,6 @@
             opacity: 0;
           }
         }
-      }
-      #vreme > div:last-child {
-        max-height: calc(100vh - var(--t) - var(--b) - 88px);
-        overflow: auto;
-        overscroll-behavior: contain;
       }
       #kartica,
       .list {
@@ -950,67 +996,73 @@
         font-size: 19px;
       }
       #vreme .red {
-        display: grid;
-        grid-template-columns: auto 1fr auto;
-        gap: 10px;
+        display: flex;
+        gap: 6px;
         align-items: center;
-        text-align: center;
       }
-      #vreme .red .dug {
-        padding: 0 13px;
-      }
+      /* vreme i datum su u istom redu, a na najužem telefonu datum pređe ispod */
       #vreme .red p {
+        flex: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 8px;
         margin: 0;
-        line-height: 1.25;
+        line-height: 1.2;
+        white-space: nowrap;
       }
-      #vreme .red span {
-        display: block;
+      #vremeV {
+        font-size: 19px;
+      }
+      #datum {
+        font-size: 14px;
         color: var(--mute);
       }
-      #sada {
-        margin-bottom: 14px;
-      }
-      .pusti {
-        display: grid;
-        grid-template-columns: 1fr 1fr auto;
-        gap: 8px;
-      }
-      .pusti .dug {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        min-height: 48px;
-        padding: 0 8px;
-      }
-      .pusti svg {
+      #vreme .red .dug {
         flex: none;
-        width: 16px;
-        height: 16px;
+        min-height: 44px;
+        padding: 0 10px;
+        font-size: 14px;
+      }
+      #vreme .x {
+        position: static;
+        flex: none;
+        background: rgb(255 255 255 / 0.12);
+      }
+      :root[data-crveno] #vreme .x {
+        background: var(--dugme);
+      }
+      #vreme .prs {
+        margin: 4px -8px 0 -18px;
+      }
+      #pusti {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.1fr 1.2fr 1fr;
+        gap: 4px;
+        margin: 6px 0 0 -10px;
+      }
+      #pusti .dug {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 3px;
+        padding: 0 2px;
+        font-size: 13px;
+        line-height: 1.15;
+      }
+      #pusti svg {
+        width: 14px;
+        height: 14px;
         fill: currentColor;
       }
-      .pusti [aria-pressed='true'] {
+      #pusti [aria-pressed='true'] {
         background: var(--glavno);
         color: var(--on);
-      }
-      #brzina {
-        display: grid;
-        gap: 0;
-        min-width: 84px;
-        line-height: 1.15;
-        text-align: center;
       }
       #brzina small {
         font-size: 13px;
         font-weight: 400;
         color: var(--mute);
-      }
-      /* dok vreme teče ostaje samo ono što treba, da se vidi što više neba */
-      #vreme.tece :is(#danM, #danP, #sada) {
-        display: none;
-      }
-      #vreme.tece .red {
-        grid-template-columns: 1fr;
       }
       .dug {
         min-height: 48px;
@@ -1090,16 +1142,13 @@
         height: 116px;
         transform-origin: 0 0;
       }
-      /* dok se ne nacrta 3D planeta stoji slika iz spiska; --m je koliko planeta zauzima u 3D slici */
+      /* dok se ne nacrta 3D planeta stoji slika iz spiska, a to je njen prvi kadar */
       #kartica .lik > * {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
         border-radius: 50%;
-      }
-      #kartica .lik > .slicica {
-        scale: var(--m, 1);
       }
       #kartica .lik > canvas {
         transition: opacity 0.2s;
@@ -1365,21 +1414,21 @@
       <section id="kartica" aria-live="polite" hidden></section>
       <section id="vreme" class="prozor" aria-label="Vreme prikaza" hidden>
         <i class="staklo"></i>
-        <div>
         <div class="red">
-          <button class="dug" id="danM" aria-label="Dan ranije">−1 dan</button>
-          <p><b id="datum"></b><span id="datS"></span></p>
-          <button class="dug" id="danP" aria-label="Dan kasnije">+1 dan</button>
+          <p><b id="vremeV"></b><span id="datum"></span></p>
+          <button class="dug g" id="sada">Sada</button>
+          <button class="dug" id="vise" aria-expanded="false" aria-controls="pusti">Više</button>
+          <button class="x" aria-label="Zatvori">
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
         </div>
-        <p class="veliki" id="vremeV" aria-hidden="true"></p>
         <div id="kCas" class="prs" role="slider" tabindex="0" aria-label="Doba dana" aria-valuemin="0" aria-valuemax="1439"></div>
-        <button class="dug g" id="sada" style="width: 100%">Vrati na sada</button>
-        <!-- poslednji red, da ostane pod prstom kad se ostali sklone -->
-        <div class="pusti">
+        <div id="pusti" role="group" aria-label="Pomeranje vremena" hidden>
+          <button class="dug" id="danM" aria-label="Dan ranije">−1 dan</button>
+          <button class="dug" id="danP" aria-label="Dan kasnije">+1 dan</button>
           <button class="dug" data-smer="-1" aria-pressed="false"></button>
           <button class="dug" data-smer="1" aria-pressed="false"></button>
           <button class="dug" id="brzina"><small>Brzina</small><b></b></button>
-        </div>
         </div>
       </section>
       <section id="propust" class="prozor" aria-label="Šta propuštam" hidden>
@@ -1418,12 +1467,6 @@
       </div>
       <nav id="dok" aria-label="Glavno">
         <i class="staklo"></i><span class="ozn"></span>
-        <button id="bNebo" aria-pressed="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 3l1.900 6.100L20 11l-6.100 1.900L12 19l-1.900-6.100L4 11l6.100-1.900z" />
-            <circle cx="19" cy="18.5" r="1.6" /></svg
-          ><span>Nebo</span>
-        </button>
         <button id="bVece" aria-pressed="false">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M19.500 14.600A8 8 0 0 1 9.400 4.500a8 8 0 1 0 10.100 10.100z" /></svg
@@ -1702,8 +1745,12 @@
         height: 100%;
         object-fit: cover;
       }
+      .slicica [data-mesec] {
+        position: absolute;
+        inset: 0;
+      }
       .slicica.telo-s {
-        background: url(t-tela.webp) 0 0 / 500% 500%;
+        background: url(t-likovi.webp) 0 0 / 500% 200%;
       }
       .slicica.zvezda {
         background: radial-gradient(closest-side, #fff 14%, var(--z) 26%, color-mix(in srgb, var(--z) 28%, transparent) 42%, transparent);
@@ -1741,8 +1788,14 @@
       .izbor [aria-pressed='true'] {
         color: var(--on);
       }
-      .izbor:not(:has([aria-pressed='true'])) > .ozn {
-        opacity: 0;
+      /* ime mesta u rečenici; dodirno polje je više od reda */
+      #veceMesto {
+        margin: -12px 0;
+        padding: 12px 0;
+        color: var(--ink);
+        text-decoration: underline;
+        text-decoration-color: var(--mute);
+        text-underline-offset: 3px;
       }
       .stav.uskoro b,
       .vred.uskoro b {
@@ -1961,9 +2014,6 @@
         #dole > :is(#dok, #akc) {
           max-width: min(400px, 43vw);
         }
-        #vreme {
-          max-width: min(440px, 50vw);
-        }
         #kartica {
           max-height: max(46vh, 100vh - 160px);
         }
@@ -1985,7 +2035,7 @@
       }
       /* položen telefon: iznad dugmeta nema mesta, pa je prozor levo */
       @media (orientation: landscape) and (max-height: 500px) {
-        #dole > #propust {
+        #dole > :is(#propust, #vreme) {
           position: fixed;
           left: var(--l);
           bottom: 12px;
@@ -1993,6 +2043,11 @@
           max-width: none;
           margin: 0;
           transform-origin: 110% 80%;
+        }
+        /* sredina neba ostaje slobodna, jer je tu izabrani objekat */
+        #dole > #vreme {
+          width: clamp(280px, 50vw - var(--l) - 28px, 440px);
+          transform-origin: 0 0;
         }
         #propB .veliki {
           margin: 2px 0 4px;
@@ -2007,6 +2062,9 @@
     <section id="lVece" class="list" aria-label="Šta se vidi večeras" hidden>
       <header>
         <h2>Večeras</h2>
+        <button class="x" aria-label="Zatvori">
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
       </header>
       <div class="telo" id="veceras"></div>
     </section>
@@ -2046,12 +2104,15 @@
     <section id="lJos" class="list" aria-label="Još" hidden>
       <header>
         <h2>Još</h2>
+        <button class="x" aria-label="Zatvori">
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
       </header>
       <div class="telo">
         <h3>Moj dnevnik</h3>
         <p class="tih">Sve što pronađeš na nebu, sa datumom i beleškom.</p>
         <div class="redd"><button id="bDnev" class="dug">Otvori dnevnik</button></div>
-        <h3>Lokacija</h3>
+        <h3 id="hLok">Lokacija</h3>
         <p id="lokSad"></p>
         <div class="redd"><button id="gps" class="dug g">Moja lokacija</button></div>
         <p>
@@ -2131,7 +2192,7 @@
           <a href="s-licenca.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Muzika je
           napravljena programom za ovu aplikaciju.
         </p>
-        <p class="tih">Verzija 1.46</p>
+        <p class="tih">Verzija 1.47</p>
       </div>
     </section>
 

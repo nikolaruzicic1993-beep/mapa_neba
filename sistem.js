@@ -595,12 +595,14 @@
     }
 
     // dan, mesec i godina imaju stalno mesto, pa se ništa ne pomera dok se prsten vrti
+    let pisanPomak = pomak; // po njemu se zna smer okretanja
     function pisiDatum() {
+      const skok = Math.sign(pomak - pisanPomak);
+      pisanPomak = pomak;
       const d = new Date(sada()),
         dana = Math.round(pomak / DAN);
       [d.getDate() + '.', MES[d.getMonth()], d.getFullYear() + '.'].forEach((s, i) => {
-        const e = q('.svreme b').children[i];
-        if (e.textContent !== s) e.textContent = s;
+        X.ispisi(q('.svreme b').children[i], s, skok, false, 0, true);
       });
       const s = dana ? razmak(dana) : (pomak ? '' : 'uživo, ') + X.hm(d);
       if (q('.svreme small').textContent !== s) q('.svreme small').textContent = s;
