@@ -1,5 +1,5 @@
 // Podaci za kartice: vrsta, međunarodni naziv, prečnik, zanimljivost za decu i autor slike. Ovde se menjaju tekstovi.
-// „trag“ je kako da se prepozna na nebu, za preporuke u „Večeras“.
+// „trag“ je kako da se prepozna na nebu. Stoji na kartici ispred opisa, a izostavlja se kad to već piše u opisu.
 // Ključ je oznaka objekta na mapi. Što nije poznato, izostavlja se, i taj red se na kartici ne pojavi.
 // Prečnici zvezda i jata su zaokruženi, prema Vikipediji (januar 2027).
 const precnikKm = k => precnikTela(k).toLocaleString('sr-Latn-RS', { maximumFractionDigits: 0 }) + ' km';
@@ -7,7 +7,6 @@ const KATALOG = {
   'Sun': { precnik: `${precnikKm('sunce')}, kao 109 Zemalja u nizu` },
   'Moon': { precnik: `${precnikKm('mesec')}, oko četvrtine Zemljinog` },
   'Mercury': {
-    trag: 'Mirna tačka nisko u sumraku, kratko se vidi',
     precnik: `${precnikKm('merkur')}, malo veći od Mesečevog`,
   },
   'Venus': { trag: 'Najsjajnija tačka na nebu, bela i mirna', precnik: `${precnikKm('venera')}, skoro kao Zemljin` },
@@ -18,7 +17,7 @@ const KATALOG = {
   },
   'Saturn': { trag: 'Mirna žućkasta tačka', precnik: `${precnikKm('saturn')} bez prstenova, kao 9 Zemalja u nizu` },
   'Uranus': { trag: 'Kroz dvogled sitna tačka, malo zelenkasta', precnik: `${precnikKm('uran')}, kao 4 Zemlje u nizu` },
-  'Neptune': { trag: 'Kroz dvogled jedva vidljiva tačka', precnik: `${precnikKm('neptun')}, skoro kao 4 Zemlje u nizu` },
+  'Neptune': { precnik: `${precnikKm('neptun')}, skoro kao 4 Zemlje u nizu` },
   'mss': {
     naziv: 'International Space Station, ISS',
     precnik: '109 m, duža je od fudbalskog terena',
@@ -133,23 +132,18 @@ const KATALOG = {
   },
 
   's.Ori': {
-    trag: 'Tri zvezde u nizu su pojas lovca',
     deca: 'Prvo nađi pojas: tri zvezde skoro u savršenoj liniji. Posle je sve lako!',
   },
   's.UMa': {
-    trag: 'Sedam zvezda u obliku kola',
     deca: 'Velika kola nisu ceo medved, već samo njegova leđa i rep.',
   },
   's.UMi': {
-    trag: 'Na kraju repa je Severnjača, koja pokazuje sever',
     deca: 'Severnjača je na samom vrhu repa Malog medveda.',
   },
   's.Cas': {
-    trag: 'Pet zvezda u obliku slova W',
     deca: 'Kad je nisko, liči na slovo W. Kad se popne visoko, liči na slovo M.',
   },
   's.Cyg': {
-    trag: 'Veliki krst, kao ptica u letu',
     deca: 'Zovu ga i Severni krst. Vidiš li krst ili pticu?',
   },
   's.Lyr': {
@@ -157,11 +151,9 @@ const KATALOG = {
     deca: 'Lira je stari instrument sa žicama, kao mala harfa.',
   },
   's.Gem': {
-    trag: 'Dve sjajne zvezde jedna do druge, Kastor i Poluks',
     deca: 'Spoji zvezde i videćeš dva čovečuljka koji se drže za ruke.',
   },
   's.Peg': {
-    trag: 'Veliki kvadrat od četiri zvezde',
     deca: 'U jednu stranicu Pegazovog kvadrata stalo bi oko 30 punih Meseca u nizu.',
   },
   's.And': {
@@ -173,7 +165,6 @@ const KATALOG = {
     deca: 'Svakog avgusta odavde doleću Perseidi, najpoznatije zvezde padalice.',
   },
   's.Leo': {
-    trag: 'Obrnuti znak pitanja je lavlja griva',
     deca: 'Svakog novembra iz Lava doleću meteori Leonidi.',
   },
   's.Tau': {
@@ -189,11 +180,9 @@ const KATALOG = {
     deca: 'U ovom pravcu je jato od preko hiljadu galaksija, ali za njih treba teleskop.',
   },
   's.Sgr': {
-    trag: 'Liči na čajnik, nisko na jugu',
     deca: 'U tom pravcu, u srcu naše galaksije, krije se ogromna crna rupa.',
   },
   's.Del': {
-    trag: 'Mali romb sa repom',
     deca: 'Jedno je od najmanjih sazvežđa, a baš liči na delfina koji skače.',
   },
   's.CMa': {
@@ -205,15 +194,10 @@ const KATALOG = {
     deca: 'Kod nas Herkul na nebu visi naglavačke.',
   },
   's.Dra': {
-    trag: 'Dug niz zvezda oko Malog medveda',
     deca: 'Kad su građene piramide, Severnjača je bila jedna zvezda iz Zmaja.',
   },
-  's.Aur': { trag: 'Petougao sa sjajnom Kapelom', deca: 'Kočijaš na ramenu nosi kozu. To je sjajna Kapela.' },
-  's.Boo': { trag: 'Kao papirni zmaj, a na dnu je narandžasti Arktur' },
+  's.Aur': { deca: 'Kočijaš na ramenu nosi kozu. To je sjajna Kapela.' },
   's.Aql': { trag: 'Sjajni Altair sa po jednom zvezdom sa svake strane' },
-  's.CrB': { trag: 'Mali polukrug od sedam zvezda' },
-  's.Cep': { trag: 'Kao kućica sa krovom, blizu Kasiopeje' },
-  's.Ari': { trag: 'Tri zvezde u blagom luku, između Bika i Pegaza' },
   's.Hya': { deca: 'Toliko je duga da joj treba više od šest sati da cela izađe.' },
 
   'M31': {
@@ -225,6 +209,7 @@ const KATALOG = {
     autor: 'T. A. Rector, B. A. Wolpa/NOIRLab/NSF/AURA',
   },
   'M45': {
+    trag: 'Mala gusta grupa zvezda, kao sitna kola',
     tip: 'Otvoreno zvezdano jato',
     naziv: 'Pleiades',
     precnik: 'oko 40 svetlosnih godina',

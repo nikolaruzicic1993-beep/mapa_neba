@@ -1358,6 +1358,95 @@
       dd {
         margin: 0;
       }
+      /* ---- odeljak koji se otvara: visina prva, tekst tren kasnije; vidi odeljak() u nebo.js ---- */
+      .ods {
+        border-top: 1px solid var(--line);
+      }
+      .ods > button {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        min-height: 52px;
+        text-align: left;
+        line-height: 1.3;
+      }
+      .ods > button > svg {
+        flex: none;
+        width: 20px;
+        color: var(--mute);
+        transition: rotate 0.26s var(--e);
+      }
+      .ods > div {
+        display: grid;
+        grid-template-rows: 0fr;
+        visibility: hidden;
+        transition: grid-template-rows 0.24s var(--e) 0.06s, visibility 0s 0.3s;
+      }
+      .ods > div > div {
+        overflow: hidden;
+      }
+      /* bez margine, inače i zatvoren odeljak zauzima mesto */
+      .ods .sad {
+        padding-bottom: 16px;
+        opacity: 0;
+        transition: opacity 0.09s;
+      }
+      .ods .sad > :first-child {
+        margin-top: 0;
+      }
+      .ods .sad :focus-visible {
+        outline-offset: -3px;
+      }
+      .ods > [aria-expanded='true'] > svg {
+        rotate: 180deg;
+      }
+      .ods > [aria-expanded='true'] + div {
+        grid-template-rows: 1fr;
+        visibility: visible;
+        transition: grid-template-rows 0.26s var(--e);
+      }
+      .ods > [aria-expanded='true'] + div .sad {
+        opacity: 1;
+        transition: opacity 0.2s 0.1s;
+      }
+      /* da otvoren odeljak ne stane ispod donje trake */
+      .list .ods {
+        scroll-margin-bottom: calc(var(--b) + 124px);
+      }
+      /* ova kartica ide još 130px ispod ekrana */
+      #kartica[data-panel] .ods {
+        scroll-margin-bottom: calc(var(--b) + 220px);
+      }
+      #kartica .ods {
+        margin-top: 14px;
+      }
+      #kartica .ods > button {
+        font-weight: 600;
+      }
+      /* događaj: naslov i datum, a opis i „Pokaži na nebu“ su unutra */
+      .dog > button {
+        padding: 11px 0;
+      }
+      .dog b {
+        display: block;
+        font-size: 19px;
+      }
+      .dog small,
+      .dog .sad p {
+        font-size: 16px;
+        color: var(--mute);
+      }
+      h3 + .dog {
+        border-top: 0;
+      }
+      #sledeci .dog {
+        padding: 0 16px;
+        border-top: 0;
+        border-radius: 22px;
+        background: var(--panel);
+      }
       /* gde je između najbliže i najdalje */
       .skala {
         display: block;
@@ -1650,13 +1739,21 @@
       .list #ocena {
         margin: 0 0 4px;
       }
-      #veceras > p:not(.tih) {
-        margin-top: 18px;
+      /* naslov i dugme u istom redu */
+      .nasl {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin: 28px 0 6px;
       }
-      /* red u „Večeras“: slika, ime, kad se vidi, najveća visina, opis i traka noći sa oznakom za sada */
+      .list .nasl h3 {
+        margin: 0;
+      }
+      /* red u „Večeras“: slika, ime, jedna rečenica i traka noći sa oznakom za sada */
       .vred {
         display: grid;
-        grid-template-columns: 52px 1fr auto;
+        grid-template-columns: 52px 1fr;
         gap: 2px 14px;
         align-items: center;
         width: 100%;
@@ -1667,34 +1764,15 @@
         text-align: left;
         line-height: 1.3;
       }
-      .vred.bez {
-        grid-template-columns: 1fr;
-      }
       .vred b {
         display: block;
         font-size: 19px;
         font-weight: 650;
         letter-spacing: -0.02em;
       }
-      .vred small,
-      .vred .opis {
+      .vred small {
         font-size: 15px;
         color: var(--mute);
-      }
-      .vred em {
-        font-style: normal;
-        font-size: 17px;
-        font-weight: 600;
-        text-align: right;
-      }
-      .vred em small {
-        display: block;
-        font-size: 13px;
-        font-weight: 400;
-      }
-      .vred .opis {
-        grid-column: 1 / -1;
-        margin-top: 8px;
       }
       .vred .noc {
         grid-column: 1 / -1;
@@ -1792,8 +1870,7 @@
         text-decoration-color: var(--mute);
         text-underline-offset: 3px;
       }
-      .stav.uskoro b,
-      .vred.uskoro b {
+      .dog.uskoro b {
         color: var(--accent);
       }
       .znacka {
@@ -2027,6 +2104,10 @@
         #kartica[data-panel]::after {
           height: 30px;
         }
+        .list .ods,
+        #kartica[data-panel] .ods {
+          scroll-margin-bottom: 30px;
+        }
       }
       /* položen telefon: iznad dugmeta nema mesta, pa je prozor levo */
       @media (orientation: landscape) and (max-height: 500px) {
@@ -2137,10 +2218,7 @@
         <button id="merenja" class="pk" role="switch" aria-checked="false"><span>Prikaži merenja<small>Dok mapa prati telefon, levo gore ispisuje azimut, visinu i podatke kompasa. Korisno za proveru tačnosti.</small></span><span class="pre"><i></i></span></button>
         <h3>Svemirska stanica</h3>
         <p id="tleSad"></p>
-        <details>
-          <summary style="min-height: 44px; padding: 10px 0; cursor: pointer">
-            Unesi podatke o putanji ručno
-          </summary>
+        <div class="ods"><button aria-expanded="false"><span>Unesi podatke o putanji ručno</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button><div><div><div class="sad">
           <p>
             Otvori
             <a
@@ -2160,7 +2238,7 @@
             spellcheck="false"
           ></textarea>
           <div class="redd"><button id="tleOk" class="dug">Sačuvaj</button></div>
-        </details>
+        </div></div></div></div>
         <h3>O podacima</h3>
         <p class="tih">
           Udaljenosti u Sunčevom sistemu računaju se za izabrani trenutak, i bez interneta. AJ (astronomska
@@ -2183,7 +2261,7 @@
           <a href="s-licenca.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Muzika je
           napravljena programom za ovu aplikaciju.
         </p>
-        <p class="tih">Verzija 1.49</p>
+        <p class="tih">Verzija 1.50</p>
       </div>
     </section>
 
