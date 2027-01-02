@@ -7,13 +7,12 @@
 // Primer: const SNIMCI = {'orion-1': 'orion-1.m4a', 'mars-2': 'mars-2.mp3'};
 const SNIMCI = {};
 
-// [oznaka, ime, boja pozadine, širina u odnosu na Zemlju, nagib, id na mapi neba, [tri zanimljivosti], poređenje rečima]
+// [oznaka, ime, boja pozadine, nagib, id na mapi neba, [tri zanimljivosti]]
 const D_PLANETE = [
   [
     'sunce',
     'Sunce',
     '#b8400e',
-    109,
     7,
     'Sun',
     [
@@ -21,13 +20,11 @@ const D_PLANETE = [
       'U Sunce bi stalo više od milion Zemalja.',
       'Sunčevoj svetlosti treba oko osam minuta da stigne do nas. Važno: nikad ne gledaj pravo u Sunce! Može zauvek da ti ošteti oči, čak i ako ništa ne boli.',
     ],
-    '109 Zemalja u nizu',
   ],
   [
     'merkur',
     'Merkur',
     '#4d4a57',
-    0.38,
     0,
     'Mercury',
     [
@@ -35,13 +32,11 @@ const D_PLANETE = [
       'Najbrži je od svih! Obiđe Sunce za samo 88 dana.',
       'Danju je vreo kao rerna, a noću mnogo hladniji od Severnog pola.',
     ],
-    'Malo više od trećine Zemljine širine',
   ],
   [
     'venera',
     'Venera',
     '#a35a12',
-    0.95,
     3,
     'Venus',
     [
@@ -49,13 +44,11 @@ const D_PLANETE = [
       'Okreće se naopako! Na Veneri Sunce izlazi na zapadu.',
       'Na Veneri jedan okret oko sebe traje duže nego cela godina.',
     ],
-    'Skoro ista širina kao Zemljina',
   ],
   [
     'zemlja',
     'Zemlja',
     '#0c4f8c',
-    1,
     23,
     null,
     [
@@ -68,7 +61,6 @@ const D_PLANETE = [
     'mesec',
     'Mesec',
     '#343b57',
-    0.27,
     6,
     'Moon',
     [
@@ -76,13 +68,11 @@ const D_PLANETE = [
       'Tamo nema vetra, pa su otisci stopala astronauta još uvek tu.',
       'Mesec nam uvek pokazuje istu stranu. Drugu su ljudi prvi put videli tek pomoću svemirske letelice.',
     ],
-    'Oko četvrtine Zemljine širine',
   ],
   [
     'mars',
     'Mars',
     '#8f2f14',
-    0.53,
     25,
     'Mars',
     [
@@ -90,13 +80,11 @@ const D_PLANETE = [
       'Na Marsu je planina više od dva puta viša od najviše planine na Zemlji.',
       'Tamo se voze roboti sa Zemlje i šalju nam slike. A zalazak Sunca na Marsu je plav!',
     ],
-    'Oko pola Zemljine širine',
   ],
   [
     'jupiter',
     'Jupiter',
     '#8a4a24',
-    11.2,
     3,
     'Jupiter',
     [
@@ -104,13 +92,11 @@ const D_PLANETE = [
       'Vidiš li crvenu pegu? To je oluja veća od cele Zemlje.',
       'Ogroman je, a vrti se najbrže. Dan na Jupiteru traje samo oko deset sati.',
     ],
-    '11 Zemalja u nizu',
   ],
   [
     'saturn',
     'Saturn',
     '#7a5a1c',
-    9.4,
     20,
     'Saturn',
     [
@@ -118,13 +104,11 @@ const D_PLANETE = [
       'Saturn je toliko lagan da bi plutao u vodi. Samo nema toliko velike kade!',
       'Saturn ima više od dvesta meseca.',
     ],
-    '9 Zemalja u nizu, bez prstenova',
   ],
   [
     'uran',
     'Uran',
     '#0c6e78',
-    4,
     82,
     'Uranus',
     [
@@ -132,13 +116,11 @@ const D_PLANETE = [
       'U njegovim oblacima je gas koji smrdi na pokvarena jaja. Fuj!',
       'I Uran ima prstenove, ali su tamni i tanki, pa se teško vide.',
     ],
-    '4 Zemlje u nizu',
   ],
   [
     'neptun',
     'Neptun',
     '#1b6688',
-    3.9,
     28,
     'Neptune',
     [
@@ -146,7 +128,6 @@ const D_PLANETE = [
       'Toliko je daleko da mu jedan krug oko Sunca traje 165 godina.',
       'Naučnici su prvo izračunali gde bi Neptun trebalo da bude, pa ga tek onda našli teleskopom.',
     ],
-    'Skoro 4 Zemlje u nizu',
   ],
 ];
 

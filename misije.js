@@ -9,12 +9,14 @@
     q = s => el.querySelector(s);
 
   // slika: p planeta, s sazvežđe, i fotografija, z zvezda; „ids“ su objekti koji se priznaju
+  // senka: šta stoji dok nalepnica nije osvojena, kad bi slika bila samo krug
   const MISIJE = [
     {
       k: 'mesec',
       ime: 'Mesec',
       ids: ['Moon'],
       slika: 'p:mesec',
+      senka: 'srp',
       boja: '#343b57',
       trag: 'Nekad je okrugao kao lopta, a nekad tanak kao banana.',
       nagrada: 'Dvanaest ljudi je hodalo po Mesecu. Možda ćeš jednom i ti!',
@@ -33,6 +35,7 @@
       ime: 'Bilo koja planeta',
       ids: ['Venus', 'Jupiter', 'Mars', 'Saturn', 'Mercury'],
       slika: 'p:neptun',
+      senka: 'pitanje',
       boja: '#14532d',
       trag: 'Liči na sjajnu zvezdu, ali ne treperi. Nađi bilo koju!',
       nagrada: 'Reč planeta znači lutalica, jer planete polako putuju među zvezdama.',
@@ -229,8 +232,13 @@
     `<span class="nal${ima ? ' ima' : ''}${nova ? ' nova' : ''}" style="--k:${m.boja}">${
       m.slika[0] === 'i'
         ? `<img src="${m.slika.slice(2)}" alt="" />`
-        : `<canvas data-slika="${m.slika}"></canvas>`
+        : `<canvas data-slika="${(!ima && m.senka) || m.slika}"${
+            m.slika[0] === 'p' && !m.senka ? ' class="siva"' : ''
+          }></canvas>`
     }</span>`;
+
+  // tanak Mesec
+  const srp = new Path2D('M14.6 3.4a8.8 8.8 0 1 0 6 11.6a7.6 7.6 0 1 1-6-11.6z');
 
   // slike planeta stižu malo kasnije, zato se crta dok sve ne uspe
   function crtajNalepnice() {
@@ -248,9 +256,14 @@
           s = c.width / 24;
         g.setTransform(s, 0, 0, s, 0, 0);
         g.fillStyle = '#ffcf33';
-        g.fill(zvezdaP);
+        if (v === 'pitanje') {
+          g.font = '700 16px "Public Sans",sans-serif';
+          g.textAlign = 'center';
+          g.fillText('?', 12, 17.7);
+        } else g.fill(v === 'srp' ? srp : zvezdaP);
         return false;
       });
+      if (!l.length) D.stop();
     }, true);
   }
 
