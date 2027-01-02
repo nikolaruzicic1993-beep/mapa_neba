@@ -996,7 +996,9 @@
     // natpisi
     const F1 = '500 15px ' + SLOVA,
       F2 = '500 15px ' + SLOVA;
-    if (S.cilj && ($('kartica').hidden || !$('kartica').hasAttribute('data-panel'))) znak();
+    if (S.cilj && ($('kartica').hidden || !$('kartica').hasAttribute('data-panel')))
+      znak(imena.find(([o]) => o === S.cilj)?.[2] ?? 0);
+    else nisan = null;
     const krije = o => S.misija?.krije(o);
     for (const [o, p, r] of imena)
       if (o.h[2] > -0.01 && (lin > 0 || o === S.cilj) && !krije(o)) {
@@ -1192,31 +1194,94 @@
     }
   }
 
-  function znak() {
-    const h = horOd(S.cilj),
-      p = pr(h),
-      m = 46,
+  // ---------- nišan: krug koji se uhvati za objekat ----------
+  // Samo čita gde je objekat na ekranu, mapu ne pomera. Mere su u tačkama ekrana.
+  let nisan = null; // o: objekat, r i v: poluprečnik i njegova brzina, zak: uhvaćen, puls: odsjaj od 1 do 0, t: poslednji kadar
+
+  // sredina slobodnog dela ekrana, iznad kartice; tu `leti()` dovodi objekat, a od nje se meri i „još 24°“
+  // misija objekat prepoznaje na sredini ekrana (`ugaoDo`), pa tamo vodi i strelica
+  const sredinaNeba = () => (SIROKO.matches || S.misija ? H / 2 : (80 + H - $('dole').offsetHeight) / 2);
+
+  function crtajNisan(p, telo) {
+    const sad = performance.now(),
+      d = Math.hypot(p[0] - W / 2, p[1] - sredinaNeba()),
+      mali = Math.max(22, telo + 6),
+      sirok = mali + 12 + Math.min(1, Math.max(0, (d - 22) / 160)) * 70;
+    if (nisan?.o !== S.cilj) nisan = { o: S.cilj, r: sirok, v: 0, zak: false, puls: 0, t: sad };
+    const n = nisan,
+      dt = Math.min(40, sad - n.t);
+    n.t = sad;
+    // bez „Prati“ nema šta da se traži, pa se krug uhvati čim mapa stane i više ne pušta
+    if (!n.zak && (S.prati ? d < 22 : !let_)) {
+      n.zak = true;
+      n.v = mirno ? 0 : -0.25;
+      n.puls = mirno ? 0 : 1;
+    } else if (n.zak && S.prati && d > 45) n.zak = false;
+    const cilj = n.zak ? mali : sirok;
+    for (let i = dt; i > 0; i -= 4) {
+      const h = Math.min(4, i);
+      n.v += (0.00032 * (cilj - n.r) - 0.021 * n.v) * h;
+      n.r += n.v * h;
+    }
+    n.puls = Math.max(0, n.puls - dt / 420);
+    if (mirno || (Math.abs(cilj - n.r) < 0.2 && Math.abs(n.v) < 0.002)) {
+      n.r = cilj;
+      n.v = 0;
+    }
+    if (n.r !== cilj || n.puls) prljavo = true; // crta se dok se krug kreće, posle miruje zbog baterije
+    lukovi(p, Math.max(8, n.r), n.zak ? 3 : 2.2);
+    if (!n.puls) return;
+    g.globalAlpha = n.puls * 0.6;
+    g.beginPath();
+    g.arc(p[0], p[1], mali + (1 - n.puls) * 36, 0, 7);
+    g.stroke();
+    g.globalAlpha = 1;
+  }
+
+  // razmaci između lukova ostaju i kad je uhvaćen, jer kroz desni prolazi ime objekta
+  function lukovi(p, r, debljina) {
+    g.lineWidth = debljina;
+    for (let i = 0; i < 4; i++) {
+      g.beginPath();
+      g.arc(p[0], p[1], r, (i * Math.PI) / 2 + 0.35, (i * Math.PI) / 2 + 1.22);
+      g.stroke();
+    }
+  }
+
+  // deo ekrana koji ne pokrivaju dugmad, kartica i panel vremena
+  function slobodno(p) {
+    const m = 46,
       gd = 90,
       dd = SIROKO.matches ? H - 60 : Math.min(H - 60, H - $('dole').offsetHeight - 30),
       // na položenom telefonu je panel vremena levo (fixed, pa nema offsetParent)
       v = $('vreme'),
-      levo = v.offsetParent ? 0 : v.offsetLeft + v.offsetWidth;
+      levo = v.offsetParent ? 0 : v.offsetLeft + v.offsetWidth,
+      vidi =
+        p && p[0] > m / 2 && p[0] < W - m / 2 && p[1] > gd && p[1] < dd && (p[0] > levo || p[1] < H - v.offsetHeight - m);
+    return { m, gd, dd, levo, vidi };
+  }
+
+  // telo: poluprečnik nacrtanog tela, 0 za zvezde i maglice
+  function znak(telo) {
+    const h = horOd(S.cilj),
+      p = pr(h),
+      { m, gd, dd, levo, vidi } = slobodno(p);
     g.strokeStyle = g.fillStyle = pal.cilj;
-    g.lineWidth = 2.2;
-    if (p && p[0] > m / 2 && p[0] < W - m / 2 && p[1] > gd && p[1] < dd && (p[0] > levo || p[1] < H - v.offsetHeight - m)) {
+    if (vidi) {
       if (S.cilj.vrsta === 'sazvezdje') return;
-      const r = 19 + (mirno ? 0 : Math.sin(performance.now() / 350) * 2);
-      for (let i = 0; i < 4; i++) {
-        g.beginPath();
-        g.arc(p[0], p[1], r, (i * Math.PI) / 2 + 0.35, (i * Math.PI) / 2 + 1.22);
-        g.stroke();
-      }
+      // pri poravnanju je krstić merilo, pa krug miruje
+      if (S.poravnanje) lukovi(p, 19, 2.2);
+      else crtajNisan(p, telo);
       return;
     }
+    if (S.prati) nisan = null; // objekat je izašao sa ekrana, pa se ponovo traži
     if (S.cilj === mss && h[2] <= 0) return;
-    // strelica ka objektu van ekrana
-    const x = dot(h, P.r),
-      y = -dot(h, P.u),
+    // strelica ka objektu van slobodnog dela; meri se od njegove sredine, jer sredinu ekrana pokriva kartica
+    const nag = 2 * Math.atan((H / 2 - sredinaNeba()) / 2 / F),
+      napred = dot(h, P.f),
+      gore = dot(h, P.u),
+      x = dot(h, P.r),
+      y = napred * Math.sin(nag) - gore * Math.cos(nag),
       u = Math.atan2(y, x),
       cx = (levo + W) / 2,
       cy = (gd + dd) / 2,
@@ -1236,7 +1301,7 @@
     g.closePath();
     g.fill();
     g.restore();
-    const st = Math.round(Math.acos(Math.max(-1, Math.min(1, dot(h, P.f)))) / R);
+    const st = Math.round(Math.acos(Math.max(-1, Math.min(1, napred * Math.cos(nag) + gore * Math.sin(nag)))) / R);
     natpis(
       `${S.cilj === mss ? 'MSS' : S.cilj.ime}, još ${st}°`,
       cx,
@@ -1298,7 +1363,7 @@
       prljavo = true;
     }
     utisaj(t);
-    const zivo = S.cilj && !mirno;
+    const zivo = S.cilj === mss && !mirno; // izabrana stanica se vidno kreće
     if (prljavo || S.prati || t - zadnji > (zivo ? 60 : mss.h[2] > 0 ? 200 : 1000)) {
       const izmena = prljavo;
       prljavo = false;
@@ -1346,9 +1411,7 @@
     inA = inH = 0;
     const az = azOd(h),
       alt = Math.max(-20, Math.min(88, altOd(h)));
-    // objekat ide na sredinu slobodnog dela ekrana, iznad kartice
-    const slob = SIROKO.matches ? H / 2 : (80 + H - $('dole').offsetHeight) / 2,
-      c = Math.max(-45, alt - (2 * Math.atan((H / 2 - slob) / 2 / F)) / R);
+    const c = Math.max(-45, alt - (2 * Math.atan((H / 2 - sredinaNeba()) / 2 / F)) / R);
     if (mirno) {
       S.az = az;
       S.alt = c;
@@ -1455,7 +1518,12 @@
       }
     }
     if (S.misija) return n && S.misija.dodir(n);
-    if (n) return izaberi(n, false);
+    if (n) {
+      izaberi(n, false);
+      // dodirnut je nisko, pa bi ga kartica pokrila
+      if (!S.prati && !slobodno(pr(horOd(n))).vidi) leti(horOd(n));
+      return;
+    }
     naNebo();
   }
 
@@ -4756,6 +4824,7 @@
     zatvori,
     osvezi: () => (prljavo = true),
     S,
+    nisan: () => nisan, // za probe
     poId,
     telo,
     mss,
