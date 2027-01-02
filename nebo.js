@@ -2760,9 +2760,32 @@
     // dodir odmah po pokretanju, pre nego što pripremi() stigne: panel prvo dođe, pa se računa
     if (!$('veceras').childElementCount && !okvirNoci()?.prozori.size) {
       $('veceras').innerHTML = '<p class="tih">Računam noć...</p>';
-      listaT = setTimeout(veceras, mirno ? 30 : 420);
-    } else veceras();
+      listaT = setTimeout(
+        () => {
+          veceras();
+          redPoRed(0);
+        },
+        mirno ? 30 : 420
+      );
+    } else {
+      veceras();
+      redPoRed(120); // panel tada još klizi odozdo
+    }
   };
+
+  // Prvo otvaranje „Večeras“: preporuke uđu jedna za drugom. Nije u veceras(), jer nju zovu i povratak sa kartice i promena mesta.
+  let prviPut = true;
+  function redPoRed(kasni) {
+    if (!prviPut || !otvoren($('lVece'))) return;
+    prviPut = false;
+    if (mirno) return;
+    [...document.querySelectorAll('#veceras > .vred')].slice(0, 5).forEach((red, i) =>
+      red.animate(
+        { opacity: [0, 1], translate: ['0 10px', '0 0'] },
+        { duration: 220, delay: kasni + i * 30, easing: 'ease-out', fill: 'backwards' }
+      )
+    );
+  }
 
   $('bJos').onclick = () => {
     if (otvoren($('lJos'))) return naNebo();
@@ -2775,7 +2798,13 @@
   const vezi = el =>
     el
       .querySelectorAll('[data-id]')
-      .forEach(b => (b.onclick = () => izaberi(poId[b.dataset.id], true, el.closest('.list'), b)));
+      .forEach(
+        b =>
+          (b.onclick = () => {
+            b.getAnimations().forEach(a => a.finish()); // rasti() meri položaj reda, a on možda još ulazi
+            izaberi(poId[b.dataset.id], true, el.closest('.list'), b);
+          })
+      );
   const kratko = o => {
     const h = horOd(o),
       a = altOd(h);
@@ -3129,7 +3158,8 @@
       c = mem.get('oblaci');
     if (c?.mesto === mesto && Math.abs(Date.now() - c.kad) < 36e5) return c;
     const r = await fetch(
-      `https://api.open-meteo.com/v1/forecast?${mesto}&hourly=cloud_cover&forecast_days=3&timeformat=unixtime`
+      `https://api.open-meteo.com/v1/forecast?${mesto}&hourly=cloud_cover&forecast_days=3&timeformat=unixtime`,
+      { signal: AbortSignal.timeout?.(8000) }
     );
     if (!r.ok) throw 0;
     const { time, cloud_cover } = (await r.json()).hourly,
@@ -3561,11 +3591,11 @@
       mesec: !M
         ? 'Mesec se noćas ne vidi, pa je nebo tamnije.'
         : M.od > ve
-        ? `Mesec izlazi tek oko ${hm(izlaz(telo.Moon, 1, a) ?? M.od)}, do tada je nebo tamnije.`
+        ? `Mesec izlazi oko ${hm(izlaz(telo.Moon, 1, a) ?? M.od)}, dotle je tamnije.`
         : os < 0.25
         ? 'Mesec je tanak i skoro ne smeta.'
         : M.do_ - a < 72e5
-        ? `Mesec zalazi oko ${hm(izlaz(telo.Moon, -1, a) ?? M.do_)}, posle toga je nebo tamnije.`
+        ? `Mesec zalazi oko ${hm(izlaz(telo.Moon, -1, a) ?? M.do_)}, posle je tamnije.`
         : `Mesec osvetljen ${Math.round(os * 100)}% sakriva slabije zvezde.`,
       smeta: !!M && os > 0.5 && M.od < ve - 36e5 && M.do_ - a > 72e5,
       os,
@@ -3579,7 +3609,7 @@
       : nebo.startsWith('Promenljivo')
       ? 'Vredi pokušati između oblaka'
       : smeta
-      ? 'Noć za Mesec, planete i sjajne zvezde'
+      ? 'Noć za Mesec i planete'
       : nebo
       ? 'Odlična noć za posmatranje'
       : 'Tamna noć, ako bude vedro';
@@ -3722,6 +3752,25 @@
 
   const imeNeba = g => (g < 3.3 ? 'Centar grada' : g < 4.5 ? 'Grad' : g < 6 ? 'Selo' : 'Planina');
 
+  // Dok se odgovor čeka, na mestu teksta stoje blede trake, ali tek posle 150 ms. Novi sadržaj se ukaže ispod njih.
+  async function uzKostur(el, obecanje, html) {
+    el.classList.add('ceka');
+    const kost = document.createElement('i'),
+      t = setTimeout(() => el.append(kost), 150);
+    kost.className = 'kost';
+    kost.innerHTML = '<u></u><u></u>';
+    const x = await obecanje;
+    clearTimeout(t);
+    const vidi = kost.isConnected;
+    el.classList.remove('ceka');
+    el.innerHTML = html(x);
+    if (vidi && !mirno) {
+      el.append(kost);
+      kost.animate({ opacity: [1, 0] }, { duration: 180, fill: 'forwards' }).onfinish = () => kost.remove();
+    }
+    return x;
+  }
+
   let listaT = 0;
   // sve: odmah otvoreno i ono iza „Prikaži još“, kad se spisak samo osvežava
   function veceras(sve = false) {
@@ -3729,17 +3778,16 @@
     const el = $('veceras'),
       nn = noc(),
       dog =
-        '<div class="nasl"><h3>Sledeći događaj</h3><button class="urec" data-svi>Svi događaji</button></div><div id="sledeci"><p class="tih">Računam događaje...</p></div>';
+        '<div class="nasl"><h3>Sledeći događaj</h3><button class="urec" data-svi>Svi događaji</button></div><div id="sledeci">Računam događaje...</div>';
     const veziSledeci = mt => {
       el.querySelector('[data-svi]').onclick = sviDogadjaji;
       const red = $('sledeci'),
         roj = $('roj');
-      dogadjaji().then(l => {
+      uzKostur(red, dogadjaji(), l =>
+        l.length ? redDogadjaja(l[0], 0) : '<p class="tih">Narednih godinu dana nema većih događaja.</p>'
+      ).then(l => {
         // isti roj ne stoji i kao događaj i kao odeljak „Meteori“
         if (mt && l[0]?.ime === 'Meteori: ' + mt.ime && Math.abs(l[0].t - mt.max) < 3456e5) roj.remove();
-        red.innerHTML = l.length
-          ? redDogadjaja(l[0], 0)
-          : '<p class="tih">Narednih godinu dana nema većih događaja.</p>';
         veziDogadjaje(red, l);
       });
     };
@@ -3803,9 +3851,7 @@
       p.smeta
     )}</h3><p class="tih"><button id="veceMesto" class="urec" aria-label="${esc(S.mesto.ime)}, promeni mesto">${esc(S.mesto.ime)}</button>, ${
       S.pomak ? `${a.getDate()}. ${MES[a.getMonth()]}, ` : ''
-    }${mm}.${tudjSat(a)}</p><p class="tih" id="smeta">${
-      p.smeta ? p.mesec : 'Čekam prognozu oblaka...'
-    }</p>${p.lakse.length ? '<h3>Počni od ovoga</h3>' : ''}<p class="tih">Računato za: ${imeNeba(
+    }${mm}.${tudjSat(a)}</p><p class="tih" id="smeta">Čekam prognozu oblaka...</p>${p.lakse.length ? '<h3>Počni od ovoga</h3>' : ''}<p class="tih">Računato za: ${imeNeba(
       S.gust
     )}. <button id="veceNebo" class="urec" aria-label="Promeni odakle gledaš">Promeni</button></p>` +
       p.lakse.map(red).join('') +
@@ -3841,16 +3887,16 @@
       pisiSve();
     };
     // jedan red: ono što te noći više smeta, oblaci ili Mesec
-    const smeta = $('smeta');
-    oblaci()
-      .then(c => {
-        const nebo = oNebu(c.sati, a, b); // prazno je za noć dalju od prognoze
-        $('ocena').textContent = ocenaNoci(nebo, p.smeta);
-        smeta.textContent = !nebo || (p.smeta && nebo.startsWith('Vedro')) ? p.mesec : nebo;
-      })
-      .catch(() => {
-        if (!p.smeta) smeta.textContent = 'Bez interneta nema prognoze oblaka.';
-      });
+    const ocena = $('ocena'),
+      prognoza = oblaci().then(
+        c => oNebu(c.sati, a, b), // prazno je za noć dalju od prognoze
+        () => null
+      );
+    uzKostur($('smeta'), prognoza, nebo => {
+      if (nebo === null) return p.smeta ? p.mesec : 'Bez interneta nema prognoze oblaka.';
+      ocena.textContent = ocenaNoci(nebo, p.smeta);
+      return !nebo || (p.smeta && nebo.startsWith('Vedro')) ? p.mesec : nebo;
+    });
     $('veceMesto').onclick = () => {
       $('bJos').click();
       $('lJos').querySelector('.telo').scrollTop = $('hLok').offsetTop - 90; // ispod zaglavlja

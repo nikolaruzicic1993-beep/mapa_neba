@@ -1731,6 +1731,58 @@
         min-height: 72px; /* mesto se čuva dok se događaji računaju, da spisak ne poskoči */
         margin-top: 8px;
       }
+      /* kostur: blede trake preko teksta koji se još čeka, vidi uzKostur() u nebo.js */
+      #smeta,
+      #sledeci {
+        position: relative;
+      }
+      :is(#smeta, #sledeci).ceka {
+        color: transparent;
+      }
+      .kost {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        align-content: center;
+        gap: 12px;
+        background: var(--bg);
+        pointer-events: none;
+      }
+      #sledeci .kost {
+        padding: 0 16px;
+        border-radius: 22px;
+        background: var(--panel);
+      }
+      .kost u {
+        position: relative;
+        width: 62%;
+        height: 12px;
+        border-radius: 6px;
+        background: var(--raise);
+        overflow: hidden;
+      }
+      .kost u + u {
+        width: 40%;
+      }
+      #smeta u + u {
+        display: none;
+      }
+      .kost u::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.1), transparent);
+        transform: translateX(-100%);
+        animation: sjaj 1.2s linear infinite;
+      }
+      @keyframes sjaj {
+        to {
+          transform: translateX(100%);
+        }
+      }
+      :root[data-crveno] .kost u::after {
+        display: none;
+      }
       /* ceo red, da se ne čita kao „još događaja“ uz dugme iznad */
       #veceSve {
         width: 100%;
@@ -2261,7 +2313,7 @@
           <a href="s-licenca.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. Muzika je
           napravljena programom za ovu aplikaciju.
         </p>
-        <p class="tih">Verzija 1.50</p>
+        <p class="tih">Verzija 1.51</p>
       </div>
     </section>
 
